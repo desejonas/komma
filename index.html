@@ -164,6 +164,16 @@
       .verdict { margin-top: 10px; font-size: 15px; min-height: 18px; color: var(--text-dim); }
       .verdict.tuned { color: var(--green); font-weight: 600; }
 
+      /* Estado de espera do visor (microfone desligado, antes do
+         primeiro toque e ao voltar para a tela): nota, Hz e a regua
+         de cents ficam levemente esmaecidos. A linha de dica
+         (.verdict) NAO esmaece: e ela que mostra o convite. */
+      .display .note-letter, .display .freq-row, .display .meter {
+        transition: opacity .25s ease;
+      }
+      .display.waiting .note-letter, .display.waiting .freq-row,
+      .display.waiting .meter { opacity: 0.35; }
+
       /* ---------- Barras superiores: instrumento + oitava ---------- */
       /* As duas barras-pilula ficam lado a lado na mesma linha horizontal,
          no celular e no desktop: a de instrumento cresce para ocupar o
@@ -448,7 +458,7 @@
   <body>
     <main>
       <!-- Display do afinador -->
-      <section class="glass display" aria-label="Nota detectada">
+      <section class="glass display waiting" id="display" aria-label="Nota detectada">
         <button type="button" class="fs-btn" id="fsBtn" aria-label="Tela inteira">
           <svg class="icon-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6"/><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M15 21h6v-6"/></svg>
           <svg class="icon-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h6V3"/><path d="M21 9h-6V3"/><path d="M3 15h6v6"/><path d="M21 15h-6v6"/></svg>
@@ -469,7 +479,7 @@
           </div>
           <div class="meter-labels"><span>−50</span><span>afinado</span><span>+50</span></div>
         </div>
-        <div class="verdict" id="verdict"></div>
+        <div class="verdict" id="verdict">Toque para afinar</div>
       </section>
 
       <!-- Aviso do microfone: escondido enquanto a escuta funciona; só aparece
@@ -585,6 +595,7 @@
       var micEverGranted = false;  // o microfone já foi concedido nesta abertura
       var micReleasedForTone = false; // microfone solto enquanto um tom do app toca
       var toneSwitching = false;   // troca interna de tom (não é uma parada de verdade)
+      var displayWaiting = true; // visor em espera enquanto o microfone está desligado
       var loopActive = false;    // o loop de análise já está rodando
       var rafId = null;
       var freqHistory = [];
@@ -600,7 +611,8 @@
 
       /* ================= Elementos ================= */
       function el(id) { return document.getElementById(id); }
-      var noteLetter = el("noteLetter"), noteName = el("noteName"),
+      var displayEl = el("display"),
+          noteLetter = el("noteLetter"), noteName = el("noteName"),
           freqReadout = el("freqReadout"), centsReadout = el("centsReadout"),
           needle = el("needle"), verdict = el("verdict"),
           stringsGrid = el("stringsGrid"),
@@ -1046,6 +1058,20 @@
         }
       }
 
+      /* Estado de espera do visor: enquanto o microfone está desligado
+         (antes do primeiro toque e ao voltar para a tela), nota, Hz e
+         régua ficam esmaecidos e a linha de dica convida ao toque com
+         "Toque para afinar". Quando a escuta começa, o visor acende
+         inteiro, o convite some e a linha volta ao papel normal. */
+      function setDisplayWaiting(on) {
+        displayWaiting = !!on;
+        if (displayEl) displayEl.classList.toggle("waiting", displayWaiting);
+        if (displayWaiting) {
+          verdict.textContent = "Toque para afinar";
+          verdict.className = "verdict";
+        }
+      }
+
       function setDisplayIdle(msg) {
         noteShown = false;
         resetHaptics();
@@ -1058,11 +1084,13 @@
         needle.classList.remove("on");
         verdict.textContent = "";
         verdict.className = "verdict";
+        if (displayWaiting) verdict.textContent = "Toque para afinar";
         markDetectedString(-1);
       }
 
       function updateDisplay(freq) {
         noteShown = true;
+        if (displayWaiting) setDisplayWaiting(false);
         var mf = midiFloatFromFreq(freq);
         var midi = Math.round(mf);
         var cents = (mf - midi) * 100;
@@ -1147,7 +1175,9 @@
          - A página abre em repouso, sem pedir o microfone. A escuta começa
            no primeiro toque/clique em qualquer ponto da página
            (pointerdown, ver o ouvinte no fim desta seção): é esse gesto que
-           chama getUserMedia. Sem botão novo e sem mudança visual.
+           chama getUserMedia. Sem botão novo: enquanto a escuta não
+           começa, o visor fica em espera (nota, Hz e régua esmaecidos)
+           e a linha de dica do visor mostra "Toque para afinar".
          - Depois de ligada, a escuta segue contínua para afinar — não
            precisa tocar de novo a cada nota. Dentro da mesma permanência
            na tela, tocar ou parar um tom, trocar de instrumento ou de
@@ -1217,12 +1247,13 @@
             freqHistory = [];
             // Se outro tom já começou enquanto a escuta voltava, solta de novo.
             if (toneNodes) releaseMicTracksNow();
-            else setDisplayIdle("Escutando… toque uma corda");
+            else { setDisplayWaiting(false); setDisplayIdle("Escutando… toque uma corda"); }
             startLoop();
           })
           .catch(function () {
             micInFlight = false;
             micNeedsTap = true;
+            setDisplayWaiting(true);
           });
       }
 
@@ -1257,6 +1288,7 @@
         // Nada de pedido automático: um toque no aviso reativa a escuta.
         listening = false;
         micNeedsTap = true;
+        setDisplayWaiting(true);
         setMicStatus("denied", "A escuta foi interrompida — toque aqui para reativar o microfone.");
       }
 
@@ -1277,6 +1309,7 @@
           micStream = null;
         }
         freqHistory = [];
+        setDisplayWaiting(true);
         if (toneNodes) stopTone();
         if (audioCtx && audioCtx.state === "running") { try { audioCtx.suspend(); } catch (e) { /* contexto já suspenso */ } }
       }
@@ -1305,6 +1338,7 @@
           micDenied = false;
           micNeedsTap = false;
           setMicStatus("on", "Ouvindo — a escuta pausa só enquanto um tom do app toca");
+          setDisplayWaiting(false);
           if (!toneNodes) setDisplayIdle("Escutando… toque uma corda");
           startLoop();
           return;
@@ -1312,6 +1346,7 @@
 
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           micDenied = true;
+          setDisplayWaiting(true);
           setMicStatus("denied", "Este navegador não permite acesso ao microfone aqui — os tons de referência continuam disponíveis.");
           return;
         }
@@ -1330,6 +1365,7 @@
           if (settled) return;
           micInFlight = false;
           micNeedsTap = true;
+          setDisplayWaiting(true);
           setMicStatus("denied", "O microfone não respondeu — toque aqui para ativar a escuta.");
         }, 4000);
         navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
@@ -1351,6 +1387,7 @@
             micNeedsTap = false;
             freqHistory = [];
             setMicStatus("on", "Ouvindo — a escuta pausa só enquanto um tom do app toca");
+            setDisplayWaiting(false);
             if (!toneNodes) setDisplayIdle("Escutando… toque uma corda");
             startLoop();
           })
@@ -1359,6 +1396,7 @@
             clearTimeout(watchdog);
             micInFlight = false;
             micDenied = true;
+            setDisplayWaiting(true);
             setMicStatus("denied", "Microfone bloqueado — toque aqui para tentar de novo, ou libere a permissão nas configurações do navegador.");
           });
       }
@@ -1481,6 +1519,7 @@
       // só começa no primeiro toque em qualquer ponto da página (o
       // pointerdown acima chama startListening(true) a partir daqui).
       micNeedsTap = true;
+      setDisplayWaiting(true);
     </script>
     <script>
       // PWA: registra o service worker (funcionamento offline apos a 1a visita).
