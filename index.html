@@ -59,7 +59,12 @@
         max-width: 560px;
         margin: 0 auto;
         min-height: 100vh; min-height: 100dvh;
-        padding: 14px 14px calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        /* Topo no celular: folga minima de 14px + a area segura
+           do aparelho (env(safe-area-inset-top)). Instalado em
+           tela cheia (standalone, barra translucida), o primeiro
+           card nao fica colado na Ilha Dinamica / no notch; onde
+           nao ha inset, ele vale 0 e o respiro segue de 14px. */
+        padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         display: flex;
         flex-direction: column;
         gap: 11px;
