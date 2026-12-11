@@ -155,9 +155,15 @@
       .verdict { margin-top: 10px; font-size: 15px; min-height: 18px; color: var(--text-dim); }
       .verdict.tuned { color: var(--green); font-weight: 600; }
 
-      /* ---------- Segmented control ---------- */
+      /* ---------- Barras superiores: instrumento + oitava ---------- */
+      /* As duas barras-pilula ficam lado a lado na mesma linha horizontal,
+         no celular e no desktop: a de instrumento cresce para ocupar o
+         espaco que sobra e a de oitava fica com a largura do conteudo.
+         Com isso a faixa antiga da oitava some e os cards das cordas sobem. */
+      .top-bars { display: flex; gap: 8px; align-items: stretch; flex: 0 0 auto; }
       .segmented {
-        display: flex; padding: 3px; gap: 2px; border-radius: 999px; flex: 0 0 auto;
+        display: flex; padding: 3px; gap: 2px; border-radius: 999px;
+        flex: 1 1 auto; min-width: 0;
         background: rgba(255,255,255,0.07);
         border: 1px solid var(--glass-border);
         backdrop-filter: blur(24px) saturate(180%);
@@ -165,8 +171,8 @@
         box-shadow: inset 0 1px 0 var(--glass-highlight);
       }
       .segmented button {
-        flex: 1; min-height: 48px; border: none; border-radius: 999px; background: transparent;
-        color: var(--text-dim); font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit;
+        flex: 1; min-width: 0; min-height: 48px; padding: 0 2px; border: none; border-radius: 999px; background: transparent;
+        color: var(--text-dim); font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;
         transition: background .25s var(--spring), color .2s ease, transform .18s var(--spring);
       }
       .segmented button:active { transform: scale(0.95); }
@@ -175,21 +181,37 @@
         box-shadow: 0 2px 10px rgba(0,0,0,0.35);
       }
 
-      /* ---------- Cordas / notas + oitava ---------- */
-      .strings-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 2px 0; flex: 0 0 auto; }
+      /* ---------- Cordas / notas ---------- */
+      .strings-head { display: flex; align-items: center; gap: 10px; padding: 2px 2px 0; flex: 0 0 auto; }
       .section-title { font-size: 12.5px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.06em; margin: 0; }
-      .octave-ctl { display: flex; align-items: center; gap: 8px; }
-      .oct-label { font-size: 12px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.06em; }
+      /* Barra-pilula da oitava: mesmo vidro e mesma altura da barra de
+         instrumento, com rotulo, menos, valor e mais dentro dela. */
+      .octave-bar {
+        display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; flex: 0 0 auto;
+        background: rgba(255,255,255,0.07);
+        border: 1px solid var(--glass-border);
+        backdrop-filter: blur(24px) saturate(180%);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        box-shadow: inset 0 1px 0 var(--glass-highlight);
+      }
+      .oct-label { font-size: 10.5px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.04em; padding: 0 2px 0 7px; white-space: nowrap; }
       .oct-btn {
-        width: 44px; height: 44px; min-height: 44px; border-radius: 50%; cursor: pointer; font-family: inherit;
-        border: 1px solid var(--glass-border); background: rgba(255,255,255,0.08);
-        color: var(--text); font-size: 18px; font-weight: 600; line-height: 1;
+        width: 34px; height: 38px; min-height: 38px; flex: 0 0 auto; border-radius: 50%; cursor: pointer; font-family: inherit;
+        border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08);
+        color: var(--text); font-size: 17px; font-weight: 600; line-height: 1;
         display: flex; align-items: center; justify-content: center;
         box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
         transition: transform .18s var(--spring), background .15s ease;
       }
       .oct-btn:active { transform: scale(0.88); background: rgba(255,255,255,0.16); }
-      .oct-val { min-width: 30px; text-align: center; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .oct-val { min-width: 20px; text-align: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+      @media (min-width: 480px) {
+        .top-bars { gap: 10px; }
+        .segmented button { font-size: 16px; padding: 0 6px; }
+        .oct-label { font-size: 12px; letter-spacing: 0.06em; padding: 0 4px 0 10px; }
+        .oct-btn { width: 44px; height: 44px; min-height: 44px; font-size: 18px; border-radius: 50%; }
+        .oct-val { min-width: 26px; font-size: 15px; }
+      }
 
       /* pan-y: arrastar na vertical rola a página; na horizontal, troca a oitava */
       .strings-viewport { position: relative; touch-action: pan-y; cursor: grab; }
@@ -326,6 +348,10 @@
 
       @media (max-width: 380px) {
         main { padding-left: 14px; padding-right: 14px; }
+        .top-bars { gap: 6px; }
+        .segmented button { font-size: 12px; }
+        .oct-label { font-size: 9.5px; letter-spacing: 0; padding-left: 6px; }
+        .oct-btn { width: 32px; height: 34px; min-height: 34px; }
         .strings { gap: 10px; }
         .card-title { font-size: 14px; }
         .freq-input-wrap { flex-basis: 92px; }
@@ -348,7 +374,7 @@
           grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
           grid-template-areas:
             "display mic"
-            "display segmented"
+            "display topbars"
             "display strings-head"
             "display strings"
             "controls controls"
@@ -365,7 +391,7 @@
         .note-name { font-size: 17px; }
         .meter { margin-top: 22px; }
         .mic-notice { grid-area: mic; align-self: start; }
-        .segmented { grid-area: segmented; align-self: start; }
+        .top-bars { grid-area: topbars; align-self: start; }
         .strings-head { grid-area: strings-head; align-self: end; }
         .strings-viewport { grid-area: strings; align-self: start; }
         .controls {
@@ -410,21 +436,23 @@
            (tocável) se o microfone estiver bloqueado ou a escuta tiver caído -->
       <button type="button" class="mic-notice" id="micNotice" hidden></button>
 
-      <!-- Instrumento -->
-      <div class="segmented" role="tablist" aria-label="Instrumento">
-        <button type="button" data-inst="violin" class="active">Violino</button>
-        <button type="button" data-inst="guitar">Violão</button>
-        <button type="button" data-inst="chromatic">Cromático</button>
-      </div>
-
-      <div class="strings-head">
-        <p class="section-title" id="stringsTitle">Cordas · toque para ouvir o tom</p>
-        <div class="octave-ctl" aria-label="Trocar a oitava das notas">
+      <!-- Barras superiores: instrumento e oitava lado a lado, na mesma linha -->
+      <div class="top-bars">
+        <div class="segmented" role="tablist" aria-label="Instrumento">
+          <button type="button" data-inst="violin" class="active">Violino</button>
+          <button type="button" data-inst="guitar">Violão</button>
+          <button type="button" data-inst="chromatic">Cromático</button>
+        </div>
+        <div class="octave-bar" aria-label="Trocar a oitava das notas">
           <span class="oct-label">Oitava</span>
           <button type="button" class="oct-btn" id="octMinus" aria-label="Descer uma oitava">−</button>
           <span class="oct-val" id="octVal">0</span>
           <button type="button" class="oct-btn" id="octPlus" aria-label="Subir uma oitava">+</button>
         </div>
+      </div>
+
+      <div class="strings-head">
+        <p class="section-title" id="stringsTitle">Cordas · toque para ouvir o tom</p>
       </div>
       <div class="strings-viewport" id="stringsViewport">
         <div class="strings violin" id="stringsGrid"></div>
