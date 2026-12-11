@@ -3,11 +3,12 @@
 // Guarda os arquivos do app no aparelho na primeira visita, para o
 // Komma abrir instalado e funcionar sem internet nas vezes seguintes.
 // Ao publicar uma versao nova do site, troque o numero da versao abaixo
-// (komma-v18 -> komma-v19) para forcar a atualizacao em todos.
-var CACHE = "komma-v19";
+// (komma-v19 -> komma-v20) para forcar a atualizacao em todos.
+var CACHE = "komma-v20";
 var CORE = [
   "./",
   "./index.html",
+  "./og-image.png",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
