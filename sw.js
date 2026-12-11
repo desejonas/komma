@@ -3,8 +3,8 @@
 // Guarda os arquivos do app no aparelho na primeira visita, para o
 // Komma abrir instalado e funcionar sem internet nas vezes seguintes.
 // Ao publicar uma versao nova do site, troque o numero da versao abaixo
-// (komma-v24 -> komma-v25) para forcar a atualizacao em todos.
-var KOMMA_VERSION = "komma-v25";
+// (komma-v25 -> komma-v26) para forcar a atualizacao em todos.
+var KOMMA_VERSION = "komma-v26";
 var CACHE = KOMMA_VERSION;
 var CORE = [
   "./",

@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="Komma — afinador cromático para violino e violão: detecta a nota pelo microfone, mostra o desvio e toca tons de referência. Calibração de 392 a 466 Hz." />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f4f4" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#d8d8db" />
     <meta property="og:title" content="Komma" />
     <meta property="og:description" content="Komma — afinador cromático para violino e violão: detecta a nota pelo microfone, mostra o desvio e toca tons de referência. Calibração de 392 a 466 Hz." />
     <meta property="og:type" content="website" />
@@ -65,6 +65,20 @@
         --thumb-shadow: none;
         --radius: 28px;
         --spring: cubic-bezier(0.32, 1.35, 0.44, 1);
+        /* PADRÃO DOS SÍMBOLOS (salvo por Jonas, 2026-12-11): o
+           quebra-canto leve e IGUAL de todos os glifos do app é o
+           arredondamento de 2,5 unidades na grade 64×64 dos SVGs
+           (o Q 2,5 do diapasão) — vale pras arestas externas e pras
+           internas (o vazado do metrônomo), sem exceção. Na escala
+           CSS, ele corresponde a --symbol-round, e a espessura das
+           barras dos glifos (8 unidades na mesma grade, exibidas a
+           78px no celular) corresponde a --symbol-stroke; no
+           desktop os glifos sobem pra 116px e as duas medidas
+           acompanham (ver a regra de desktop). Quem reutiliza o
+           padrão fora dos SVGs — a barrinha verde da régua de
+           cents — usa estas variáveis, nunca um valor solto. */
+        --symbol-stroke: 9.75px;
+        --symbol-round: 3px;
         color-scheme: light dark;
       }
       /* ---------- Tema claro automático (prefers-color-scheme) ----------
@@ -72,8 +86,9 @@
          do aparelho/navegador — vale na abertura e muda ao vivo se a
          preferência mudar com o app aberto. O escuro é o tema acima;
          no claro, a mesma linguagem chapada e sem bordas se inverte:
-         fundo off-white neutro, superfícies brancas um degrau acima
-         do fundo, texto escuro. O azul #1877F2 não muda; as cores
+         fundo em cinza claro neutro (#d8d8db — a mesma família neutra
+         do escuro, só que clara, pra separar bem os cartões), superfícies
+         brancas um degrau acima do fundo, texto escuro. O azul #1877F2 não muda; as cores
          funcionais ganham versões mais profundas, com contraste
          conferido sobre o claro, e os detalhes desenhados em branco
          translúcido (trilho do slider, tiques, agulha) viram o par
@@ -81,7 +96,7 @@
       @media (prefers-color-scheme: light) {
         :root {
           --surface: #ffffff;
-          --bg: #f4f4f4;
+          --bg: #d8d8db;
           --text: #161616;
           --text-dim: rgba(0, 0, 0, 0.66);
           --text-faint: rgba(0, 0, 0, 0.44);
@@ -116,10 +131,14 @@
         flex-direction: column;
         gap: 11px;
       }
-      /* Coluna lateral: display + aviso do microfone empilhados.
+      /* Coluna lateral: só o display (o aviso do microfone vive dentro
+         dele, como faixa na parte inferior).
          No celular é só um agrupamento transparente (mesmo vão de 11px);
-         no desktop vira a coluna esquerda inteira da grade. */
-      .side-col { display: flex; flex-direction: column; gap: 11px; min-width: 0; }
+         no desktop vira a coluna esquerda inteira da grade.
+         No celular ela é uma das regiões flexíveis da coluna principal:
+         cresce (flex: 1 0 auto) pra repartir a altura que sobra na
+         tela com a área das cordas — nunca encolhe abaixo do conteúdo. */
+      .side-col { display: flex; flex-direction: column; gap: 11px; min-width: 0; flex: 1 0 auto; }
       .glass {
         background: var(--surface);
         border: none;
@@ -127,10 +146,15 @@
       }
 
       /* ---------- Display principal ---------- */
-      .display { padding: 20px 18px 16px; text-align: center; position: relative; overflow: hidden; flex: 0 0 auto; }
+      /* O visor absorve a sua parte da altura que sobra na tela
+         (flex: 1 0 auto dentro da .side-col) e o conteúdo interno fica
+         centrado verticalmente no cartão crescido — a sobra vira
+         respiro equilibrado dentro do próprio cartão, não vazio fora
+         dele. A geometria interna (linhas de altura travada) não muda. */
+      .display { padding: 20px 18px 16px; text-align: center; position: relative; overflow: hidden; flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; }
       /* Botão discreto de tela inteira, no canto do display */
       .fs-btn {
-        position: absolute; top: 12px; right: 12px; z-index: 2;
+        position: absolute; top: 12px; right: 58px; z-index: 2;
         width: 38px; height: 38px; min-height: 38px; border-radius: 50%;
         border: none; background: var(--surface);
         color: var(--text-dim); cursor: pointer; font-family: inherit;
@@ -142,6 +166,32 @@
       .fs-btn .icon-exit { display: none; }
       .fs-btn.is-fs .icon-enter { display: none; }
       .fs-btn.is-fs .icon-exit { display: block; }
+      /* Botão de troca de modo no canto superior direito do visor
+         ATIVO: o glifo do metrônomo na redução geométrica crua dos
+         dois símbolos (pirâmide truncada só em CONTORNO: a mesma
+         forma, o mesmo tamanho e a mesma espessura de 8 aprovados,
+         desenhados como contorno preenchido com o interior VAZADO
+         recortado por evenodd — aparece o fundo do cartão — e o
+         quebra-canto padrão de 2,5 aplicado nos DOIS contornos, o
+         de fora e o de dentro, que delimita o vazado),
+         pequeno e discreto (mesma
+         linguagem do botão de tela inteira, que fica um passo à
+         esquerda). Só aparece com o afinador aberto — na tela de
+         escolha ele some, porque lá o metrônomo já ocupa a sua
+         metade do cartão. Tocar nele volta à tela de escolha com o
+         microfone desligado (ver returnToChoice); quando o modo
+         metrônomo existir, este mesmo botão troca direto pra ele. */
+      .mode-btn {
+        position: absolute; top: 12px; right: 12px; z-index: 2;
+        width: 38px; height: 38px; min-height: 38px; border-radius: 50%;
+        border: none; background: var(--surface);
+        color: var(--text-dim); cursor: pointer; font-family: inherit;
+        display: flex; align-items: center; justify-content: center;
+        transition: transform .18s var(--spring), background .15s ease, color .15s ease;
+      }
+      .mode-btn:active { transform: scale(0.88); background: var(--blue); color: var(--text); }
+      .mode-btn svg { width: 21px; height: 21px; display: block; }
+      .display.is-waiting .mode-btn { display: none; }
       .note-row { display: flex; align-items: baseline; justify-content: center; gap: 6px; }
       .note-letter {
         font-size: 68px; font-weight: 700; letter-spacing: -0.03em; line-height: 1;
@@ -179,10 +229,16 @@
         border: none;
         overflow: hidden;
       }
+      /* Barrinha verde do "afinado": LARGURA igual à espessura das
+         barras do glifo do diapasão (--symbol-stroke, na proporção
+         visual da exibição) e cantos no MESMO arredondamento
+         padrão dos símbolos (--symbol-round) — centrada no meio
+         exato da régua (left 50% + translateX). */
       .meter-zone {
-        position: absolute; top: 0; bottom: 0; left: 47%; width: 6%;
+        position: absolute; top: 0; bottom: 0; left: 50%; width: var(--symbol-stroke);
+        transform: translateX(-50%);
         background: var(--green);
-        border-radius: 6px;
+        border-radius: var(--symbol-round);
         transition: box-shadow .25s ease, filter .25s ease;
       }
       /* Só no ponto certo (estado "tuned"): brilho luminoso suave e
@@ -228,32 +284,57 @@
       .verdict.tuned { color: var(--green); font-weight: 600; }
 
       /* ---------- Estado de espera (microfone desligado, aguardando toque) ----------
-         Com o microfone desligado, o visor mostra a frase TOQUE PARA
-         AFINAR, em duas linhas ("TOQUE PARA" / "AFINAR"), centralizada,
-         em Bricolage Grotesque ExtraBold branca sobre o cartão grafite —
-         a mesma tipografia do título KOMMA da capa do plano. O TAMANHO
+         Com o microfone desligado, o visor se divide em DUAS METADES
+         e mostra uma opção grande centrada em cada metade: no celular,
+         lado a lado na horizontal — DIAPASÃO
+         (afinador) à esquerda e METRÔNOMO (clássico de pirâmide) à
+         direita; no desktop, empilhadas na vertical — diapasão em cima
+         e metrônomo embaixo (ver a regra de desktop) — desenhadas como
+         SÍMBOLOS SÓLIDOS na cor do texto sobre o cartão, reduzidos à
+         forma geométrica mais bruta (direção do Jonas): construção de
+         retas e blocos, mesma espessura (8) nos dois, sem curvas e sem
+         nada decorativo — o diapasão é um U quadrado (duas barras
+         verticais paralelas unidas embaixo por um bloco reto, com a
+         haste reta saindo do centro); o metrônomo é a pirâmide
+         truncada só em CONTORNO — a mesma forma e o mesmo tamanho,
+         contorno preenchido de arestas retas, topo plano
+         curto e base plana e larga, sem pêndulo e com o interior
+         VAZADO (recortado por evenodd, aparece o fundo do cartão),
+         com o quebra-canto padrão de 2,5 nos cantos externos E nos
+         cantos internos do triângulo vazado —
+         com a mesma altura do diapasão, pra dupla se equivaler sem
+         um gritar mais que o outro. O TAMANHO
          DO CARTÃO NÃO MUDA entre os estados: ele é sempre o do afinador
          ativo. Para isso, na espera os elementos do afinador ficam
          apenas invisíveis (visibility: hidden) — continuam ocupando o
-         layout e ancorando a altura do cartão — e a frase entra como
+         layout e ancorando a altura do cartão — e os ícones entram como
          camada absoluta centralizada por cima, sem empurrar nada.
-         Quando a escuta liga, a classe sai e o visor volta a ser o
-         afinador, sem crescer nem encolher. */
-      .waiting-word {
+         Tocar no diapasão liga o microfone e abre o afinador, exatamente
+         como o toque no visor sempre fez; o metrônomo, por ora, não tem
+         função (o modo será criado depois). Quando a escuta liga, a
+         classe sai e o visor volta a ser o afinador, sem crescer nem
+         encolher. */
+      .waiting-choice {
         display: none;
         position: absolute; inset: 0; z-index: 1;
-        align-items: center; justify-content: center;
-        pointer-events: none;
-        font-family: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        font-weight: 800;
-        font-size: 30px;
-        letter-spacing: 0.01em;
-        line-height: 1.15;
-        text-transform: uppercase;
-        text-align: center;
+        flex-direction: row;
+        align-items: stretch;
         color: var(--text);
       }
-      .display.is-waiting .waiting-word { display: flex; }
+      .display.is-waiting .waiting-choice { display: flex; }
+      /* Cada botão ocupa exatamente a SUA metade do cartão (flex: 1)
+         e centra o ícone dentro dela: no celular, metade esquerda e
+         metade direita; no desktop, metade de cima e metade de baixo.
+         A área de toque acompanha a metade inteira, não só o ícone. */
+      .waiting-btn {
+        background: transparent; border: none; padding: 10px; margin: 0;
+        color: var(--text); cursor: pointer; font-family: inherit;
+        flex: 1 1 0; min-width: 0; min-height: 0;
+        display: flex; align-items: center; justify-content: center;
+        line-height: 0;
+      }
+      .waiting-btn svg { width: 78px; height: 78px; display: block; }
+      .waiting-btn:active { opacity: 0.65; }
       .display.is-waiting .note-row,
       .display.is-waiting .note-name,
       .display.is-waiting .freq-row,
@@ -308,18 +389,22 @@
       }
 
       /* ---------- Cordas / notas ---------- */
-      /* pan-y: arrastar na vertical rola a página; na horizontal, troca a oitava */
-      .strings-viewport { position: relative; touch-action: pan-y; cursor: grab; }
+      /* pan-y: arrastar na vertical rola a página; na horizontal, troca a oitava.
+         Segunda região flexível da coluna: cresce (flex: 1 0 auto) pra
+         repartir a altura que sobra na tela com o visor. */
+      .strings-viewport { position: relative; touch-action: pan-y; cursor: grab; flex: 1 0 auto; display: flex; max-height: 340px; }
       .strings-viewport:active { cursor: grabbing; }
-      /* Área das cordas com altura FIXA — a mesma caixa nos três
-         modos, no celular e no desktop: trocar de instrumento nunca
-         muda a altura nem a posição da região, e nada abaixo dela se
-         move. A altura (208px) é a que violino e violão ocupam
-         naturalmente (2 fileiras de ~98px + o vão); as fileiras
-         dividem esse espaço por igual (1fr) e os cartões do
-         cromático ficam compactos pra caber nas 3 fileiras dentro
-         da mesma caixa, sem empurrar o cartão do Lá. */
-      .strings { display: grid; gap: 11px; height: 208px; }
+      /* Área das cordas com a MESMA caixa nos três modos: trocar de
+         instrumento nunca muda a altura nem a posição da região, e
+         nada abaixo dela se move. A altura-base (208px, o mínimo) é a
+         que violino e violão ocupam naturalmente (2 fileiras de ~98px
+         + o vão); quando a tela tem altura de sobra, a caixa cresce
+         junto com o visor até um teto de 340px — crescimento contido,
+         sem esticar os cartões de forma desproporcional — e as
+         fileiras dividem o espaço por igual (1fr) em qualquer altura,
+         com os cartões do cromático compactos cabendo nas 3 fileiras
+         dentro da mesma caixa, sem empurrar o cartão do Lá. */
+      .strings { display: grid; gap: 11px; flex: 1 1 auto; width: 100%; min-height: 208px; }
       .strings.violin { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
       .strings.guitar { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
       .strings.chromatic { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); }
@@ -392,6 +477,14 @@
       }
       /* Sem anel/círculo ao apertar: só o som (e a vibração) respondem. */
       .round-btn:active { transform: scale(0.88); }
+      /* − e + do cartão do Lá desenhados em SVG (não em texto): os
+         caracteres "−" e "+" da fonte sentam em alturas diferentes
+         dentro da caixa da linha e os dois glifos ficavam fora do
+         mesmo eixo; como traço SVG, os dois nascem na MESMA caixa
+         de 24×24 com o traço horizontal exatamente no centro
+         (y=12) — mesmo eixo horizontal entre si e com a barra do
+         slider, que a .slider-row já centra (align-items: center). */
+      .round-btn svg { width: 18px; height: 18px; display: block; flex: 0 0 auto; }
 
       input[type="range"] {
         -webkit-appearance: none; appearance: none;
@@ -421,15 +514,24 @@
       }
       .reset-btn:active { opacity: 0.6; }
 
-      /* Aviso tocável do microfone (só quando a escuta não está funcionando) */
+      /* Aviso tocável do microfone (só quando a escuta não está funcionando):
+         faixa compacta DENTRO do visor, ancorada na parte inferior interna
+         do cartão — largura interna inteira com um respiro pequeno de
+         margem em volta (embaixo e nas laterais). É camada absoluta sobre
+         o visor (que já é position: relative), então aparecer e sumir não
+         empurra nem altera o layout de fora; escondida, não ocupa espaço
+         nenhum. z-index acima da camada de espera pra continuar tocável. */
       .mic-notice {
+        position: absolute;
+        left: 12px; right: 12px; bottom: 12px;
+        z-index: 3;
         border: none;
         background: var(--amber);
         color: #000;
-        border-radius: 16px;
-        padding: 12px 16px;
-        font-size: 14px; font-weight: 600; font-family: inherit;
-        cursor: pointer; text-align: center; line-height: 1.45;
+        border-radius: 14px;
+        padding: 9px 14px;
+        font-size: 13px; font-weight: 600; font-family: inherit;
+        cursor: pointer; text-align: center; line-height: 1.35;
         transition: transform .18s var(--spring), background .15s ease;
       }
       .mic-notice[hidden] { display: none; }
@@ -444,14 +546,17 @@
       /* ---------- Desktop: grade de duas colunas ----------
          No celular segue a coluna vertical de sempre. A partir de 900px,
          os cartões se distribuem pela largura da tela: à esquerda, a
-         coluna lateral com o display do afinador e o aviso do microfone
-         logo abaixo dele; à direita, instrumento, cordas e os cartões
-         de ajuste. Todas as linhas medem só o próprio conteúdo (auto) e
-         o bloco inteiro fica centralizado na tela — vertical e
-         horizontalmente (align-content: center + margin: auto): a sobra
-         de altura se reparte igualmente entre o topo e a base, nunca
-         distribuída entre as linhas — sem faixa vazia entre as cordas
-         e os controles, nem entre o display e o aviso. */
+         coluna lateral com o display do afinador (o aviso do microfone
+         aparece dentro dele, na parte inferior); à direita, instrumento, cordas e os cartões
+         de ajuste. A composição ocupa a altura inteira da tela (a
+         grade preenche o main, que já tem min-height: 100dvh): a linha
+         do meio (cordas) é flexível (1fr) e absorve a altura que sobra,
+         e a coluna lateral se estica pelas três linhas — as duas
+         colunas começam e terminam exatamente nas mesmas linhas, sem
+         vão embaixo do visor nem entre os cartões. O visor preenche
+         toda a altura da coluna esquerda (fica maior e mais quadrado)
+         com o conteúdo centrado verticalmente nele; as margens da
+         composição são só o padding do main, igual em cima e embaixo. */
       @media (min-width: 900px) {
         main {
           max-width: 1320px;
@@ -462,32 +567,42 @@
             "side topcontrols"
             "side strings"
             "side controls";
-          grid-template-rows: auto auto auto;
+          grid-template-rows: auto 1fr auto;
           column-gap: 12px;
           row-gap: 11px;
-          align-items: start;
-          align-content: center;
+          align-items: stretch;
         }
-        .side-col { grid-area: side; align-self: start; }
+        .side-col { grid-area: side; align-self: stretch; }
         .display {
           padding: 28px 26px 22px;
         }
         .note-letter { font-size: 104px; }
-        .waiting-word { font-size: 46px; }
+        /* Desktop: o visor é bem maior e mais quadrado, então os dois
+           ícones de espera empilham na VERTICAL — diapasão (afinador)
+           em cima, metrônomo embaixo, na ordem do DOM. */
+        .waiting-choice { flex-direction: column; }
+        .waiting-btn svg { width: 116px; height: 116px; }
+        /* Glifos maiores no desktop (116px): o padrão dos símbolos
+           acompanha a escala — espessura 8/64 × 116 e quebra-canto
+           2,5/64 × 116, os mesmos valores dos SVGs exibidos. */
+        :root { --symbol-stroke: 14.5px; --symbol-round: 4.5px; }
         .note-name { font-size: 18px; margin-top: 12px; }
         .freq-row { font-size: 17px; margin-top: 12px; }
         .meter { margin-top: 24px; }
         .meter-track { height: 44px; border-radius: 14px; }
         .verdict { font-size: 16px; margin-top: 14px; }
         .instrument-row { grid-area: topcontrols; }
-        .strings-viewport { grid-area: strings; }
+        /* Sem o teto de 340px do celular: no desktop a área das cordas
+           ocupa a linha flexível inteira, alinhada ao visor. */
+        .strings-viewport { grid-area: strings; max-height: none; }
         .controls { grid-area: controls; }
-        /* Área das cordas com altura fixa — a mesma nos três modos, pra
-           trocar de instrumento não empurrar os cartões de baixo. A altura
-           é a que violino e violão já ocupam (2 fileiras de ~98px + vão);
-           as fileiras dividem esse espaço por igual (1fr) e os cartões do
-           cromático ficam mais compactos pra caber nas 3 fileiras. */
-        .strings { height: 208px; }
+        /* Área das cordas com a MESMA caixa nos três modos, pra trocar
+           de instrumento não empurrar os cartões de baixo: a caixa é a
+           altura da linha flexível (a mesma da coluna do visor, fora as
+           linhas de controles e ajustes); as fileiras dividem esse
+           espaço por igual (1fr) e os cartões do cromático ficam mais
+           compactos pra caber nas 3 fileiras. */
+        .strings { height: auto; }
         .strings.violin, .strings.guitar { grid-template-rows: repeat(2, 1fr); }
         .strings.chromatic { grid-template-rows: repeat(3, 1fr); }
         .strings.chromatic .string-btn { min-height: 0; padding: 5px 4px; gap: 1px; }
@@ -499,7 +614,7 @@
   </head>
   <body>
     <main>
-      <!-- Coluna lateral: display + aviso do microfone empilhados -->
+      <!-- Coluna lateral: só o display (o aviso do microfone vive dentro dele) -->
       <div class="side-col">
       <!-- Display do afinador -->
       <section class="glass display" aria-label="Nota detectada">
@@ -507,7 +622,17 @@
           <svg class="icon-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6"/><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M15 21h6v-6"/></svg>
           <svg class="icon-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h6V3"/><path d="M21 9h-6V3"/><path d="M3 15h6v6"/><path d="M21 15h-6v6"/></svg>
         </button>
-        <div class="waiting-word" aria-hidden="true">Toque para<br />Afinar</div>
+        <button type="button" class="mode-btn" id="modeMetroBtn" aria-label="Metrônomo — voltar à escolha">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M29.48 11 L34.52 11 Q37.02 11 37.7 13.4 L48.32 50.6 Q49 53 46.5 53 L17.5 53 Q15 53 15.68 50.6 L26.3 13.4 Q26.98 11 29.48 11 Z M31.9 19 L32.1 19 Q33.02 19 33.52 21.45 L37.89 42.55 Q38.4 45 35.9 45 L28.1 45 Q25.6 45 26.11 42.55 L30.48 21.45 Q30.98 19 31.9 19 Z"/></svg>
+        </button>
+        <div class="waiting-choice">
+          <button type="button" class="waiting-btn" id="waitTunerBtn" aria-label="Afinador">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 12.5 L20 41.5 Q20 44 22.5 44 L25.5 44 Q28 44 28 46.5 L28 50.5 Q28 53 30.5 53 L33.5 53 Q36 53 36 50.5 L36 46.5 Q36 44 38.5 44 L41.5 44 Q44 44 44 41.5 L44 12.5 Q44 10 41.5 10 L38.5 10 Q36 10 36 12.5 L36 33.5 Q36 36 33.5 36 L30.5 36 Q28 36 28 33.5 L28 12.5 Q28 10 25.5 10 L22.5 10 Q20 10 20 12.5 Z" fill="currentColor"/></svg>
+          </button>
+          <button type="button" class="waiting-btn" id="waitMetroBtn" aria-label="Metrônomo">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M29.48 11 L34.52 11 Q37.02 11 37.7 13.4 L48.32 50.6 Q49 53 46.5 53 L17.5 53 Q15 53 15.68 50.6 L26.3 13.4 Q26.98 11 29.48 11 Z M31.9 19 L32.1 19 Q33.02 19 33.52 21.45 L37.89 42.55 Q38.4 45 35.9 45 L28.1 45 Q25.6 45 26.11 42.55 L30.48 21.45 Q30.98 19 31.9 19 Z"/></svg>
+          </button>
+        </div>
         <div class="note-row">
           <div class="note-letter idle" id="noteLetter">–</div>
         </div>
@@ -525,11 +650,11 @@
           <div class="meter-labels"><span>−50</span><span>+50</span></div>
         </div>
         <div class="verdict" id="verdict"></div>
+        <!-- Aviso do microfone: escondido enquanto a escuta funciona; só aparece
+             (tocável) se o microfone estiver bloqueado ou a escuta tiver caído.
+             Vive DENTRO do visor, como faixa compacta na parte inferior dele. -->
+        <button type="button" class="mic-notice" id="micNotice" hidden></button>
       </section>
-
-      <!-- Aviso do microfone: escondido enquanto a escuta funciona; só aparece
-           (tocável) se o microfone estiver bloqueado ou a escuta tiver caído -->
-      <button type="button" class="mic-notice" id="micNotice" hidden></button>
       </div>
 
       <!-- Instrumento + oitava: duas barras na mesma linha -->
@@ -562,9 +687,9 @@
           </div>
         </div>
         <div class="slider-row">
-          <button type="button" class="round-btn" id="a4Minus" aria-label="Diminuir 1 Hz">−</button>
+          <button type="button" class="round-btn" id="a4Minus" aria-label="Diminuir 1 Hz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 H20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
           <input type="range" id="a4Slider" min="392" max="466" step="0.5" value="440" aria-label="Frequência do Lá 4 (392 a 466 Hz)" />
-          <button type="button" class="round-btn" id="a4Plus" aria-label="Aumentar 1 Hz">+</button>
+          <button type="button" class="round-btn" id="a4Plus" aria-label="Aumentar 1 Hz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 H20 M12 4 V20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
         </div>
       </section>
       </div>
@@ -702,7 +827,23 @@
       }
 
       /* ================= Áudio: tom de referência (mais alto) ================= */
+      /* Sessão de áudio "ambient": no iPhone, é a categoria que
+         RESPEITA o modo silencioso do aparelho — com o telefone no
+         silencioso, nenhum som do app sai (nem o pizzicato dos
+         controles, nem os tons); fora dele, tudo soa como sempre.
+         É comportamento do sistema (Audio Session API do Safari),
+         sem nenhum interruptor na interface. Com detecção de
+         suporte: onde a API não existe, nada muda. */
+      function applyAudioSession() {
+        try {
+          if (navigator.audioSession && navigator.audioSession.type !== "ambient") {
+            navigator.audioSession.type = "ambient";
+          }
+        } catch (e) { /* API indisponível: segue como está */ }
+      }
+
       function ensureCtx() {
+        applyAudioSession();
         if (!audioCtx) {
           var AC = window.AudioContext || window.webkitAudioContext;
           audioCtx = new AC();
@@ -715,6 +856,7 @@
           };
         }
         if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
+          applyAudioSession();
           var p = audioCtx.resume();
           if (p && p.catch) p.catch(function () { /* sem gesto do usuário ainda */ });
         }
@@ -1096,6 +1238,54 @@
 
       /* ================= Calibração A4 ================= */
       var a4Slider = el("a4Slider"), a4Value = el("a4Value");
+
+      /* ===== Travas magnéticas do slider do Lá (detentes) =====
+         Ao ARRASTAR o slider, as frequências de referência mais
+         usadas seguram o valor de leve: 415 Hz (barroco), 430 Hz
+         (clássico), 440 Hz (padrão) e 442 Hz (orquestras atuais).
+         Entrando na janelinha de captura (±1,5 Hz) de uma delas, o
+         valor gruda exatamente nela — o tom do arrasto assenta na
+         frequência, o número exibido para nela e o botão do slider
+         fica sobre ela — e só solta quando o dedo sai de uma janela
+         um pouco mais larga (±2,2 Hz): essa folga entre capturar e
+         soltar é a histerese, que impede o valor de ficar tremendo
+         na borda da janela. Fora das janelas, o deslize segue livre
+         e contínuo, como sempre. A trava é suave e vencível sem
+         esforço: nenhum pulo seco, nenhum bloqueio — passou da
+         janela, o valor acompanha o dedo de novo. Ao travar, um
+         pulso tátil curtíssimo (10 ms) reforça a sensação da
+         seguradazinha onde a plataforma oferece vibração.
+         A trava só existe durante o arrasto com ponteiro (dedo ou
+         mouse): as setas do teclado e os botões +/−/padrão passam
+         pelas frequências livremente, sem grudar. Como 440 e 442
+         ficam a só 2 Hz uma da outra, as janelas se encostam: ao
+         arrastar de uma pra outra, o valor solta de uma e gruda na
+         vizinha, sem trecho livre no meio — é o esperado. */
+      var A4_DETENTS = [415, 430, 440, 442];
+      var DETENT_CAPTURE = 1.5;  // janela que captura o valor (Hz)
+      var DETENT_RELEASE = 2.2;  // janela que segura o valor já travado (Hz)
+      var a4PointerDown = false; // o slider está sendo arrastado com ponteiro
+      var snappedDetent = null;  // frequência em que o valor está travado
+      function applyA4Detents(raw) {
+        if (!a4PointerDown) { snappedDetent = null; return raw; }
+        if (snappedDetent !== null) {
+          if (Math.abs(raw - snappedDetent) <= DETENT_RELEASE) return snappedDetent;
+          snappedDetent = null; // o dedo saiu da janela: solta e segue livre
+        }
+        var best = null, bestDist = Infinity;
+        for (var i = 0; i < A4_DETENTS.length; i++) {
+          var d = Math.abs(raw - A4_DETENTS[i]);
+          if (d <= DETENT_CAPTURE && d < bestDist) { best = A4_DETENTS[i]; bestDist = d; }
+        }
+        if (best !== null) {
+          snappedDetent = best;
+          buzz(10); // a leve seguradazinha, também no tato
+          return best;
+        }
+        return raw;
+      }
+      window.addEventListener("pointerup", function () { a4PointerDown = false; snappedDetent = null; });
+      window.addEventListener("pointercancel", function () { a4PointerDown = false; snappedDetent = null; });
       function sliderFill(input) {
         var pct = (input.value - input.min) / (input.max - input.min) * 100;
         input.style.setProperty("--fill", pct + "%");
@@ -1123,7 +1313,11 @@
         }
       }
       a4Slider.addEventListener("pointerdown", function () {
-        // Encostou no slider: o tom contínuo de arrasto começa na
+        // Encostou no slider: começa um arrasto com ponteiro — é só
+        // nele que as travas magnéticas atuam (ver applyA4Detents).
+        a4PointerDown = true;
+        snappedDetent = null;
+        // O tom contínuo de arrasto começa na
         // frequência de calibração atual, sem pizzicato. Se um tom
         // sustentado já está tocando, ele é a referência: nenhum
         // segundo tom por cima (e o setA4 já reafina esse tom a cada
@@ -1131,7 +1325,13 @@
         if (!toneNodes) startDragTone(a4);
       });
       a4Slider.addEventListener("input", function () {
-        setA4(Number(a4Slider.value), true);
+        // Travas magnéticas: o valor que vale (e que o botão do
+        // slider mostra) pode ser a frequência da trava, não a
+        // posição crua do dedo — ver applyA4Detents.
+        var raw = Number(a4Slider.value);
+        var eff = applyA4Detents(raw);
+        if (eff !== raw) a4Slider.value = eff;
+        setA4(eff, true);
         if (dragTone) {
           // O tom de arrasto desliza junto com o valor, cromaticamente.
           updateDragTone(a4);
@@ -1348,8 +1548,9 @@
       }
 
       /* Estado de espera do microfone por toque: a classe is-waiting
-         troca o visor inteiro pela palavra AFINAR sozinha (ver o CSS) —
-         nenhum texto de dica, nenhum número. Quando a escuta começa,
+         troca o visor inteiro pelos dois ícones de espera — diapasão
+         (afinador) e metrônomo — sozinhos (ver o CSS), sem texto de
+         dica e sem número. Quando a escuta começa,
          setDisplayIdle/updateDisplay/showToneDisplay removem a classe e
          o visor volta a ser o afinador normal. O aviso de microfone
          bloqueado (permissão negada) não passa por aqui: continua como
@@ -1581,6 +1782,25 @@
         if (audioCtx && audioCtx.state === "running") { try { audioCtx.suspend(); } catch (e) { /* contexto já suspenso */ } }
       }
 
+      /* Volta à tela de escolha (botão do metrônomo no canto do visor
+         ativo): para um tom que esteja tocando, desliga o microfone de
+         verdade — a mesma desmontagem de stopListeningForLeave — e o
+         visor volta a mostrar os dois ícones, que é a tela de entrada
+         da página. micPausedByLeave marcado ANTES de parar o tom
+         impede que a escuta solta pelo tom seja readquirida no meio
+         do caminho; daí em diante vale o fluxo de sempre: tocar no
+         diapasão religa a escuta, tocar no metrônomo não faz nada.
+         Quando o modo metrônomo existir, este botão troca pra ele. */
+      function returnToChoice() {
+        micPausedByLeave = true;
+        if (toneNodes) stopTone();
+        stopListeningForLeave();
+        micNeedsTap = true;
+        micReleasedForTone = false;
+        setMicStatus("off");
+        setWaitingInvite();
+      }
+
       // Só é chamada a partir de um toque do usuário (pointerdown):
       // voltar para a tela, sozinho, nunca religa o microfone.
       function resumeListeningAfterLeave() {
@@ -1764,6 +1984,23 @@
       // O aviso do microfone é tocável: o toque chama o pedido de novo,
       // já dentro do gesto do usuário.
       el("micNotice").addEventListener("click", function () { playPizzicato(UI_PIZZ_FREQ); startListening(true); });
+      // Ícones do estado de espera: o DIAPASÃO faz exatamente o que o
+      // toque no visor sempre fez — liga o microfone e abre o afinador
+      // (o pointerdown global já cuida do toque; este clique cobre o
+      // acionamento por teclado). O METRÔNOMO, por ora, não tem função
+      // nenhuma: o toque nele é interceptado e não propaga, pra não
+      // disparar o início da escuta pelo handler global de pointerdown
+      // nem nenhum outro retorno — o modo metrônomo será criado depois.
+      el("waitTunerBtn").addEventListener("click", function () { startListening(true); });
+      // Botão do metrônomo no canto do visor ativo: o caminho de volta
+      // à tela de escolha. O pointerdown não propaga — o handler global
+      // não pode religar a escuta no meio do gesto que a desliga.
+      var modeMetroBtn = el("modeMetroBtn");
+      modeMetroBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+      modeMetroBtn.addEventListener("click", function () { playPizzicato(UI_PIZZ_FREQ); returnToChoice(); });
+      var waitMetroBtn = el("waitMetroBtn");
+      waitMetroBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+      waitMetroBtn.addEventListener("click", function (e) { e.stopPropagation(); e.preventDefault(); });
       // Restaura as preferências da última vez (instrumento, oitava, Lá de
       // referência) antes de desenhar qualquer coisa.
       loadPrefs();
@@ -1778,8 +2015,9 @@
       // Neste espaço, a abertura NÃO pede o microfone: o afinador fica
       // em repouso e a escuta só começa no primeiro toque dentro da
       // página (ver o pointerdown acima). Sem botão novo, sem barra nova.
-      // Em repouso, o visor mostra só a palavra AFINAR (ver
-      // setWaitingInvite): ela sozinha é o convite ao toque.
+      // Em repouso, o visor mostra só os ícones do diapasão e do
+      // metrônomo (ver setWaitingInvite): o diapasão é o convite ao
+      // toque que liga a escuta.
       micNeedsTap = true;
       setWaitingInvite();
     </script>
