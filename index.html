@@ -182,8 +182,6 @@
       }
 
       /* ---------- Cordas / notas ---------- */
-      .strings-head { display: flex; align-items: center; gap: 10px; padding: 2px 2px 0; flex: 0 0 auto; }
-      .section-title { font-size: 12.5px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.06em; margin: 0; }
       /* Barra-pilula da oitava: mesmo vidro e mesma altura da barra de
          instrumento, com rotulo, menos, valor e mais dentro dela. */
       .octave-bar {
@@ -344,7 +342,6 @@
       .mic-notice[hidden] { display: none; }
       .mic-notice:active { transform: scale(0.98); background: rgba(255, 214, 10, 0.20); }
 
-      footer { text-align: center; font-size: 11.5px; color: var(--text-faint); line-height: 1.5; flex: 0 0 auto; }
 
       @media (max-width: 380px) {
         main { padding-left: 14px; padding-right: 14px; }
@@ -375,10 +372,8 @@
           grid-template-areas:
             "display mic"
             "display topbars"
-            "display strings-head"
             "display strings"
-            "controls controls"
-            "footer footer";
+            "controls controls";
           column-gap: 20px;
           row-gap: 16px;
         }
@@ -392,7 +387,6 @@
         .meter { margin-top: 22px; }
         .mic-notice { grid-area: mic; align-self: start; }
         .top-bars { grid-area: topbars; align-self: start; }
-        .strings-head { grid-area: strings-head; align-self: end; }
         .strings-viewport { grid-area: strings; align-self: start; }
         .controls {
           grid-area: controls;
@@ -401,7 +395,6 @@
           gap: 16px;
         }
         .controls .card { height: 100%; }
-        footer { grid-area: footer; }
       }
     </style>
   </head>
@@ -451,9 +444,6 @@
         </div>
       </div>
 
-      <div class="strings-head">
-        <p class="section-title" id="stringsTitle">Cordas · toque para ouvir o tom</p>
-      </div>
       <div class="strings-viewport" id="stringsViewport">
         <div class="strings violin" id="stringsGrid"></div>
       </div>
@@ -493,7 +483,6 @@
       </section>
       </div>
 
-      <footer>Use fones de ouvido ao emitir os tons com o microfone ligado, para o afinador não captar o próprio som.</footer>
     </main>
 
     <script>
@@ -505,7 +494,6 @@
 
       var INSTRUMENTS = {
         violin: {
-          label: "Cordas · toque para ouvir o tom",
           cls: "violin",
           strings: [
             { midi: 55, label: "4ª corda" },
@@ -515,7 +503,6 @@
           ]
         },
         guitar: {
-          label: "Cordas · toque para ouvir o tom",
           cls: "guitar",
           strings: [
             { midi: 40, label: "6ª corda" },
@@ -527,7 +514,6 @@
           ]
         },
         chromatic: {
-          label: "Notas · toque para ouvir o tom",
           cls: "chromatic",
           strings: [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71].map(function (m) {
             return { midi: m, label: "" };
@@ -570,7 +556,7 @@
       var noteLetter = el("noteLetter"), noteName = el("noteName"),
           freqReadout = el("freqReadout"), centsReadout = el("centsReadout"),
           needle = el("needle"), verdict = el("verdict"),
-          stringsGrid = el("stringsGrid"), stringsTitle = el("stringsTitle"),
+          stringsGrid = el("stringsGrid"),
           stringsViewport = el("stringsViewport"), octVal = el("octVal");
 
       /* Tiques do medidor */
@@ -744,7 +730,6 @@
       /* ================= Cordas / notas e oitava ================= */
       function renderStrings(dir) {
         var inst = INSTRUMENTS[currentInstrument];
-        stringsTitle.textContent = inst.label;
         stringsGrid.className = "strings " + inst.cls;
         stringsGrid.style.setProperty("--slide", (dir && dir < 0 ? "-18px" : "18px"));
         stringsGrid.innerHTML = "";
