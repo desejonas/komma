@@ -59,10 +59,10 @@
         max-width: 560px;
         margin: 0 auto;
         min-height: 100vh; min-height: 100dvh;
-        padding: 20px 18px calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        padding: 14px 14px calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         display: flex;
         flex-direction: column;
-        gap: 16px;
+        gap: 11px;
       }
       .glass {
         background: var(--glass);
@@ -74,7 +74,7 @@
       }
 
       /* ---------- Display principal ---------- */
-      .display { padding: 24px 20px 18px; text-align: center; position: relative; overflow: hidden; flex: 0 0 auto; }
+      .display { padding: 20px 18px 16px; text-align: center; position: relative; overflow: hidden; flex: 0 0 auto; }
       .display::before {
         content: "";
         position: absolute; inset: 0;
@@ -214,7 +214,7 @@
       /* pan-y: arrastar na vertical rola a página; na horizontal, troca a oitava */
       .strings-viewport { position: relative; touch-action: pan-y; cursor: grab; }
       .strings-viewport:active { cursor: grabbing; }
-      .strings { display: grid; gap: 14px; will-change: transform; }
+      .strings { display: grid; gap: 11px; will-change: transform; }
       .strings.violin { grid-template-columns: repeat(2, 1fr); }
       .strings.guitar { grid-template-columns: repeat(3, 1fr); }
       .strings.chromatic { grid-template-columns: repeat(4, 1fr); }
@@ -252,8 +252,8 @@
       }
 
       /* ---------- Cartões de ajuste ---------- */
-      .controls { display: flex; flex-direction: column; gap: 14px; flex: 0 0 auto; }
-      .card { padding: 18px; flex: 0 0 auto; border-radius: 24px; }
+      .controls { display: flex; flex-direction: column; gap: 11px; flex: 0 0 auto; }
+      .card { padding: 16px; flex: 0 0 auto; border-radius: 24px; }
       .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
       .card-title { font-size: 15px; font-weight: 600; white-space: nowrap; }
       .card-value { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -366,7 +366,7 @@
       @media (min-width: 900px) {
         main {
           max-width: 1160px;
-          padding: 28px 28px calc(32px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          padding: 20px 20px calc(22px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
           display: grid;
           grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
           grid-template-areas:
@@ -374,17 +374,18 @@
             "display topbars"
             "display strings"
             "controls controls";
-          column-gap: 20px;
-          row-gap: 16px;
+          column-gap: 12px;
+          row-gap: 11px;
         }
         .display {
           grid-area: display;
-          display: flex; flex-direction: column; justify-content: center;
-          padding: 32px 28px 26px;
+          align-self: start;
+          display: flex; flex-direction: column; justify-content: flex-start;
+          padding: 26px 24px 20px;
         }
         .note-letter { font-size: 96px; }
         .note-name { font-size: 17px; }
-        .meter { margin-top: 22px; }
+        .meter { margin-top: 16px; }
         .mic-notice { grid-area: mic; align-self: start; }
         .top-bars { grid-area: topbars; align-self: start; }
         .strings-viewport { grid-area: strings; align-self: start; }
@@ -392,7 +393,7 @@
           grid-area: controls;
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 16px;
+          gap: 11px;
         }
         .controls .card { height: 100%; }
       }
