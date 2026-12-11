@@ -407,7 +407,25 @@
         .meter { margin-top: 16px; }
         .mic-notice { grid-area: mic; align-self: start; }
         .top-bars { grid-area: topbars; align-self: start; }
-        .strings-viewport { grid-area: strings; align-self: start; }
+        /* Altura da area das cordas/notas travada no desktop: a mesma
+           nos tres modos (2 fileiras em Violino/Violao, 3 em Cromatico),
+           para trocar de modo nao deslocar os cartoes de baixo
+           (La de referencia e Frequencia livre) nem mudar a altura
+           total do bloco. 216px e a altura que 2 fileiras de cards
+           normais ocupam (cerca de 102px por card + 11px de respiro). */
+        .strings-viewport { grid-area: strings; align-self: start; height: 216px; }
+        .strings { height: 100%; }
+        .strings.violin, .strings.guitar { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+        .strings.chromatic { grid-template-rows: repeat(3, minmax(0, 1fr)); }
+        .string-btn { min-height: 0; height: 100%; }
+        /* Cromatico compacto no desktop: menos respiro interno e
+           tipografia um pouco menor, para as 3 fileiras caberem na
+           mesma altura das 2 fileiras dos outros modos, sem apertar
+           a leitura nem cortar o conteudo do card. */
+        .strings.chromatic .string-btn { padding: 6px 6px; gap: 1px; min-height: 0; }
+        .strings.chromatic .s-note { font-size: 20px; line-height: 1.05; }
+        .strings.chromatic .s-sub { font-size: 11px; line-height: 1.2; }
+        .strings.chromatic .s-hz { font-size: 10.5px; line-height: 1.2; }
         .controls {
           grid-area: controls;
           display: grid;
