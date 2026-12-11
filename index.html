@@ -331,6 +331,52 @@
         .freq-input-wrap { flex-basis: 92px; }
         .play-btn { padding: 0 12px; }
       }
+
+      /* ---------- Desktop (telas largas, a partir de 900px) ----------
+         No celular, nada muda: a coluna vertical acima continua igual.
+         No desktop, os cards saem da coluna unica e se distribuem numa
+         grade que aproveita a largura da tela: o display do afinador
+         fica em destaque na esquerda, ocupando a altura das linhas da
+         direita; instrumento e cordas ficam na coluna da direita; e os
+         dois cartoes de ajuste (calibracao e frequencia livre) ficam
+         lado a lado embaixo, na largura toda. */
+      @media (min-width: 900px) {
+        main {
+          max-width: 1160px;
+          padding: 28px 28px calc(32px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          display: grid;
+          grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+          grid-template-areas:
+            "display mic"
+            "display segmented"
+            "display strings-head"
+            "display strings"
+            "controls controls"
+            "footer footer";
+          column-gap: 20px;
+          row-gap: 16px;
+        }
+        .display {
+          grid-area: display;
+          display: flex; flex-direction: column; justify-content: center;
+          padding: 32px 28px 26px;
+        }
+        .note-letter { font-size: 96px; }
+        .note-name { font-size: 17px; }
+        .meter { margin-top: 22px; }
+        .mic-notice { grid-area: mic; align-self: start; }
+        .segmented { grid-area: segmented; align-self: start; }
+        .strings-head { grid-area: strings-head; align-self: end; }
+        .strings-viewport { grid-area: strings; align-self: start; }
+        .controls {
+          grid-area: controls;
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 16px;
+        }
+        .controls .card { height: 100%; }
+        footer { grid-area: footer; }
+      }
     </style>
   </head>
   <body>
