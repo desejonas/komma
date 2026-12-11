@@ -658,7 +658,7 @@
           audioCtx = new AC();
           audioCtx.onstatechange = function () {
             // O iOS pode deixar o contexto "interrupted" (ex.: ao pedir o
-            // microfone na abertura): tenta retomar sozinho.
+            // microfone no primeiro toque): tenta retomar sozinho.
             if (audioCtx && audioCtx.state === "interrupted") {
               try { audioCtx.resume(); } catch (e) { /* ainda interrompido */ }
             }
@@ -1126,9 +1126,8 @@
 
       // Sem barra de status permanente: ouvindo, nada aparece na tela.
       // Mas se o microfone estiver bloqueado ou a escuta tiver caído, um
-      // aviso tocável aparece — sem ele, quem abre o app pela tela de início
-      // do iOS (onde o pedido automático, sem toque, pode falhar ou nem
-      // responder) ficava sem escuta, sem aviso e sem como reativar.
+      // aviso tocável aparece — é o caminho de nova tentativa quando a
+      // permissão é negada, sem deixar quem usa o app sem como reativar.
       function setMicStatus(state, msg) {
         var n = el("micNotice");
         if (!n) return;
@@ -1140,15 +1139,20 @@
         }
       }
 
-      /* ===== Microfone: um pedido por entrada na tela =====
-         - getUserMedia é chamado na abertura e, se o microfone foi desligado
-           ao sair da tela, uma vez ao voltar para a tela. Dentro da mesma
-           permanência na tela, tocar ou parar um tom, trocar de instrumento
-           ou de oitava só pausam a análise — o stream segue vivo e reutilizado,
+      /* ===== Microfone: só liga no toque do usuário =====
+         - A página abre em repouso, sem pedir o microfone. A escuta começa
+           no primeiro toque/clique em qualquer ponto da página
+           (pointerdown, ver o ouvinte no fim desta seção): é esse gesto que
+           chama getUserMedia. Sem botão novo e sem mudança visual.
+         - Depois de ligada, a escuta segue contínua para afinar — não
+           precisa tocar de novo a cada nota. Dentro da mesma permanência
+           na tela, tocar ou parar um tom, trocar de instrumento ou de
+           oitava só pausam a análise — o stream segue vivo e reutilizado,
            sem pedido novo.
-         - Ao sair da tela do espaço (aba/página oculta ou fechada), as trilhas
-           são paradas de verdade em stopListeningForLeave(): o microfone
-           desliga e o indicador de uso apaga.
+         - Ao sair da tela (aba/página oculta ou fechada), as trilhas são
+           paradas de verdade em stopListeningForLeave(): o microfone
+           desliga e o indicador de uso apaga. Ao voltar, a escuta NÃO
+           religa sozinha: só com um novo toque na página.
          - Se a permissão já está concedida no navegador, a chamada nem
            mostra pedido: a escuta simplesmente começa. */
       /* ===== Tom tocando: solta o microfone para o som sair pelo alto-falante =====
@@ -1276,12 +1280,14 @@
       function resumeListeningAfterLeave() {
         if (!micPausedByLeave) return;
         micPausedByLeave = false;
-        // O pedido anterior foi encerrado de propósito ao sair da tela,
-        // então voltar para a tela pode pedir o microfone uma vez de novo.
+        // Só é chamada a partir de um toque do usuário (pointerdown):
+        // voltar para a tela, sozinho, nunca religa o microfone. O pedido
+        // anterior foi encerrado de propósito ao sair da tela, então este
+        // toque pode pedir o microfone uma vez de novo.
         micRequested = false;
         micNeedsTap = false;
         micDenied = false;
-        startListening(false);
+        startListening(true);
       }
 
       function startListening(fromUserTap) {
@@ -1310,11 +1316,11 @@
         if (micRequested && !fromUserTap) return; // o pedido único desta abertura já foi feito
         micRequested = true;
         micInFlight = true;
-        // No app instalado na tela de início (iOS), o pedido automático da
-        // abertura — sem nenhum toque do usuário — às vezes nem resolve nem
-        // recusa: fica pendurado para sempre e a escuta nunca começa. Se
-        // nada responder em 4 s, o estado é liberado e o aviso tocável
-        // aparece: o toque é o gesto que destrava o pedido nesse modo.
+        // No app instalado na tela de início (iOS), o pedido de microfone
+        // às vezes nem resolve nem recusa: fica pendurado para sempre e a
+        // escuta nunca começa. Se nada responder em 4 s, o estado é
+        // liberado e o aviso tocável aparece: um novo toque é o gesto que
+        // destrava o pedido nesse modo.
         var settled = false;
         var watchdog = setTimeout(function () {
           if (settled) return;
@@ -1362,23 +1368,27 @@
         if (document.visibilityState === "hidden" || document.hidden) {
           stopListeningForLeave();
         } else if (document.visibilityState === "visible") {
-          if (micPausedByLeave) resumeListeningAfterLeave();
-          else resumeAudio();
+          // Voltar para a tela NÃO religa o microfone sozinho: só marca
+          // que a escuta espera um novo toque (o pointerdown abaixo).
+          if (micPausedByLeave) micNeedsTap = true;
+          resumeAudio();
         }
       });
       // Fechar ou deixar a página/espaço também desliga o microfone na hora.
       window.addEventListener("pagehide", stopListeningForLeave);
       window.addEventListener("pageshow", function () {
-        if (micPausedByLeave && document.visibilityState === "visible") resumeListeningAfterLeave();
+        // Idem: voltar à página só arma a escuta para o próximo toque.
+        if (micPausedByLeave && document.visibilityState === "visible") micNeedsTap = true;
       });
       window.addEventListener("beforeunload", stopListeningForLeave);
       document.addEventListener("freeze", stopListeningForLeave);
       window.addEventListener("focus", function () { if (!micPausedByLeave) resumeAudio(); });
       window.addEventListener("pointerdown", function () {
         if (micPausedByLeave && document.visibilityState === "visible") resumeListeningAfterLeave();
-        // Escuta caída ou bloqueada: qualquer toque é o gesto do usuário que
-        // o iOS exige para o pedido de microfone valer — tenta de novo a
-        // partir dele, em vez de deixar o app mudo até recarregar.
+        // Primeiro toque na página (abertura em repouso), escuta caída ou
+        // bloqueada: qualquer toque é o gesto do usuário que o iOS exige
+        // para o pedido de microfone valer — a escuta começa (ou tenta de
+        // novo) a partir dele, em vez de deixar o app mudo até recarregar.
         else if (micDenied || micNeedsTap) startListening(true);
         else if (!micPausedByLeave) resumeAudio();
       });
@@ -1463,7 +1473,10 @@
       sliderFill(freeSlider);
       renderStrings(0);
       updateFreeNoteName();
-      startListening(); // já abre ouvindo, sem botão
+      // Abre em repouso, sem pedir o microfone e sem botão novo: a escuta
+      // só começa no primeiro toque em qualquer ponto da página (o
+      // pointerdown acima chama startListening(true) a partir daqui).
+      micNeedsTap = true;
     </script>
     <script>
       // PWA: registra o service worker (funcionamento offline apos a 1a visita).
