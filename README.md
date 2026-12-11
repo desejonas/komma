@@ -1,0 +1,94 @@
+# Komma — site público e instalável
+
+**Komma** é um afinador cromático para violino e violão: detecta a nota pelo microfone, mostra o desvio em cents e toca tons de referência. Calibração do Lá de **392 a 466 Hz** (inclui 415 e 430, da música antiga), detecção pelo algoritmo YIN, preferências salvas no aparelho. **Feedback tátil:** pulso curto ao entrar na zona de afinado e pulso duplo ao cravar no centro — funciona no Android; no iPhone a Apple não libera vibração para páginas web, então lá ele fica em silêncio, sem erro. O nome vem da **coma**, a diferença mínima entre intervalos nos temperamentos históricos.
+
+**Endereço do site, depois de publicar:** https://desejonas.github.io/komma/
+
+O endereço é todo em minúsculas porque ele herda o nome do repositório (`komma`). O nome de exibição do app continua **Komma**, com K maiúsculo — no título da página e no nome ao instalar. Só o endereço é minúsculo.
+
+Este pacote é um **site estático**: todo o trabalho acontece no aparelho de quem visita. Não há servidor, conta nem custo — a hospedagem é o **GitHub Pages**, gratuito.
+
+**Design:** completamente dark, no visual anterior ao redesign de Liquid Glass — fundo preto, painéis, botões e controles em vidro neutro translúcido, com borda clara sutil e brilho no topo, sem campos de cor ambiente atrás dos painéis. As cores aparecem só nos estados de uso: verde quando a corda está afinada, âmbar quando está perto, vermelho quando está longe e azul enquanto um tom de referência toca. O ícone oficial segue o estilo do ícone atual do Facebook, trocando a letra: um **k minúsculo** chapado no azul do Facebook (**#1877F2**) sobre um quadrado preto de cantos arredondados. É esse mesmo k minúsculo que aparece na aba e na barra de endereços do navegador (o **favicon**): são arquivos pequenos feitos da mesma arte, com a letra bem grande para continuar legível em tamanho miniatura.
+
+## O que tem neste pacote
+
+| Arquivo | Para quê |
+|---|---|
+| `index.html` | O Komma inteiro (página, estilo e código num arquivo só) |
+| `manifest.webmanifest` | O **manifesto**: nome, ícone e modo de abertura do app instalado |
+| `sw.js` | O **service worker**: guarda o app no aparelho para abrir offline |
+| `icons/` | Ícones de instalação (192, 512, versão adaptável e o da tela de início do iPhone) e os favicons pequenos (16, 32 e 48) |
+| `favicon.ico` | O ícone da aba do navegador (o k minúsculo), em vários tamanhos num arquivo só |
+| `.nojekyll` | Arquivo vazio que impede o GitHub de processar o site com Jekyll |
+| `README.md` | Este passo a passo (no repositório, ele aparece como a página de apresentação) |
+
+## Como publicar (só da primeira vez)
+
+Você já tem a conta **desejonas** no GitHub. Daqui em diante são só cliques no site do GitHub — nenhum programa novo, nenhum comando.
+
+### 1. Criar o repositório
+
+1. Entre em https://github.com já logado como **desejonas**.
+2. No canto superior direito, clique no **+** e depois em **New repository**.
+3. Em **Repository name**, escreva exatamente: `komma` (tudo em minúsculas, com o k minúsculo — o endereço do site herda esse nome, assim: `desejonas.github.io/komma`). Não se preocupe: o nome de exibição do app continua **Komma** com maiúscula; só o endereço fica minúsculo.
+4. Deixe marcado **Public** — é o que permite o site gratuito e aberto a quem tiver o link.
+5. Não marque nenhuma das caixas abaixo (README, .gitignore, license). O repositório nasce vazio, de propósito.
+6. Clique em **Create repository**.
+
+### 2. Subir os arquivos
+
+1. Extraia (descompacte) o arquivo `afinador-github-pages.zip` no seu computador. Dentro dele estão os arquivos da tabela acima.
+2. Na página do repositório recém-criado, clique no link **uploading an existing file**.
+3. Arraste **tudo** o que estava dentro do zip para a área de upload — incluindo a pasta `icons` inteira, não só os arquivos soltos. (Também funciona clicar em **choose your files** e selecionar tudo.)
+4. Confira se a lista mostra `index.html`, `manifest.webmanifest`, `sw.js`, `.nojekyll`, `README.md`, `favicon.ico` e a pasta `icons` com 7 imagens dentro.
+5. No fim da página, clique no botão verde **Commit changes**.
+
+### 3. Ligar o GitHub Pages
+
+1. No repositório, clique na aba **Settings** (engrenagem, no topo).
+2. No menu lateral esquerdo, clique em **Pages**.
+3. Em **Build and deployment → Source**, deixe **Deploy from a branch**.
+4. Logo abaixo, em **Branch**, escolha **main** e a pasta **/ (root)** e clique em **Save**.
+5. Aguarde de 1 a 3 minutos e atualize a página: aparece no topo o aviso de que o site está no ar, com o endereço.
+
+### 4. Abrir e testar
+
+Abra https://desejonas.github.io/komma/ no celular. Toque uma corda: o Komma deve escutar e mostrar a nota. Se o microfone não for pedido na primeira abertura, toque uma vez em qualquer ponto da tela.
+
+## Como instalar como aplicativo
+
+Instalado, o Komma ganha ícone próprio, abre em tela cheia e funciona sem internet (depois da primeira visita). Não passa por nenhuma loja.
+
+- **iPhone (Safari):** abra o site → botão **Compartilhar** → **Adicionar à Tela de Início** → **Adicionar**.
+- **Android (Chrome):** abra o site → menu **⋮** → **Instalar app** (ou **Adicionar à tela inicial**).
+- **Computador (Chrome ou Edge):** abra o site → ícone de instalação na barra de endereços → **Instalar**.
+
+Quem recebe o seu link faz exatamente o mesmo — é assim que outras pessoas "baixam" o seu app, de graça.
+
+## Para o microfone não pedir permissão toda vez (iPhone)
+
+A permissão é do iOS, não do site. No **Safari**, ela pode ser fixada:
+
+1. Abra o site no Safari.
+2. Toque em **aA** (à esquerda do endereço) → **Ajustes do Site**.
+3. Em **Microfone**, marque **Permitir**.
+
+No app instalado pela tela de início, a permissão é separada da do Safari: se na primeira abertura ele não escutar, toque uma vez na tela para o pedido aparecer e aceite.
+
+## Como atualizar o site depois
+
+1. No repositório, clique em **Add file → Upload files**.
+2. Arraste os arquivos novos por cima (normalmente só o `index.html`) e clique em **Commit changes**.
+3. Em 1 a 3 minutos a versão nova está no ar, no mesmo endereço.
+
+Detalhe do app instalado: ele guarda uma cópia para funcionar offline. Se uma atualização demorar a aparecer num aparelho, feche o app e abra de novo. Nas atualizações preparadas pela Muse, o número de versão do `sw.js` já vem trocado, o que força a troca da cópia guardada.
+
+## Problemas comuns
+
+- **Abriu e não emite som nos tons de referência:** confira se o celular não está no silencioso e toque uma vez na tela antes (o navegador só libera o som depois de um toque).
+- **Microfone não funciona:** o site precisa estar no endereço `https://` do GitHub Pages — é o caso. Abrir o arquivo solto no computador, fora do site, não libera o microfone.
+- **Página em branco ou versão antiga:** limpe a aba e abra o endereço de novo; confira em **Settings → Pages** se o aviso de publicação está verde.
+
+## Custo
+
+Zero, e sem prazo: conta gratuita do GitHub + GitHub Pages. Endereço próprio (domínio) é opcional e é a única peça paga desse caminho — não é necessário para publicar nem para instalar.

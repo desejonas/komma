@@ -1,0 +1,1370 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="Komma — afinador cromático para violino e violão: detecta a nota pelo microfone, mostra o desvio e toca tons de referência. Calibração de 392 a 466 Hz." />
+    <meta name="theme-color" content="#000000" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Komma" />
+    <title>Komma</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        --glass: rgba(255, 255, 255, 0.07);
+        --glass-strong: rgba(255, 255, 255, 0.12);
+        --glass-border: rgba(255, 255, 255, 0.14);
+        --glass-highlight: rgba(255, 255, 255, 0.18);
+        --text: #f5f5f7;
+        --text-dim: rgba(235, 235, 245, 0.6);
+        --text-faint: rgba(235, 235, 245, 0.38);
+        --green: #30d158;
+        --amber: #ffd60a;
+        --red: #ff453a;
+        --blue: #0a84ff;
+        --radius: 28px;
+        --spring: cubic-bezier(0.32, 1.35, 0.44, 1);
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { background: #000; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: var(--text);
+        touch-action: manipulation;
+        -webkit-user-select: none; user-select: none;
+        -webkit-text-size-adjust: 100%;
+      }
+      input { -webkit-user-select: text; user-select: text; }
+      main {
+        max-width: 560px;
+        margin: 0 auto;
+        min-height: 100vh; min-height: 100dvh;
+        padding: 20px 18px calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .glass {
+        background: var(--glass);
+        border: 1px solid var(--glass-border);
+        border-radius: var(--radius);
+        backdrop-filter: blur(24px) saturate(180%);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        box-shadow: inset 0 1px 0 var(--glass-highlight), 0 12px 32px rgba(0,0,0,0.45);
+      }
+
+      /* ---------- Display principal ---------- */
+      .display { padding: 24px 20px 18px; text-align: center; position: relative; overflow: hidden; flex: 0 0 auto; }
+      .display::before {
+        content: "";
+        position: absolute; inset: 0;
+        background: radial-gradient(120% 60% at 50% -10%, rgba(255,255,255,0.10), transparent 60%);
+        pointer-events: none;
+      }
+      /* Botão discreto de tela inteira, no canto do display */
+      .fs-btn {
+        position: absolute; top: 12px; right: 12px; z-index: 2;
+        width: 38px; height: 38px; min-height: 38px; border-radius: 50%;
+        border: 1px solid var(--glass-border); background: rgba(255,255,255,0.06);
+        color: var(--text-dim); cursor: pointer; font-family: inherit;
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.10);
+        transition: transform .18s var(--spring), background .15s ease, color .15s ease;
+      }
+      .fs-btn:active { transform: scale(0.88); background: rgba(255,255,255,0.14); color: var(--text); }
+      .fs-btn svg { width: 17px; height: 17px; display: block; }
+      .fs-btn .icon-exit { display: none; }
+      .fs-btn.is-fs .icon-enter { display: none; }
+      .fs-btn.is-fs .icon-exit { display: block; }
+      .note-row { display: flex; align-items: baseline; justify-content: center; gap: 6px; }
+      .note-letter {
+        font-size: 68px; font-weight: 700; letter-spacing: -0.03em; line-height: 1;
+        font-variant-numeric: tabular-nums;
+        transition: color .18s ease;
+      }
+      .note-letter small { font-size: 0.44em; font-weight: 600; color: var(--text-dim); }
+      .note-letter.idle { color: var(--text-faint); }
+      .note-letter.tuned { color: var(--green); }
+      .note-name { font-size: 16px; color: var(--text-dim); margin-top: 8px; min-height: 22px; }
+      .freq-row {
+        display: flex; justify-content: center; gap: 20px; margin-top: 8px;
+        font-size: 15px; color: var(--text-dim); font-variant-numeric: tabular-nums;
+      }
+      .freq-row b { color: var(--text); font-weight: 600; }
+      .cents-badge { font-weight: 600; }
+      .cents-badge.tuned { color: var(--green); }
+      .cents-badge.near { color: var(--amber); }
+      .cents-badge.far { color: var(--red); }
+
+      /* Medidor de cents */
+      .meter { margin: 16px 2px 2px; }
+      .meter-track {
+        position: relative; height: 34px; border-radius: 12px;
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.08);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+        overflow: hidden;
+      }
+      .meter-zone {
+        position: absolute; top: 0; bottom: 0; left: 45%; width: 10%;
+        background: rgba(48, 209, 88, 0.16);
+      }
+      .meter-ticks { position: absolute; inset: 0; }
+      .meter-ticks i {
+        position: absolute; top: 50%; width: 1px; height: 9px;
+        background: rgba(255,255,255,0.25); transform: translate(-50%, -50%);
+      }
+      .meter-ticks i.major { height: 14px; background: rgba(255,255,255,0.45); }
+      .needle {
+        position: absolute; top: 3px; bottom: 3px; width: 4px; border-radius: 2px;
+        background: #fff; left: 50%;
+        transform: translateX(-50%);
+        box-shadow: 0 0 10px rgba(255,255,255,0.55);
+        transition: background .15s ease, box-shadow .15s ease;
+        opacity: 0;
+      }
+      .needle.on { opacity: 1; }
+      .needle.tuned { background: var(--green); box-shadow: 0 0 12px rgba(48,209,88,0.8); }
+      .needle.near { background: var(--amber); box-shadow: 0 0 12px rgba(255,214,10,0.7); }
+      .needle.far { background: var(--red); box-shadow: 0 0 12px rgba(255,69,58,0.7); }
+      .meter-labels {
+        display: flex; justify-content: space-between;
+        font-size: 11.5px; color: var(--text-faint); margin-top: 5px; padding: 0 2px;
+        font-variant-numeric: tabular-nums;
+      }
+      .verdict { margin-top: 10px; font-size: 15px; min-height: 18px; color: var(--text-dim); }
+      .verdict.tuned { color: var(--green); font-weight: 600; }
+
+      /* ---------- Segmented control ---------- */
+      .segmented {
+        display: flex; padding: 3px; gap: 2px; border-radius: 999px; flex: 0 0 auto;
+        background: rgba(255,255,255,0.07);
+        border: 1px solid var(--glass-border);
+        backdrop-filter: blur(24px) saturate(180%);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        box-shadow: inset 0 1px 0 var(--glass-highlight);
+      }
+      .segmented button {
+        flex: 1; min-height: 48px; border: none; border-radius: 999px; background: transparent;
+        color: var(--text-dim); font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit;
+        transition: background .25s var(--spring), color .2s ease, transform .18s var(--spring);
+      }
+      .segmented button:active { transform: scale(0.95); }
+      .segmented button.active {
+        background: rgba(255,255,255,0.88); color: #000;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.35);
+      }
+
+      /* ---------- Cordas / notas + oitava ---------- */
+      .strings-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 2px 0; flex: 0 0 auto; }
+      .section-title { font-size: 12.5px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.06em; margin: 0; }
+      .octave-ctl { display: flex; align-items: center; gap: 8px; }
+      .oct-label { font-size: 12px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.06em; }
+      .oct-btn {
+        width: 44px; height: 44px; min-height: 44px; border-radius: 50%; cursor: pointer; font-family: inherit;
+        border: 1px solid var(--glass-border); background: rgba(255,255,255,0.08);
+        color: var(--text); font-size: 18px; font-weight: 600; line-height: 1;
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+        transition: transform .18s var(--spring), background .15s ease;
+      }
+      .oct-btn:active { transform: scale(0.88); background: rgba(255,255,255,0.16); }
+      .oct-val { min-width: 30px; text-align: center; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+      /* pan-y: arrastar na vertical rola a página; na horizontal, troca a oitava */
+      .strings-viewport { position: relative; touch-action: pan-y; cursor: grab; }
+      .strings-viewport:active { cursor: grabbing; }
+      .strings { display: grid; gap: 14px; will-change: transform; }
+      .strings.violin { grid-template-columns: repeat(2, 1fr); }
+      .strings.guitar { grid-template-columns: repeat(3, 1fr); }
+      .strings.chromatic { grid-template-columns: repeat(4, 1fr); }
+      .string-btn {
+        border-radius: 22px; border: 1px solid var(--glass-border);
+        background: var(--glass);
+        backdrop-filter: blur(20px) saturate(180%);
+        -webkit-backdrop-filter: blur(20px) saturate(180%);
+        box-shadow: inset 0 1px 0 var(--glass-highlight);
+        color: var(--text); cursor: pointer; font-family: inherit;
+        padding: 14px 10px; min-height: 96px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+        transition: background .18s ease, border-color .18s ease, transform .22s var(--spring);
+        animation: btnIn .38s var(--spring) backwards;
+      }
+      .string-btn:active { transform: scale(0.94); }
+      @keyframes btnIn {
+        from { opacity: 0; transform: translateX(var(--slide, 16px)) scale(0.95); }
+        to { opacity: 1; transform: translateX(0) scale(1); }
+      }
+      @media (prefers-reduced-motion: reduce) { .string-btn { animation: none; } }
+      .string-btn .s-note { font-size: 30px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.08; }
+      .string-btn .s-note small { font-size: 0.58em; color: var(--text-dim); font-weight: 600; }
+      .string-btn .s-sub { font-size: 12.5px; color: var(--text-dim); line-height: 1.25; }
+      .string-btn .s-hz { font-size: 11.5px; color: var(--text-faint); font-variant-numeric: tabular-nums; line-height: 1.25; }
+      /* Cromático tem 3 fileiras de 4: botões um pouco menores, sem apertar */
+      .strings.chromatic .string-btn { padding: 10px 6px; gap: 2px; min-height: 82px; }
+      .strings.chromatic .s-note { font-size: 24px; }
+      .string-btn.playing {
+        background: rgba(10, 132, 255, 0.28); border-color: rgba(10,132,255,0.55);
+      }
+      .string-btn.detected {
+        border-color: rgba(48, 209, 88, 0.65);
+        background: rgba(48, 209, 88, 0.14);
+      }
+
+      /* ---------- Cartões de ajuste ---------- */
+      .controls { display: flex; flex-direction: column; gap: 14px; flex: 0 0 auto; }
+      .card { padding: 18px; flex: 0 0 auto; border-radius: 24px; }
+      .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+      .card-title { font-size: 15px; font-weight: 600; white-space: nowrap; }
+      .card-value { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .card-value span { color: var(--text-dim); font-weight: 400; font-size: 12px; }
+      .card-head-right { display: flex; align-items: baseline; gap: 10px; }
+      .slider-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+      .free-controls { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+      .free-controls input[type="range"] { flex: 1; min-width: 0; }
+      .slider-row input[type="range"] { flex: 1; margin: 0; }
+      .round-btn {
+        width: 44px; height: 44px; min-height: 44px; flex: 0 0 auto; border-radius: 50%; cursor: pointer; font-family: inherit;
+        border: 1px solid var(--glass-border); background: rgba(255,255,255,0.06);
+        color: var(--text); font-size: 19px; font-weight: 600; line-height: 1;
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.10);
+        transition: transform .18s var(--spring), background .15s ease;
+      }
+      .round-btn:active { transform: scale(0.88); background: rgba(255,255,255,0.14); }
+
+      input[type="range"] {
+        -webkit-appearance: none; appearance: none;
+        width: 100%; height: 28px; background: transparent; margin: 0; cursor: pointer;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 6px; border-radius: 3px;
+        background: linear-gradient(to right, rgba(255,255,255,0.85) var(--fill, 50%), rgba(255,255,255,0.16) var(--fill, 50%));
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none; appearance: none;
+        width: 26px; height: 26px; border-radius: 50%; margin-top: -10px;
+        background: #fff; border: 0.5px solid rgba(0,0,0,0.15);
+        box-shadow: 0 3px 10px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.9);
+      }
+      input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.16); }
+      input[type="range"]::-moz-range-progress { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.85); }
+      input[type="range"]::-moz-range-thumb {
+        width: 26px; height: 26px; border-radius: 50%; background: #fff;
+        border: 0.5px solid rgba(0,0,0,0.15); box-shadow: 0 3px 10px rgba(0,0,0,0.5);
+      }
+      .range-labels { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+      .reset-btn {
+        border: none; background: transparent; cursor: pointer; font-family: inherit;
+        color: var(--blue); font-size: 12px; font-weight: 600; padding: 0 8px;
+      }
+      .reset-btn:active { opacity: 0.6; }
+
+      .freq-input-row { display: contents; }
+      .freq-input-wrap {
+        flex: 0 0 104px; display: flex; align-items: center; gap: 4px;
+        background: rgba(255,255,255,0.06); border: 1px solid var(--glass-border);
+        border-radius: 12px; padding: 0 10px; min-height: 42px;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+      }
+      .freq-input-wrap input {
+        flex: 1; min-width: 0; background: transparent; border: none; outline: none;
+        color: var(--text); font-size: 16px; font-weight: 600; font-family: inherit;
+        font-variant-numeric: tabular-nums; min-height: 38px;
+      }
+      .freq-input-wrap .unit { color: var(--text-dim); font-size: 13px; }
+      .play-btn {
+        min-height: 42px; padding: 0 16px; border-radius: 12px; border: 1px solid rgba(10,132,255,0.5);
+        background: rgba(10,132,255,0.30); color: #fff; font-size: 15px; font-weight: 600;
+        cursor: pointer; font-family: inherit; white-space: nowrap;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
+        transition: transform .18s var(--spring), background .15s ease;
+      }
+      .play-btn:active { transform: scale(0.94); }
+      .play-btn.playing { background: rgba(255,69,58,0.30); border-color: rgba(255,69,58,0.5); }
+      .freq-note-name { font-size: 12.5px; color: var(--text-dim); margin-top: 10px; line-height: 1.45; }
+      .freq-note-name b { color: var(--text); }
+
+      /* Aviso tocável do microfone (só quando a escuta não está funcionando) */
+      .mic-notice {
+        border: 1px solid rgba(255, 214, 10, 0.45);
+        background: rgba(255, 214, 10, 0.12);
+        color: var(--text);
+        border-radius: 16px;
+        padding: 12px 16px;
+        font-size: 14px; font-weight: 600; font-family: inherit;
+        cursor: pointer; text-align: center; line-height: 1.45;
+        backdrop-filter: blur(20px) saturate(180%);
+        -webkit-backdrop-filter: blur(20px) saturate(180%);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.10);
+        transition: transform .18s var(--spring), background .15s ease;
+      }
+      .mic-notice[hidden] { display: none; }
+      .mic-notice:active { transform: scale(0.98); background: rgba(255, 214, 10, 0.20); }
+
+      footer { text-align: center; font-size: 11.5px; color: var(--text-faint); line-height: 1.5; flex: 0 0 auto; }
+
+      @media (max-width: 380px) {
+        main { padding-left: 14px; padding-right: 14px; }
+        .strings { gap: 10px; }
+        .card-title { font-size: 14px; }
+        .freq-input-wrap { flex-basis: 92px; }
+        .play-btn { padding: 0 12px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <!-- Display do afinador -->
+      <section class="glass display" aria-label="Nota detectada">
+        <button type="button" class="fs-btn" id="fsBtn" aria-label="Tela inteira">
+          <svg class="icon-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6"/><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M15 21h6v-6"/></svg>
+          <svg class="icon-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h6V3"/><path d="M21 9h-6V3"/><path d="M3 15h6v6"/><path d="M21 15h-6v6"/></svg>
+        </button>
+        <div class="note-row">
+          <div class="note-letter idle" id="noteLetter">–</div>
+        </div>
+        <div class="note-name" id="noteName">Toque uma corda…</div>
+        <div class="freq-row">
+          <span><b id="freqReadout">0,0</b> Hz</span>
+          <span class="cents-badge" id="centsReadout">±0 cents</span>
+        </div>
+        <div class="meter">
+          <div class="meter-track">
+            <div class="meter-zone"></div>
+            <div class="meter-ticks" id="meterTicks"></div>
+            <div class="needle" id="needle"></div>
+          </div>
+          <div class="meter-labels"><span>−50</span><span>afinado</span><span>+50</span></div>
+        </div>
+        <div class="verdict" id="verdict"></div>
+      </section>
+
+      <!-- Aviso do microfone: escondido enquanto a escuta funciona; só aparece
+           (tocável) se o microfone estiver bloqueado ou a escuta tiver caído -->
+      <button type="button" class="mic-notice" id="micNotice" hidden></button>
+
+      <!-- Instrumento -->
+      <div class="segmented" role="tablist" aria-label="Instrumento">
+        <button type="button" data-inst="violin" class="active">Violino</button>
+        <button type="button" data-inst="guitar">Violão</button>
+        <button type="button" data-inst="chromatic">Cromático</button>
+      </div>
+
+      <div class="strings-head">
+        <p class="section-title" id="stringsTitle">Cordas · toque para ouvir o tom</p>
+        <div class="octave-ctl" aria-label="Trocar a oitava das notas">
+          <span class="oct-label">Oitava</span>
+          <button type="button" class="oct-btn" id="octMinus" aria-label="Descer uma oitava">−</button>
+          <span class="oct-val" id="octVal">0</span>
+          <button type="button" class="oct-btn" id="octPlus" aria-label="Subir uma oitava">+</button>
+        </div>
+      </div>
+      <div class="strings-viewport" id="stringsViewport">
+        <div class="strings violin" id="stringsGrid"></div>
+      </div>
+
+      <div class="controls">
+      <!-- Calibração -->
+      <section class="glass card" aria-label="Calibração do Lá de referência">
+        <div class="card-head">
+          <div class="card-title">Lá de referência (A4)</div>
+          <div class="card-head-right">
+            <button type="button" class="reset-btn" id="a4Reset">padrão 440</button>
+            <div class="card-value"><span id="a4Value">440</span> <span>Hz</span></div>
+          </div>
+        </div>
+        <div class="slider-row">
+          <button type="button" class="round-btn" id="a4Minus" aria-label="Diminuir 1 Hz">−</button>
+          <input type="range" id="a4Slider" min="392" max="466" step="0.5" value="440" aria-label="Frequência do Lá 4 (392 a 466 Hz)" />
+          <button type="button" class="round-btn" id="a4Plus" aria-label="Aumentar 1 Hz">+</button>
+        </div>
+      </section>
+
+      <!-- Frequência livre -->
+      <section class="glass card" aria-label="Emitir uma frequência qualquer">
+        <div class="card-head">
+          <div class="card-title">Frequência livre</div>
+          <div class="card-value"><span id="freeValue">440</span> <span>Hz</span></div>
+        </div>
+        <div class="free-controls">
+          <input type="range" id="freeSlider" min="0" max="1000" step="1" value="663" aria-label="Frequência em escala logarítmica, de 50 a 2.000 Hz" />
+          <div class="freq-input-wrap">
+            <input type="number" id="freeInput" min="30" max="4000" step="0.1" value="440" inputmode="decimal" aria-label="Frequência exata em Hertz" />
+            <span class="unit">Hz</span>
+          </div>
+          <button type="button" class="play-btn" id="freePlay">▶ Tocar</button>
+        </div>
+        <div class="freq-note-name" id="freeNoteName"></div>
+      </section>
+      </div>
+
+      <footer>Use fones de ouvido ao emitir os tons com o microfone ligado, para o afinador não captar o próprio som.</footer>
+    </main>
+
+    <script>
+      "use strict";
+
+      /* ================= Constantes musicais ================= */
+      var NOTE_LETTERS = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+      var NOTE_NAMES_PT = ["Dó", "Dó sustenido", "Ré", "Ré sustenido", "Mi", "Fá", "Fá sustenido", "Sol", "Sol sustenido", "Lá", "Lá sustenido", "Si"];
+
+      var INSTRUMENTS = {
+        violin: {
+          label: "Cordas · toque para ouvir o tom",
+          cls: "violin",
+          strings: [
+            { midi: 55, label: "4ª corda" },
+            { midi: 62, label: "3ª corda" },
+            { midi: 69, label: "2ª corda" },
+            { midi: 76, label: "1ª corda" }
+          ]
+        },
+        guitar: {
+          label: "Cordas · toque para ouvir o tom",
+          cls: "guitar",
+          strings: [
+            { midi: 40, label: "6ª corda" },
+            { midi: 45, label: "5ª corda" },
+            { midi: 50, label: "4ª corda" },
+            { midi: 55, label: "3ª corda" },
+            { midi: 59, label: "2ª corda" },
+            { midi: 64, label: "1ª corda" }
+          ]
+        },
+        chromatic: {
+          label: "Notas · toque para ouvir o tom",
+          cls: "chromatic",
+          strings: [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71].map(function (m) {
+            return { midi: m, label: "" };
+          })
+        }
+      };
+
+      /* ================= Estado ================= */
+      var a4 = 440;
+      var currentInstrument = "violin";
+      var octaveShift = 0;           // 0 = oitava das cordas soltas do instrumento
+      var audioCtx = null;
+      var toneNodes = null;          // { oscs:[], gain } do tom de referência
+      var playingKey = null;         // "midi:69" ou "free"
+      var micStream = null, analyser = null, micSource = null, micGain = null;
+      var listening = false;
+      var micDenied = false;
+      var micRequested = false;  // o pedido de microfone já foi feito nesta abertura
+      var micInFlight = false;   // há um pedido aguardando a resposta do navegador
+      var micNeedsTap = false;   // a escuta caiu e só um toque do usuário reativa
+      var micPausedByLeave = false; // microfone desligado porque saiu da tela do espaço
+      var micEverGranted = false;  // o microfone já foi concedido nesta abertura
+      var micReleasedForTone = false; // microfone solto enquanto um tom do app toca
+      var toneSwitching = false;   // troca interna de tom (não é uma parada de verdade)
+      var loopActive = false;    // o loop de análise já está rodando
+      var rafId = null;
+      var freqHistory = [];
+      var displayCents = 0;
+      var lastNoteAt = 0;        // quando a última nota válida foi detectada
+      var noteShown = false;     // o display está mostrando uma nota detectada
+      var hapticInTuned = false; // já vibrou ao entrar na zona de afinado nesta nota
+      var hapticCentered = false; // já vibrou ao cravar no centro nesta nota
+      var hapticMidi = null;     // nota (midi) a que o estado tátil atual pertence
+      var hapticLastAt = 0;      // trava de tempo entre vibrações
+      var frameCount = 0;        // a análise roda um quadro sim, um não (YIN é pesado)
+      var suppressClickUntil = 0;
+
+      /* ================= Elementos ================= */
+      function el(id) { return document.getElementById(id); }
+      var noteLetter = el("noteLetter"), noteName = el("noteName"),
+          freqReadout = el("freqReadout"), centsReadout = el("centsReadout"),
+          needle = el("needle"), verdict = el("verdict"),
+          stringsGrid = el("stringsGrid"), stringsTitle = el("stringsTitle"),
+          stringsViewport = el("stringsViewport"), octVal = el("octVal");
+
+      /* Tiques do medidor */
+      (function buildTicks() {
+        var wrap = el("meterTicks"), html = "";
+        for (var c = -50; c <= 50; c += 10) {
+          var major = (c % 25 === 0 || c === 0);
+          html += '<i class="' + (major ? "major" : "") + '" style="left:' + ((c + 50)) + '%"></i>';
+        }
+        wrap.innerHTML = html;
+      })();
+
+      /* ================= Preferências salvas no aparelho =================
+         Instrumento, oitava e calibração ficam guardados neste aparelho e
+         voltam sozinhos na próxima abertura. Se o armazenamento estiver
+         indisponível (modo privado, iframe sem permissão), o afinador
+         simplesmente abre nos padrões — nada quebra. */
+      var PREFS_KEY = "afinador:prefs";
+      function savePrefs() {
+        try {
+          localStorage.setItem(PREFS_KEY, JSON.stringify({
+            inst: currentInstrument, oct: octaveShift, a4: a4
+          }));
+        } catch (e) { /* armazenamento indisponível: segue sem salvar */ }
+      }
+      function loadPrefs() {
+        try {
+          var raw = localStorage.getItem(PREFS_KEY);
+          if (!raw) return;
+          var p = JSON.parse(raw);
+          if (!p) return;
+          if (p.inst && INSTRUMENTS[p.inst]) currentInstrument = p.inst;
+          if (typeof p.oct === "number") octaveShift = Math.max(-2, Math.min(2, Math.round(p.oct)));
+          if (typeof p.a4 === "number") a4 = Math.min(466, Math.max(392, Math.round(p.a4 * 2) / 2));
+        } catch (e) { /* armazenamento indisponível: abre nos padrões */ }
+      }
+
+      /* ================= Música: conversões ================= */
+      function freqFromMidi(midi) { return a4 * Math.pow(2, (midi - 69) / 12); }
+      function midiFloatFromFreq(f) { return 69 + 12 * Math.log2(f / a4); }
+      function noteParts(midi) {
+        var idx = ((midi % 12) + 12) % 12;
+        return { letter: NOTE_LETTERS[idx], name: NOTE_NAMES_PT[idx], octave: Math.floor(midi / 12) - 1 };
+      }
+      function fmtHz(f) {
+        return f.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      }
+      function fmtInt(f) {
+        return Math.round(f).toLocaleString("pt-BR");
+      }
+
+      /* ================= Áudio: tom de referência (mais alto) ================= */
+      function ensureCtx() {
+        if (!audioCtx) {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+          audioCtx.onstatechange = function () {
+            // O iOS pode deixar o contexto "interrupted" (ex.: ao pedir o
+            // microfone na abertura): tenta retomar sozinho.
+            if (audioCtx && audioCtx.state === "interrupted") {
+              try { audioCtx.resume(); } catch (e) { /* ainda interrompido */ }
+            }
+          };
+        }
+        if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
+          var p = audioCtx.resume();
+          if (p && p.catch) p.catch(function () { /* sem gesto do usuário ainda */ });
+        }
+        return audioCtx;
+      }
+
+      function startTone(freq, key) {
+        toneSwitching = true;
+        stopTone();
+        toneSwitching = false;
+        var ctx = ensureCtx();
+        var t = ctx.currentTime;
+        var master = ctx.createGain();
+        master.gain.setValueAtTime(0, t);
+        master.gain.linearRampToValueAtTime(0.95, t + 0.03);
+
+        var filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = Math.min(6000, Math.max(1200, freq * 6));
+        filter.Q.value = 0.4;
+
+        // Fundamental + harmônicos: timbre próximo de corda
+        var partials = [ { mult: 1, gain: 1.0, type: "sine" },
+                         { mult: 2, gain: 0.38, type: "sine" },
+                         { mult: 3, gain: 0.16, type: "sine" },
+                         { mult: 1, gain: 0.22, type: "triangle" } ];
+        var oscs = [];
+        partials.forEach(function (p) {
+          var o = ctx.createOscillator();
+          o.type = p.type;
+          o.frequency.value = freq * p.mult;
+          var g = ctx.createGain();
+          g.gain.value = p.gain;
+          o.connect(g); g.connect(filter);
+          o.start();
+          oscs.push(o);
+        });
+        // Compressor na saída: os parciais somados passam do teto e, sem
+        // ele, o tom pode clipar/distorcer em alguns aparelhos. O
+        // compressor segura os picos sem baixar o volume percebido.
+        var comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.knee.value = 24;
+        comp.ratio.value = 12;
+        comp.attack.value = 0.003;
+        comp.release.value = 0.24;
+
+        filter.connect(master);
+        master.connect(comp);
+        comp.connect(ctx.destination);
+        toneNodes = { oscs: oscs, gain: master };
+        playingKey = key;
+        freqHistory = [];
+        refreshPlayingUI();
+        showToneDisplay(freq);
+        releaseMicForTone();
+      }
+
+      function stopTone() {
+        if (!toneNodes) { playingKey = null; refreshPlayingUI(); reacquireMicAfterTone(); return; }
+        var nodes = toneNodes; toneNodes = null; playingKey = null;
+        var t = audioCtx.currentTime;
+        try {
+          nodes.gain.gain.cancelScheduledValues(t);
+          nodes.gain.gain.setValueAtTime(nodes.gain.gain.value, t);
+          nodes.gain.gain.linearRampToValueAtTime(0, t + 0.25);
+          nodes.oscs.forEach(function (o) { o.stop(t + 0.3); });
+        } catch (e) { /* contexto já fechado */ }
+        refreshPlayingUI();
+        if (listening) setDisplayIdle("Escutando… toque uma corda");
+        reacquireMicAfterTone();
+      }
+
+      function toggleTone(freq, key) {
+        if (playingKey === key) stopTone();
+        else startTone(freq, key);
+      }
+
+      function refreshPlayingUI() {
+        var btns = stringsGrid.querySelectorAll(".string-btn");
+        btns.forEach(function (b) {
+          b.classList.toggle("playing", b.dataset.key === playingKey);
+        });
+        var fp = el("freePlay");
+        if (playingKey === "free") { fp.textContent = "■ Parar"; fp.classList.add("playing"); }
+        else { fp.textContent = "▶ Tocar"; fp.classList.remove("playing"); }
+      }
+
+      function showToneDisplay(freq) {
+        noteShown = false;
+        var mf = midiFloatFromFreq(freq);
+        var midi = Math.round(mf);
+        var p = noteParts(midi);
+        noteLetter.innerHTML = p.letter + "<small>" + p.octave + "</small>";
+        noteLetter.className = "note-letter";
+        noteName.textContent = "Referência tocando · " + p.name + " — a escuta pausa enquanto o tom soa";
+        freqReadout.textContent = fmtHz(freq);
+        centsReadout.textContent = "±0 cents";
+        centsReadout.className = "cents-badge";
+        needle.classList.remove("on");
+        verdict.textContent = "";
+        verdict.className = "verdict";
+        markDetectedString(-1);
+      }
+
+      /* ================= Cordas / notas e oitava ================= */
+      function renderStrings(dir) {
+        var inst = INSTRUMENTS[currentInstrument];
+        stringsTitle.textContent = inst.label;
+        stringsGrid.className = "strings " + inst.cls;
+        stringsGrid.style.setProperty("--slide", (dir && dir < 0 ? "-18px" : "18px"));
+        stringsGrid.innerHTML = "";
+        inst.strings.forEach(function (s, i) {
+          var midi = s.midi + octaveShift * 12;
+          var p = noteParts(midi);
+          var f = freqFromMidi(midi);
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "string-btn";
+          btn.dataset.key = "midi:" + midi;
+          btn.dataset.midi = midi;
+          btn.style.animationDelay = (i * 28) + "ms";
+          btn.innerHTML =
+            '<span class="s-note">' + p.letter + "<small>" + p.octave + "</small></span>" +
+            '<span class="s-sub">' + (s.label ? s.label + " · " : "") + p.name + "</span>" +
+            '<span class="s-hz">' + fmtHz(f) + " Hz</span>";
+          btn.addEventListener("click", function () {
+            if (Date.now() < suppressClickUntil) return; // foi um arrastar, não um toque
+            toggleTone(freqFromMidi(midi), "midi:" + midi);
+          });
+          stringsGrid.appendChild(btn);
+        });
+        refreshPlayingUI();
+      }
+
+      function fmtOctave(v) {
+        return v === 0 ? "0" : (v > 0 ? "+" + v : "−" + Math.abs(v));
+      }
+      function setOctave(v) {
+        var nv = Math.max(-2, Math.min(2, v));
+        if (nv === octaveShift) return;
+        var dir = nv > octaveShift ? 1 : -1;
+        octaveShift = nv;
+        octVal.textContent = fmtOctave(nv);
+        savePrefs();
+        if (playingKey && playingKey.indexOf("midi:") === 0) stopTone();
+        renderStrings(dir);
+      }
+      el("octMinus").addEventListener("click", function () { setOctave(octaveShift - 1); });
+      el("octPlus").addEventListener("click", function () { setOctave(octaveShift + 1); });
+
+      /* Arrastar para o lado troca a oitava (gesto estilo Apple, com mola) */
+      (function enableSwipe() {
+        var startX = null, dx = 0;
+        stringsViewport.addEventListener("pointerdown", function (e) {
+          startX = e.clientX; dx = 0;
+          stringsGrid.style.transition = "none";
+        });
+        window.addEventListener("pointermove", function (e) {
+          if (startX === null) return;
+          dx = e.clientX - startX;
+          stringsGrid.style.transform = "translateX(" + (dx * 0.32) + "px)";
+        });
+        function endDrag() {
+          if (startX === null) return;
+          stringsGrid.style.transition = "transform .5s cubic-bezier(0.32, 1.35, 0.44, 1)";
+          stringsGrid.style.transform = "";
+          if (Math.abs(dx) > 55) {
+            suppressClickUntil = Date.now() + 400;
+            if (dx < 0) setOctave(octaveShift + 1);
+            else setOctave(octaveShift - 1);
+          }
+          startX = null; dx = 0;
+        }
+        window.addEventListener("pointerup", endDrag);
+        window.addEventListener("pointercancel", endDrag);
+      })();
+
+      function markDetectedString(midi) {
+        var btns = stringsGrid.querySelectorAll(".string-btn");
+        btns.forEach(function (b) {
+          b.classList.toggle("detected", listening && Number(b.dataset.midi) === midi);
+        });
+      }
+
+      /* Segmented control */
+      document.querySelectorAll(".segmented button").forEach(function (b) {
+        b.addEventListener("click", function () {
+          document.querySelectorAll(".segmented button").forEach(function (x) { x.classList.remove("active"); });
+          b.classList.add("active");
+          currentInstrument = b.dataset.inst;
+          if (playingKey && playingKey.indexOf("midi:") === 0) stopTone();
+          octaveShift = 0;
+          octVal.textContent = "0";
+          renderStrings(0);
+          savePrefs();
+        });
+      });
+
+      /* ================= Calibração A4 ================= */
+      var a4Slider = el("a4Slider"), a4Value = el("a4Value");
+      function sliderFill(input) {
+        var pct = (input.value - input.min) / (input.max - input.min) * 100;
+        input.style.setProperty("--fill", pct + "%");
+      }
+      function setA4(v, fromSlider) {
+        a4 = Math.min(466, Math.max(392, Math.round(v * 2) / 2));
+        a4Value.textContent = a4.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+        if (!fromSlider) a4Slider.value = a4;
+        sliderFill(a4Slider);
+        savePrefs();
+        renderStrings(0);
+        updateFreeNoteName();
+        if (playingKey && playingKey.indexOf("midi:") === 0) {
+          var m = Number(playingKey.split(":")[1]);
+          startTone(freqFromMidi(m), playingKey);
+        }
+      }
+      a4Slider.addEventListener("input", function () { setA4(Number(a4Slider.value), true); });
+      el("a4Minus").addEventListener("click", function () { setA4(a4 - 1); });
+      el("a4Plus").addEventListener("click", function () { setA4(a4 + 1); });
+      el("a4Reset").addEventListener("click", function () { setA4(440); });
+
+      /* ================= Frequência livre ================= */
+      var freeSlider = el("freeSlider"), freeInput = el("freeInput"),
+          freeValue = el("freeValue"), freeNoteName = el("freeNoteName");
+      var FREE_MIN = 50, FREE_MAX = 2000;
+      function freeFreq() {
+        var v = parseFloat(freeInput.value);
+        if (isNaN(v)) v = 440;
+        return Math.min(4000, Math.max(30, v));
+      }
+      function sliderToFreq(pos) {
+        var t = pos / 1000;
+        return FREE_MIN * Math.pow(FREE_MAX / FREE_MIN, t);
+      }
+      function freqToSlider(f) {
+        return Math.round(1000 * Math.log(f / FREE_MIN) / Math.log(FREE_MAX / FREE_MIN));
+      }
+      function syncFreeUI(f) {
+        freeValue.textContent = fmtInt(f);
+        sliderFill(freeSlider);
+        updateFreeNoteName();
+      }
+      function updateFreeNoteName() {
+        var f = freeFreq();
+        var mf = midiFloatFromFreq(f);
+        var m = Math.round(mf);
+        var cents = Math.round((mf - m) * 100);
+        var p = noteParts(m);
+        var centsTxt = cents === 0 ? "exata" : (cents > 0 ? "+" + cents : "−" + Math.abs(cents)) + " cents";
+        freeNoteName.innerHTML = "Nota mais próxima: <b>" + p.name + " (" + p.letter + p.octave + ")</b> · " + centsTxt +
+          " · referência " + fmtHz(freqFromMidi(m)) + " Hz";
+      }
+      freeSlider.addEventListener("input", function () {
+        var f = sliderToFreq(Number(freeSlider.value));
+        freeInput.value = Math.round(f * 10) / 10;
+        syncFreeUI(f);
+        if (playingKey === "free") startTone(f, "free");
+      });
+      freeInput.addEventListener("input", function () {
+        var f = freeFreq();
+        freeSlider.value = Math.min(1000, Math.max(0, freqToSlider(Math.min(FREE_MAX, Math.max(FREE_MIN, f)))));
+        syncFreeUI(f);
+        if (playingKey === "free") startTone(f, "free");
+      });
+      freeInput.addEventListener("change", function () {
+        freeInput.value = Math.round(freeFreq() * 10) / 10;
+      });
+      el("freePlay").addEventListener("click", function () {
+        toggleTone(freeFreq(), "free");
+      });
+
+      /* ================= Microfone e detecção de pitch ================= */
+      /* Detecção de pitch pelo algoritmo YIN: bem mais firme que a
+         autocorrelação simples nas cordas graves (Mi grave do violão) e
+         muito menos propenso a erro de oitava. Trabalha sobre o buffer
+         maior do analisador (4096 amostras). */
+      function detectPitchYIN(buf, sampleRate) {
+        var SIZE = buf.length;
+        var rms = 0;
+        for (var i = 0; i < SIZE; i++) rms += buf[i] * buf[i];
+        rms = Math.sqrt(rms / SIZE);
+        if (rms < 0.004) return -1; // abaixo disso é silêncio de verdade (o sinal já chega amplificado pelo ganho da análise)
+
+        var tauMin = Math.max(2, Math.floor(sampleRate / 2000));
+        var tauMax = Math.min(Math.floor(sampleRate / 40), Math.floor(SIZE / 2));
+        var W = SIZE - tauMax;
+        if (W < 64) return -1;
+
+        // Função de diferença: soma dos quadrados das diferenças por atraso
+        var d = new Float32Array(tauMax + 1);
+        for (var tau = 1; tau <= tauMax; tau++) {
+          var sum = 0;
+          for (var j = 0; j < W; j++) {
+            var diff = buf[j] - buf[j + tau];
+            sum += diff * diff;
+          }
+          d[tau] = sum;
+        }
+        // Diferença média cumulativa normalizada (CMND)
+        var cmnd = new Float32Array(tauMax + 1);
+        cmnd[0] = 1;
+        var running = 0;
+        for (tau = 1; tau <= tauMax; tau++) {
+          running += d[tau];
+          cmnd[tau] = running > 0 ? (d[tau] * tau) / running : 1;
+        }
+        // Passo do limiar absoluto: primeiro mínimo local com CMND < 0,12
+        var threshold = 0.12;
+        var tauEst = -1;
+        tau = tauMin;
+        while (tau < tauMax) {
+          if (cmnd[tau] < threshold) {
+            while (tau + 1 <= tauMax && cmnd[tau + 1] < cmnd[tau]) tau++;
+            tauEst = tau;
+            break;
+          }
+          tau++;
+        }
+        if (tauEst < 0) {
+          // Nenhum candidato claro: aceita o mínimo global só se convincente
+          var minVal = Infinity;
+          for (tau = tauMin; tau <= tauMax; tau++) {
+            if (cmnd[tau] < minVal) { minVal = cmnd[tau]; tauEst = tau; }
+          }
+          if (minVal > 0.3) return -1;
+        }
+        // Interpolação parabólica sobre a CMND
+        var T0 = tauEst;
+        if (T0 > 0 && T0 < tauMax) {
+          var x1 = cmnd[T0 - 1], x2 = cmnd[T0], x3 = cmnd[T0 + 1];
+          var a = (x1 + x3 - 2 * x2) / 2;
+          var bb = (x3 - x1) / 2;
+          if (a) T0 = T0 - bb / (2 * a);
+        }
+        return sampleRate / T0;
+      }
+
+      /* ===== Feedback tátil =====
+         Usa a API de Vibração (navigator.vibrate): funciona no Android
+         (Chrome). No iPhone a Apple não libera vibração para páginas web
+         — nem no Safari, nem instalado na Tela de Início — então lá a
+         função simplesmente não faz nada, sem erro.
+         Regras: pulso curto ao ENTRAR na zona de afinado (|cents| <= 5) e
+         pulso duplo ao CRAVAR no centro (|cents| <= 2). Só vibra na
+         entrada: enquanto a agulha passeia dentro da zona, não repete.
+         Ao sair da zona (ou trocar de nota), o estado reinicia. Uma trava
+         de 700 ms evita rajadas quando a agulha oscila na borda. */
+      function vibrate(pattern) {
+        try {
+          if (navigator && typeof navigator.vibrate === "function") navigator.vibrate(pattern);
+        } catch (e) { /* plataforma sem vibração: silêncio */ }
+      }
+      function resetHaptics() {
+        hapticInTuned = false;
+        hapticCentered = false;
+        hapticMidi = null;
+      }
+      function updateHaptics(absC, midi) {
+        if (midi !== hapticMidi) { resetHaptics(); hapticMidi = midi; }
+        var inTuned = absC <= 5;
+        var centered = absC <= 2;
+        if (!inTuned) { hapticInTuned = false; hapticCentered = false; return; }
+        var now = Date.now();
+        if (centered && !hapticCentered) {
+          hapticCentered = true;
+          hapticInTuned = true;
+          if (now - hapticLastAt >= 700) { vibrate([25, 45, 25]); hapticLastAt = now; }
+          return;
+        }
+        if (!centered) hapticCentered = false;
+        if (!hapticInTuned) {
+          hapticInTuned = true;
+          if (now - hapticLastAt >= 700) { vibrate(30); hapticLastAt = now; }
+        }
+      }
+
+      function setDisplayIdle(msg) {
+        noteShown = false;
+        resetHaptics();
+        noteLetter.textContent = "–";
+        noteLetter.className = "note-letter idle";
+        noteName.textContent = msg || "Toque uma corda…";
+        freqReadout.textContent = "0,0";
+        centsReadout.textContent = "±0 cents";
+        centsReadout.className = "cents-badge";
+        needle.classList.remove("on");
+        verdict.textContent = "";
+        verdict.className = "verdict";
+        markDetectedString(-1);
+      }
+
+      function updateDisplay(freq) {
+        noteShown = true;
+        var mf = midiFloatFromFreq(freq);
+        var midi = Math.round(mf);
+        var cents = (mf - midi) * 100;
+        displayCents += (cents - displayCents) * 0.35;
+
+        var p = noteParts(midi);
+        noteLetter.innerHTML = p.letter + "<small>" + p.octave + "</small>";
+        var absC = Math.abs(displayCents);
+        var state = absC <= 5 ? "tuned" : (absC <= 20 ? "near" : "far");
+        noteLetter.className = "note-letter" + (state === "tuned" ? " tuned" : "");
+        noteName.textContent = p.name + " · alvo " + fmtHz(freqFromMidi(midi)) + " Hz";
+
+        freqReadout.textContent = fmtHz(freq);
+        var cInt = Math.round(displayCents);
+        centsReadout.textContent = (cInt > 0 ? "+" : cInt < 0 ? "−" : "±") + Math.abs(cInt) + " cents";
+        centsReadout.className = "cents-badge " + state;
+
+        var clamped = Math.max(-50, Math.min(50, displayCents));
+        needle.style.left = ((clamped + 50)) + "%";
+        needle.className = "needle on " + state;
+
+        if (state === "tuned") { verdict.textContent = "Afinado ✓"; verdict.className = "verdict tuned"; }
+        else if (displayCents > 0) { verdict.textContent = "Um pouco alto — afrouxe a corda"; verdict.className = "verdict"; }
+        else { verdict.textContent = "Um pouco baixo — aperte a corda"; verdict.className = "verdict"; }
+
+        updateHaptics(absC, midi);
+        markDetectedString(midi);
+      }
+
+      function startLoop() {
+        if (loopActive) return;
+        loopActive = true;
+        rafId = requestAnimationFrame(detectLoop);
+      }
+
+      function detectLoop() {
+        if (!listening) { loopActive = false; return; }
+        // Enquanto um tom do próprio app toca, só a ANÁLISE pausa — o stream
+        // do microfone continua vivo, sem parar trilha nenhuma.
+        if (!toneNodes && analyser) {
+          frameCount++;
+          if (frameCount % 2 === 0) { // o YIN é pesado: analisar ~30×/s basta e poupa bateria
+            var buf = new Float32Array(analyser.fftSize);
+            analyser.getFloatTimeDomainData(buf);
+            var f = detectPitchYIN(buf, audioCtx.sampleRate);
+            if (f > 0 && f >= 40 && f <= 4000) {
+              lastNoteAt = Date.now();
+              freqHistory.push(f);
+              if (freqHistory.length > 5) freqHistory.shift();
+              var sorted = freqHistory.slice().sort(function (a, b) { return a - b; });
+              updateDisplay(sorted[Math.floor(sorted.length / 2)]);
+            }
+          }
+          // A última nota não fica congelada na tela: sem som novo por mais
+          // de 2 s, a leitura se apaga e o display volta a esperar.
+          if (noteShown && Date.now() - lastNoteAt > 2000) {
+            noteShown = false;
+            freqHistory = [];
+            displayCents = 0;
+            setDisplayIdle("Escutando… toque uma corda");
+          }
+        }
+        rafId = requestAnimationFrame(detectLoop);
+      }
+
+      // Sem barra de status permanente: ouvindo, nada aparece na tela.
+      // Mas se o microfone estiver bloqueado ou a escuta tiver caído, um
+      // aviso tocável aparece — sem ele, quem abre o app pela tela de início
+      // do iOS (onde o pedido automático, sem toque, pode falhar ou nem
+      // responder) ficava sem escuta, sem aviso e sem como reativar.
+      function setMicStatus(state, msg) {
+        var n = el("micNotice");
+        if (!n) return;
+        if (state === "denied") {
+          n.textContent = msg || "Microfone desligado — toque para ativar a escuta.";
+          n.hidden = false;
+        } else {
+          n.hidden = true;
+        }
+      }
+
+      /* ===== Microfone: um pedido por entrada na tela =====
+         - getUserMedia é chamado na abertura e, se o microfone foi desligado
+           ao sair da tela, uma vez ao voltar para a tela. Dentro da mesma
+           permanência na tela, tocar ou parar um tom, trocar de instrumento
+           ou de oitava só pausam a análise — o stream segue vivo e reutilizado,
+           sem pedido novo.
+         - Ao sair da tela do espaço (aba/página oculta ou fechada), as trilhas
+           são paradas de verdade em stopListeningForLeave(): o microfone
+           desliga e o indicador de uso apaga.
+         - Se a permissão já está concedida no navegador, a chamada nem
+           mostra pedido: a escuta simplesmente começa. */
+      /* ===== Tom tocando: solta o microfone para o som sair pelo alto-falante =====
+         Com a captura ativa, o iOS/Android trata a sessão de áudio como
+         "gravar e tocar" e manda o som dos tons para a saída de ouvido,
+         baixíssimo — quem abre o afinador por um link, segurando o celular
+         na mão, ouve "nada". Soltando as trilhas do microfone enquanto o
+         tom soa, a sessão volta a ser só de reprodução e o tom sai pelo
+         alto-falante, alto. A escuta volta sozinha quando o tom para.
+         Só solta quando a permissão já consta como concedida no navegador
+         (Permissions API): nesses casos, retomar a escuta não mostra pedido
+         nenhum. Sem essa garantia, o stream fica exatamente como está. */
+      function releaseMicForTone() {
+        if (micReleasedForTone || !streamAlive()) return;
+        if (!navigator.permissions || !navigator.permissions.query) return;
+        var q;
+        try { q = navigator.permissions.query({ name: "microphone" }); }
+        catch (e) { return; }
+        if (!q || !q.then) return;
+        q.then(function (st) {
+          if (st && st.state === "granted") releaseMicTracksNow();
+        }).catch(function () { /* sem como confirmar: mantém o stream */ });
+      }
+
+      function releaseMicTracksNow() {
+        if (!toneNodes || micReleasedForTone || !streamAlive()) return;
+        micReleasedForTone = true;
+        if (micSource) { try { micSource.disconnect(); } catch (e) { /* já desligado */ } micSource = null; }
+        if (micGain) { try { micGain.disconnect(); } catch (e) { /* já desligado */ } micGain = null; }
+        if (analyser) { try { analyser.disconnect(); } catch (e) { /* já desligado */ } analyser = null; }
+        try { micStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { /* já parada */ } }); } catch (e) { /* sem trilhas */ }
+        micStream = null;
+      }
+
+      /* Tom parou: retoma a escuta que foi solta para o tom tocar.
+         Só roda se a permissão já tinha sido concedida nesta abertura —
+         nesse caso o navegador não mostra pedido novo. */
+      function reacquireMicAfterTone() {
+        if (!micReleasedForTone || toneSwitching) return;
+        micReleasedForTone = false;
+        if (micPausedByLeave || micDenied || !micEverGranted) return;
+        if (document.visibilityState === "hidden" || document.hidden) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+        if (micInFlight) return;
+        micInFlight = true;
+        navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+          .then(function (stream) {
+            micInFlight = false;
+            if (document.visibilityState === "hidden" || document.hidden) {
+              try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* sem trilhas */ }
+              micPausedByLeave = true;
+              listening = false;
+              return;
+            }
+            attachStream(stream);
+            listening = true;
+            micNeedsTap = false;
+            freqHistory = [];
+            // Se outro tom já começou enquanto a escuta voltava, solta de novo.
+            if (toneNodes) releaseMicTracksNow();
+            else setDisplayIdle("Escutando… toque uma corda");
+            startLoop();
+          })
+          .catch(function () {
+            micInFlight = false;
+            micNeedsTap = true;
+          });
+      }
+
+      function streamAlive() {
+        if (!micStream) return false;
+        var tracks = micStream.getAudioTracks();
+        return tracks.length > 0 && tracks[0].readyState === "live";
+      }
+
+      function attachStream(stream) {
+        if (micStream === stream && micSource) return; // já ligado neste stream
+        if (micSource) { try { micSource.disconnect(); } catch (e) { /* já desligado */ } }
+        micStream = stream;
+        micSource = audioCtx.createMediaStreamSource(stream);
+        // Ganho no caminho da análise: o sinal cru (sem supressão de ruído,
+        // sem cancelamento de eco, sem ganho automático do navegador) é
+        // amplificado 3× antes de chegar ao analisador, para notas tocadas
+        // bem baixinho subirem acima do limiar de detecção. O ganho é só
+        // para a análise — nada é gravado nem sai pelo alto-falante.
+        micGain = audioCtx.createGain();
+        micGain.gain.value = 3;
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 4096; // buffer maior: leitura mais firme nas cordas graves
+        micSource.connect(micGain);
+        micGain.connect(analyser);
+        var track = stream.getAudioTracks()[0];
+        if (track) track.addEventListener("ended", onTrackEnded);
+      }
+
+      function onTrackEnded() {
+        // O sistema encerrou a trilha (ex.: outro app tomou o microfone).
+        // Nada de pedido automático: um toque no aviso reativa a escuta.
+        listening = false;
+        micNeedsTap = true;
+        setMicStatus("denied", "A escuta foi interrompida — toque aqui para reativar o microfone.");
+      }
+
+      /* Desliga o microfone de verdade ao sair da tela do espaço:
+         para todas as trilhas (o indicador de uso do microfone apaga),
+         desconecta a fonte, cancela o loop de análise e para qualquer tom. */
+      function stopListeningForLeave() {
+        if (!listening && !micStream && !micPausedByLeave) return;
+        if (listening || micStream) micPausedByLeave = true;
+        listening = false;
+        loopActive = false;
+        if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
+        if (micSource) { try { micSource.disconnect(); } catch (e) { /* já desligado */ } micSource = null; }
+        if (micGain) { try { micGain.disconnect(); } catch (e) { /* já desligado */ } micGain = null; }
+        if (analyser) { try { analyser.disconnect(); } catch (e) { /* já desligado */ } analyser = null; }
+        if (micStream) {
+          try { micStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { /* já parada */ } }); } catch (e) { /* sem trilhas */ }
+          micStream = null;
+        }
+        freqHistory = [];
+        if (toneNodes) stopTone();
+        if (audioCtx && audioCtx.state === "running") { try { audioCtx.suspend(); } catch (e) { /* contexto já suspenso */ } }
+      }
+
+      function resumeListeningAfterLeave() {
+        if (!micPausedByLeave) return;
+        micPausedByLeave = false;
+        // O pedido anterior foi encerrado de propósito ao sair da tela,
+        // então voltar para a tela pode pedir o microfone uma vez de novo.
+        micRequested = false;
+        micNeedsTap = false;
+        micDenied = false;
+        startListening(false);
+      }
+
+      function startListening(fromUserTap) {
+        ensureCtx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        // Stream vivo: reutiliza o que já existe, sem pedido nenhum.
+        if (streamAlive()) {
+          attachStream(micStream);
+          listening = true;
+          micDenied = false;
+          micNeedsTap = false;
+          setMicStatus("on", "Ouvindo — a escuta pausa só enquanto um tom do app toca");
+          if (!toneNodes) setDisplayIdle("Escutando… toque uma corda");
+          startLoop();
+          return;
+        }
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          micDenied = true;
+          setMicStatus("denied", "Este navegador não permite acesso ao microfone aqui — os tons de referência continuam disponíveis.");
+          return;
+        }
+
+        if (micInFlight) return;              // já há um pedido aguardando resposta
+        if (micRequested && !fromUserTap) return; // o pedido único desta abertura já foi feito
+        micRequested = true;
+        micInFlight = true;
+        // No app instalado na tela de início (iOS), o pedido automático da
+        // abertura — sem nenhum toque do usuário — às vezes nem resolve nem
+        // recusa: fica pendurado para sempre e a escuta nunca começa. Se
+        // nada responder em 4 s, o estado é liberado e o aviso tocável
+        // aparece: o toque é o gesto que destrava o pedido nesse modo.
+        var settled = false;
+        var watchdog = setTimeout(function () {
+          if (settled) return;
+          micInFlight = false;
+          micNeedsTap = true;
+          setMicStatus("denied", "O microfone não respondeu — toque aqui para ativar a escuta.");
+        }, 4000);
+        navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+          .then(function (stream) {
+            settled = true;
+            clearTimeout(watchdog);
+            micInFlight = false;
+            // Se saiu da tela enquanto o pedido estava em andamento, desliga na hora.
+            if (document.visibilityState === "hidden" || document.hidden) {
+              try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* sem trilhas */ }
+              micPausedByLeave = true;
+              listening = false;
+              return;
+            }
+            attachStream(stream);
+            listening = true;
+            micEverGranted = true;
+            micDenied = false;
+            micNeedsTap = false;
+            freqHistory = [];
+            setMicStatus("on", "Ouvindo — a escuta pausa só enquanto um tom do app toca");
+            if (!toneNodes) setDisplayIdle("Escutando… toque uma corda");
+            startLoop();
+          })
+          .catch(function () {
+            settled = true;
+            clearTimeout(watchdog);
+            micInFlight = false;
+            micDenied = true;
+            setMicStatus("denied", "Microfone bloqueado — toque aqui para tentar de novo, ou libere a permissão nas configurações do navegador.");
+          });
+      }
+
+      // Dentro da tela, voltar o foco (ou tocar) só retoma o contexto de áudio.
+      // Sair da tela é diferente: o microfone desliga (ver stopListeningForLeave).
+      function resumeAudio() {
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      }
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "hidden" || document.hidden) {
+          stopListeningForLeave();
+        } else if (document.visibilityState === "visible") {
+          if (micPausedByLeave) resumeListeningAfterLeave();
+          else resumeAudio();
+        }
+      });
+      // Fechar ou deixar a página/espaço também desliga o microfone na hora.
+      window.addEventListener("pagehide", stopListeningForLeave);
+      window.addEventListener("pageshow", function () {
+        if (micPausedByLeave && document.visibilityState === "visible") resumeListeningAfterLeave();
+      });
+      window.addEventListener("beforeunload", stopListeningForLeave);
+      document.addEventListener("freeze", stopListeningForLeave);
+      window.addEventListener("focus", function () { if (!micPausedByLeave) resumeAudio(); });
+      window.addEventListener("pointerdown", function () {
+        if (micPausedByLeave && document.visibilityState === "visible") resumeListeningAfterLeave();
+        // Escuta caída ou bloqueada: qualquer toque é o gesto do usuário que
+        // o iOS exige para o pedido de microfone valer — tenta de novo a
+        // partir dele, em vez de deixar o app mudo até recarregar.
+        else if (micDenied || micNeedsTap) startListening(true);
+        else if (!micPausedByLeave) resumeAudio();
+      });
+
+      /* ================= Desbloqueio do áudio no primeiro toque =================
+         Quem abre o afinador por um link (navegador comum ou navegador
+         interno de outro app) encontra o AudioContext criado na abertura,
+         sem gesto nenhum: ele nasce "suspended"/"interrupted" e os tons
+         não saem, mesmo tocando nas cordas. Em qualquer toque na tela,
+         retomar o contexto dentro do gesto e tocar um buffer silencioso
+         destrava a saída de som (receita padrão para iOS/Android). */
+      function unlockAudio() {
+        var ctx = ensureCtx();
+        if (ctx.state === "running") return;
+        try {
+          var p = ctx.resume();
+          if (p && p.catch) p.catch(function () { /* tenta de novo no próximo toque */ });
+        } catch (e) { /* idem */ }
+        try {
+          var buf = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+          var src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(ctx.destination);
+          src.start(0);
+        } catch (e) { /* contexto ainda indisponível */ }
+      }
+      window.addEventListener("pointerdown", unlockAudio, true);
+      window.addEventListener("touchend", unlockAudio, true);
+
+      /* ================= Sem zoom: bloqueia gestos de ampliação ================= */
+      document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
+      document.addEventListener("gesturechange", function (e) { e.preventDefault(); });
+      document.addEventListener("dblclick", function (e) { e.preventDefault(); }, { passive: false });
+      document.addEventListener("touchmove", function (e) {
+        if (e.touches && e.touches.length > 1) e.preventDefault();
+      }, { passive: false });
+
+      /* ================= Tela inteira (Fullscreen API) ================= */
+      var fsBtn = el("fsBtn");
+      function fsActive() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+      function syncFsBtn() {
+        var on = fsActive();
+        fsBtn.classList.toggle("is-fs", on);
+        fsBtn.setAttribute("aria-label", on ? "Sair da tela inteira" : "Tela inteira");
+      }
+      fsBtn.addEventListener("click", function () {
+        if (fsActive()) {
+          var exit = document.exitFullscreen || document.webkitExitFullscreen;
+          if (exit) exit.call(document);
+        } else {
+          var root = document.documentElement;
+          var req = root.requestFullscreen || root.webkitRequestFullscreen;
+          if (req) {
+            var p = req.call(root);
+            if (p && p.catch) p.catch(function () { /* navegador recusou */ });
+          }
+        }
+      });
+      document.addEventListener("fullscreenchange", syncFsBtn);
+      document.addEventListener("webkitfullscreenchange", syncFsBtn);
+      // Sem suporte a tela inteira neste navegador, o botão nem aparece
+      if (!document.documentElement.requestFullscreen && !document.documentElement.webkitRequestFullscreen) {
+        fsBtn.style.display = "none";
+      }
+      syncFsBtn();
+
+      /* ================= Inicialização ================= */
+      // O aviso do microfone é tocável: o toque chama o pedido de novo,
+      // já dentro do gesto do usuário.
+      el("micNotice").addEventListener("click", function () { startListening(true); });
+      // Restaura as preferências da última vez (instrumento, oitava, Lá de
+      // referência) antes de desenhar qualquer coisa.
+      loadPrefs();
+      document.querySelectorAll(".segmented button").forEach(function (b) {
+        b.classList.toggle("active", b.dataset.inst === currentInstrument);
+      });
+      octVal.textContent = fmtOctave(octaveShift);
+      a4Slider.value = a4;
+      a4Value.textContent = a4.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+      sliderFill(a4Slider);
+      freeSlider.value = freqToSlider(440);
+      sliderFill(freeSlider);
+      renderStrings(0);
+      updateFreeNoteName();
+      startListening(); // já abre ouvindo, sem botão
+    </script>
+    <script>
+      // PWA: registra o service worker (funcionamento offline apos a 1a visita).
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("sw.js").catch(function () { /* sem SW, o site segue normal */ });
+        });
+      }
+    </script>
+  </body>
+</html>
