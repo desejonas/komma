@@ -366,7 +366,7 @@
       @media (min-width: 900px) {
         main {
           max-width: 1160px;
-          padding: 20px 20px calc(22px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          padding: 24px 24px calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
           display: grid;
           grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
           grid-template-rows: auto auto auto auto;
@@ -377,11 +377,14 @@
             "controls controls";
           column-gap: 12px;
           row-gap: 11px;
-          /* Linhas ajustadas ao conteudo e blocos empacotados no topo:
-             sem isso, as linhas automaticas esticam para preencher a
-             altura da janela (min-height: 100dvh) e abrem uma faixa
-             preta vazia entre as cordas e os cartoes de baixo. */
-          align-content: start;
+          /* Linhas ajustadas ao conteudo e o conjunto centralizado
+             na tela: sem align-content, as linhas automaticas esticam
+             para preencher a altura da janela (min-height: 100dvh) e
+             abrem uma faixa preta vazia entre as cordas e os cartoes
+             de baixo; com start, a sobra inteira ia para baixo do
+             bloco. Com center, a sobra se divide igualmente entre o
+             topo e a base, e o bloco fica no centro da tela. */
+          align-content: center;
           align-items: start;
         }
         /* Aviso do microfone oculto (uso normal): a linha dele sai da
