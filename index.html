@@ -3,9 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="description" content="Komma — afinador cromático para violino e violão: detecta a nota pelo microfone, mostra o desvio e toca tons de referência. Calibração de 392 a 466 Hz." />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f4f4" />
     <meta property="og:title" content="Komma" />
     <meta property="og:description" content="Komma — afinador cromático para violino e violão: detecta a nota pelo microfone, mostra o desvio e toca tons de referência. Calibração de 392 a 466 Hz." />
     <meta property="og:type" content="website" />
@@ -27,6 +28,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Komma" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&display=swap" rel="stylesheet" />
     <title>Komma</title>
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
@@ -34,22 +38,66 @@
     </style>
     <style>
       :root {
-        --glass: rgba(255, 255, 255, 0.07);
-        --glass-strong: rgba(255, 255, 255, 0.12);
-        --glass-border: rgba(255, 255, 255, 0.14);
-        --glass-highlight: rgba(255, 255, 255, 0.18);
-        --text: #f5f5f7;
-        --text-dim: rgba(235, 235, 245, 0.6);
-        --text-faint: rgba(235, 235, 245, 0.38);
-        --green: #30d158;
+        /* Superfícies chapadas: fundo preto puro (#000) e cartões/painéis
+           em cinza neutro puro sólido (#181818) — R=G=B exatamente, sem
+           viés de verde nem de azul, um cinza escuro como o das barras
+           do app de referência, só que mais escuro, ainda distinto do
+           fundo preto puro. Sem borda em volta de nada: a
+           separação entre o card e o fundo é feita só pelo
+           preenchimento, com os cantos arredondados. Sem gradiente,
+           sem blur, sem brilho colorido. Quando um elemento tem cor, é
+           o azul #1877F2 em bloco sólido e contrastante, sem variação
+           de tom; os estados funcionais (afinado, perto, longe) também
+           são cores sólidas. */
+        --surface: #181818;
+        --bg: #000000;
+        --text: #ffffff;
+        --text-dim: rgba(255, 255, 255, 0.72);
+        --text-faint: rgba(255, 255, 255, 0.48);
+        --green: #2ee06f;
         --amber: #ffd60a;
-        --red: #ff453a;
-        --blue: #0a84ff;
+        --red: #ff3b30;
+        --blue: #1877f2;
+        --track-idle: rgba(255, 255, 255, 0.20);
+        --tick: rgba(255, 255, 255, 0.25);
+        --tick-major: rgba(255, 255, 255, 0.45);
+        --needle: #ffffff;
+        --thumb-shadow: none;
         --radius: 28px;
         --spring: cubic-bezier(0.32, 1.35, 0.44, 1);
+        color-scheme: light dark;
+      }
+      /* ---------- Tema claro automático (prefers-color-scheme) ----------
+         Sem interruptor no app: o tema acompanha a preferência de cor
+         do aparelho/navegador — vale na abertura e muda ao vivo se a
+         preferência mudar com o app aberto. O escuro é o tema acima;
+         no claro, a mesma linguagem chapada e sem bordas se inverte:
+         fundo off-white neutro, superfícies brancas um degrau acima
+         do fundo, texto escuro. O azul #1877F2 não muda; as cores
+         funcionais ganham versões mais profundas, com contraste
+         conferido sobre o claro, e os detalhes desenhados em branco
+         translúcido (trilho do slider, tiques, agulha) viram o par
+         escuro correspondente. */
+      @media (prefers-color-scheme: light) {
+        :root {
+          --surface: #ffffff;
+          --bg: #f4f4f4;
+          --text: #161616;
+          --text-dim: rgba(0, 0, 0, 0.66);
+          --text-faint: rgba(0, 0, 0, 0.44);
+          --green: #0b7f38;
+          --amber: #9c6d00;
+          --red: #d70015;
+          --track-idle: rgba(0, 0, 0, 0.16);
+          --tick: rgba(0, 0, 0, 0.20);
+          --tick-major: rgba(0, 0, 0, 0.38);
+          --needle: #161616;
+          --thumb-shadow: 0 0 0 1px rgba(0, 0, 0, 0.16), 0 1px 4px rgba(0, 0, 0, 0.22);
+        }
       }
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-      html, body { background: #000; }
+      html, body { background: var(--bg); }
+      body { background: var(--bg); }
       body {
         margin: 0;
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -63,44 +111,33 @@
         max-width: 560px;
         margin: 0 auto;
         min-height: 100vh; min-height: 100dvh;
-        /* Topo no celular: folga minima de 14px + a area segura
-           do aparelho (env(safe-area-inset-top)). Instalado em
-           tela cheia (standalone, barra translucida), o primeiro
-           card nao fica colado na Ilha Dinamica / no notch; onde
-           nao ha inset, ele vale 0 e o respiro segue de 14px. */
-        padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         display: flex;
         flex-direction: column;
         gap: 11px;
       }
+      /* Coluna lateral: display + aviso do microfone empilhados.
+         No celular é só um agrupamento transparente (mesmo vão de 11px);
+         no desktop vira a coluna esquerda inteira da grade. */
+      .side-col { display: flex; flex-direction: column; gap: 11px; min-width: 0; }
       .glass {
-        background: var(--glass);
-        border: 1px solid var(--glass-border);
+        background: var(--surface);
+        border: none;
         border-radius: var(--radius);
-        backdrop-filter: blur(24px) saturate(180%);
-        -webkit-backdrop-filter: blur(24px) saturate(180%);
-        box-shadow: inset 0 1px 0 var(--glass-highlight), 0 12px 32px rgba(0,0,0,0.45);
       }
 
       /* ---------- Display principal ---------- */
       .display { padding: 20px 18px 16px; text-align: center; position: relative; overflow: hidden; flex: 0 0 auto; }
-      .display::before {
-        content: "";
-        position: absolute; inset: 0;
-        background: radial-gradient(120% 60% at 50% -10%, rgba(255,255,255,0.10), transparent 60%);
-        pointer-events: none;
-      }
       /* Botão discreto de tela inteira, no canto do display */
       .fs-btn {
         position: absolute; top: 12px; right: 12px; z-index: 2;
         width: 38px; height: 38px; min-height: 38px; border-radius: 50%;
-        border: 1px solid var(--glass-border); background: rgba(255,255,255,0.06);
+        border: none; background: var(--surface);
         color: var(--text-dim); cursor: pointer; font-family: inherit;
         display: flex; align-items: center; justify-content: center;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.10);
         transition: transform .18s var(--spring), background .15s ease, color .15s ease;
       }
-      .fs-btn:active { transform: scale(0.88); background: rgba(255,255,255,0.14); color: var(--text); }
+      .fs-btn:active { transform: scale(0.88); background: var(--blue); color: var(--text); }
       .fs-btn svg { width: 17px; height: 17px; display: block; }
       .fs-btn .icon-exit { display: none; }
       .fs-btn.is-fs .icon-enter { display: none; }
@@ -114,7 +151,16 @@
       .note-letter small { font-size: 0.44em; font-weight: 600; color: var(--text-dim); }
       .note-letter.idle { color: var(--text-faint); }
       .note-letter.tuned { color: var(--green); }
-      .note-name { font-size: 16px; color: var(--text-dim); margin-top: 8px; min-height: 22px; }
+      /* Altura travada em UMA linha, sempre: o texto muda de estado
+         ("Toque uma corda…", "Referência tocando · …", nome da nota
+         detectada), mas a caixa nunca cresce nem encolhe — texto longo
+         demais é cortado com reticências em vez de quebrar em duas
+         linhas e empurrar os cartões abaixo do visor. */
+      .note-name {
+        font-size: 16px; color: var(--text-dim); margin-top: 8px;
+        line-height: 1.375; height: 1.375em;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
       .freq-row {
         display: flex; justify-content: center; gap: 20px; margin-top: 8px;
         font-size: 15px; color: var(--text-dim); font-variant-numeric: tabular-nums;
@@ -129,168 +175,223 @@
       .meter { margin: 16px 2px 2px; }
       .meter-track {
         position: relative; height: 34px; border-radius: 12px;
-        background: rgba(255,255,255,0.05);
-        border: 1px solid rgba(255,255,255,0.08);
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+        background: var(--surface);
+        border: none;
         overflow: hidden;
       }
       .meter-zone {
-        position: absolute; top: 0; bottom: 0; left: 45%; width: 10%;
-        background: rgba(48, 209, 88, 0.16);
+        position: absolute; top: 0; bottom: 0; left: 47%; width: 6%;
+        background: var(--green);
+        border-radius: 6px;
+        transition: box-shadow .25s ease, filter .25s ease;
+      }
+      /* Só no ponto certo (estado "tuned"): brilho luminoso suave e
+         contido sobre o bloco verde — um halo interno discreto e um
+         leve ganho de luminosidade. Fora do ponto, volta ao verde
+         chapado. O trilho tem overflow hidden, então o brilho é
+         interno (inset), sem vazar pra fora do bloco. */
+      .meter-zone.tuned {
+        filter: brightness(1.14);
+        box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.35),
+                    inset 0 0 4px rgba(255, 255, 255, 0.30);
       }
       .meter-ticks { position: absolute; inset: 0; }
       .meter-ticks i {
         position: absolute; top: 50%; width: 1px; height: 9px;
-        background: rgba(255,255,255,0.25); transform: translate(-50%, -50%);
+        background: var(--tick); transform: translate(-50%, -50%);
       }
-      .meter-ticks i.major { height: 14px; background: rgba(255,255,255,0.45); }
+      .meter-ticks i.major { height: 14px; background: var(--tick-major); }
       .needle {
         position: absolute; top: 3px; bottom: 3px; width: 4px; border-radius: 2px;
-        background: #fff; left: 50%;
+        background: var(--needle); left: 50%;
         transform: translateX(-50%);
-        box-shadow: 0 0 10px rgba(255,255,255,0.55);
-        transition: background .15s ease, box-shadow .15s ease;
+        transition: background .15s ease;
         opacity: 0;
       }
       .needle.on { opacity: 1; }
-      .needle.tuned { background: var(--green); box-shadow: 0 0 12px rgba(48,209,88,0.8); }
-      .needle.near { background: var(--amber); box-shadow: 0 0 12px rgba(255,214,10,0.7); }
-      .needle.far { background: var(--red); box-shadow: 0 0 12px rgba(255,69,58,0.7); }
+      .needle.tuned { background: var(--green); }
+      .needle.near { background: var(--amber); }
+      .needle.far { background: var(--red); }
       .meter-labels {
         display: flex; justify-content: space-between;
         font-size: 11.5px; color: var(--text-faint); margin-top: 5px; padding: 0 2px;
         font-variant-numeric: tabular-nums;
       }
-      .verdict { margin-top: 10px; font-size: 15px; min-height: 18px; color: var(--text-dim); }
+      /* Mesma trava do .note-name: uma linha de altura fixa em todos
+         os estados (vazio, afinado, alto, baixo), pra o veredito nunca
+         alterar a altura do visor. */
+      .verdict {
+        margin-top: 10px; font-size: 15px; color: var(--text-dim);
+        line-height: 1.2; height: 1.2em;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
       .verdict.tuned { color: var(--green); font-weight: 600; }
 
-      /* Estado de espera do visor (microfone desligado, antes do
-         primeiro toque e ao voltar para a tela): nota, Hz e a regua
-         de cents ficam levemente esmaecidos. A linha de dica
-         (.verdict) NAO esmaece: e ela que mostra o convite. */
-      .display .note-letter, .display .freq-row, .display .meter {
-        transition: opacity .25s ease;
+      /* ---------- Estado de espera (microfone desligado, aguardando toque) ----------
+         Com o microfone desligado, o visor mostra a frase TOQUE PARA
+         AFINAR, em duas linhas ("TOQUE PARA" / "AFINAR"), centralizada,
+         em Bricolage Grotesque ExtraBold branca sobre o cartão grafite —
+         a mesma tipografia do título KOMMA da capa do plano. O TAMANHO
+         DO CARTÃO NÃO MUDA entre os estados: ele é sempre o do afinador
+         ativo. Para isso, na espera os elementos do afinador ficam
+         apenas invisíveis (visibility: hidden) — continuam ocupando o
+         layout e ancorando a altura do cartão — e a frase entra como
+         camada absoluta centralizada por cima, sem empurrar nada.
+         Quando a escuta liga, a classe sai e o visor volta a ser o
+         afinador, sem crescer nem encolher. */
+      .waiting-word {
+        display: none;
+        position: absolute; inset: 0; z-index: 1;
+        align-items: center; justify-content: center;
+        pointer-events: none;
+        font-family: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-weight: 800;
+        font-size: 30px;
+        letter-spacing: 0.01em;
+        line-height: 1.15;
+        text-transform: uppercase;
+        text-align: center;
+        color: var(--text);
       }
-      .display.waiting .note-letter, .display.waiting .freq-row,
-      .display.waiting .meter { opacity: 0.35; }
+      .display.is-waiting .waiting-word { display: flex; }
+      .display.is-waiting .note-row,
+      .display.is-waiting .note-name,
+      .display.is-waiting .freq-row,
+      .display.is-waiting .meter,
+      .display.is-waiting .verdict { visibility: hidden; }
 
-      /* ---------- Barras superiores: instrumento + oitava ---------- */
-      /* As duas barras-pilula ficam lado a lado na mesma linha horizontal,
-         no celular e no desktop: a de instrumento cresce para ocupar o
-         espaco que sobra e a de oitava fica com a largura do conteudo.
-         Com isso a faixa antiga da oitava some e os cards das cordas sobem. */
-      .top-bars { display: flex; gap: 8px; align-items: stretch; flex: 0 0 auto; }
+      /* ---------- Linha de controles: instrumento + oitava lado a lado ---------- */
+      .instrument-row {
+        display: flex; align-items: stretch; gap: 10px; flex: 0 0 auto; min-width: 0;
+      }
       .segmented {
-        display: flex; padding: 3px; gap: 2px; border-radius: 999px;
-        flex: 1 1 auto; min-width: 0;
-        background: rgba(255,255,255,0.07);
-        border: 1px solid var(--glass-border);
-        backdrop-filter: blur(24px) saturate(180%);
-        -webkit-backdrop-filter: blur(24px) saturate(180%);
-        box-shadow: inset 0 1px 0 var(--glass-highlight);
+        display: flex; padding: 3px; gap: 2px; border-radius: 999px; flex: 1 1 auto; min-width: 0;
+        background: var(--surface);
+        border: none;
       }
       .segmented button {
-        flex: 1; min-width: 0; min-height: 48px; padding: 0 2px; border: none; border-radius: 999px; background: transparent;
-        color: var(--text-dim); font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;
+        flex: 1; min-height: 48px; border: none; border-radius: 999px; background: transparent;
+        color: var(--text-dim); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit;
+        padding: 0 6px; white-space: nowrap;
         transition: background .25s var(--spring), color .2s ease, transform .18s var(--spring);
       }
       .segmented button:active { transform: scale(0.95); }
       .segmented button.active {
-        background: rgba(255,255,255,0.88); color: #000;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.35);
+        background: var(--blue); color: #fff;
+      }
+      /* Pílula da oitava: mesma linguagem visual da barra de instrumentos */
+      .octave-pill {
+        display: flex; align-items: center; gap: 6px; flex: 0 0 auto;
+        padding: 3px 6px 3px 12px; border-radius: 999px;
+        background: var(--surface);
+        border: none;
+      }
+      .oct-label { font-size: 10.5px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.07em; white-space: nowrap; }
+      .oct-btn {
+        width: 40px; height: 40px; min-height: 40px; flex: 0 0 auto; border-radius: 50%; cursor: pointer; font-family: inherit;
+        border: none; background: var(--surface);
+        color: var(--text); font-size: 18px; font-weight: 600; line-height: 1;
+        display: flex; align-items: center; justify-content: center;
+        transition: transform .18s var(--spring), background .15s ease;
+      }
+      /* Sem anel/círculo ao apertar: o retorno do toque é só o som
+         (e a vibração) — nenhum destaque visual de estado ativo. */
+      .oct-btn:active { transform: scale(0.88); }
+      .oct-val { min-width: 22px; text-align: center; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--blue); }
+      @media (max-width: 560px) {
+        .instrument-row { gap: 8px; }
+        .segmented button { font-size: 14px; padding: 0 4px; min-height: 44px; }
+        .octave-pill { padding: 3px 5px 3px 5px; gap: 4px; }
+        .oct-label { display: none; }
+        .oct-btn { width: 36px; height: 36px; min-height: 36px; font-size: 17px; }
+        .oct-val { min-width: 18px; font-size: 14px; }
       }
 
       /* ---------- Cordas / notas ---------- */
-      /* Barra-pilula da oitava: mesmo vidro e mesma altura da barra de
-         instrumento, com rotulo, menos, valor e mais dentro dela. */
-      .octave-bar {
-        display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; flex: 0 0 auto;
-        background: rgba(255,255,255,0.07);
-        border: 1px solid var(--glass-border);
-        backdrop-filter: blur(24px) saturate(180%);
-        -webkit-backdrop-filter: blur(24px) saturate(180%);
-        box-shadow: inset 0 1px 0 var(--glass-highlight);
-      }
-      .oct-label { font-size: 10.5px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.04em; padding: 0 2px 0 7px; white-space: nowrap; }
-      .oct-btn {
-        width: 34px; height: 38px; min-height: 38px; flex: 0 0 auto; border-radius: 50%; cursor: pointer; font-family: inherit;
-        border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08);
-        color: var(--text); font-size: 17px; font-weight: 600; line-height: 1;
-        display: flex; align-items: center; justify-content: center;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
-        transition: transform .18s var(--spring), background .15s ease;
-      }
-      .oct-btn:active { transform: scale(0.88); background: rgba(255,255,255,0.16); }
-      .oct-val { min-width: 20px; text-align: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
-      @media (min-width: 480px) {
-        .top-bars { gap: 10px; }
-        .segmented button { font-size: 16px; padding: 0 6px; }
-        .oct-label { font-size: 12px; letter-spacing: 0.06em; padding: 0 4px 0 10px; }
-        .oct-btn { width: 44px; height: 44px; min-height: 44px; font-size: 18px; border-radius: 50%; }
-        .oct-val { min-width: 26px; font-size: 15px; }
-      }
-
       /* pan-y: arrastar na vertical rola a página; na horizontal, troca a oitava */
       .strings-viewport { position: relative; touch-action: pan-y; cursor: grab; }
       .strings-viewport:active { cursor: grabbing; }
-      .strings { display: grid; gap: 11px; will-change: transform; }
-      .strings.violin { grid-template-columns: repeat(2, 1fr); }
-      .strings.guitar { grid-template-columns: repeat(3, 1fr); }
-      .strings.chromatic { grid-template-columns: repeat(4, 1fr); }
+      /* Área das cordas com altura FIXA — a mesma caixa nos três
+         modos, no celular e no desktop: trocar de instrumento nunca
+         muda a altura nem a posição da região, e nada abaixo dela se
+         move. A altura (208px) é a que violino e violão ocupam
+         naturalmente (2 fileiras de ~98px + o vão); as fileiras
+         dividem esse espaço por igual (1fr) e os cartões do
+         cromático ficam compactos pra caber nas 3 fileiras dentro
+         da mesma caixa, sem empurrar o cartão do Lá. */
+      .strings { display: grid; gap: 11px; height: 208px; }
+      .strings.violin { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
+      .strings.guitar { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
+      .strings.chromatic { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); }
+      /* CARTÕES ESTÁTICOS, por decisão do Jonas: tocar num cartão
+         NUNCA muda tamanho, posição ou layout de cartão nenhum — nem
+         do apertado, nem dos vizinhos. Sem escala no :active, sem
+         animação de entrada ao redesenhar (troca de instrumento ou de
+         oitava): o cartão nasce pronto, no lugar. O estado "tocando"
+         (e o "detectado") muda SÓ a cor de fundo e a cor do texto —
+         padding, altura, raio e tipografia são idênticos em repouso,
+         tocando e selecionado. */
       .string-btn {
-        border-radius: 22px; border: 1px solid var(--glass-border);
-        background: var(--glass);
-        backdrop-filter: blur(20px) saturate(180%);
-        -webkit-backdrop-filter: blur(20px) saturate(180%);
-        box-shadow: inset 0 1px 0 var(--glass-highlight);
+        border-radius: 22px; border: none;
+        background: var(--surface);
         color: var(--text); cursor: pointer; font-family: inherit;
         padding: 14px 10px; min-height: 96px;
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-        transition: background .18s ease, border-color .18s ease, transform .22s var(--spring);
-        animation: btnIn .38s var(--spring) backwards;
+        transition: background .18s ease;
       }
-      .string-btn:active { transform: scale(0.94); }
-      @keyframes btnIn {
-        from { opacity: 0; transform: translateX(var(--slide, 16px)) scale(0.95); }
-        to { opacity: 1; transform: translateX(0) scale(1); }
-      }
-      @media (prefers-reduced-motion: reduce) { .string-btn { animation: none; } }
       .string-btn .s-note { font-size: 30px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.08; }
       .string-btn .s-note small { font-size: 0.58em; color: var(--text-dim); font-weight: 600; }
       .string-btn .s-sub { font-size: 12.5px; color: var(--text-dim); line-height: 1.25; }
       .string-btn .s-hz { font-size: 11.5px; color: var(--text-faint); font-variant-numeric: tabular-nums; line-height: 1.25; }
-      /* Cromático tem 3 fileiras de 4: botões um pouco menores, sem apertar */
-      .strings.chromatic .string-btn { padding: 10px 6px; gap: 2px; min-height: 82px; }
-      .strings.chromatic .s-note { font-size: 24px; }
+      /* Cada linha interna do cartão ocupa sempre exatamente uma
+         linha: ao trocar de oitava, um nome comprido ("Dó sustenido")
+         não pode quebrar em duas linhas e mudar a altura do cartão
+         (nem a da fileira). Largura máxima travada no cartão, com
+         corte discreto se o nome não couber. */
+      .string-btn .s-note, .string-btn .s-sub, .string-btn .s-hz {
+        max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      /* Cromático tem 3 fileiras de 4 dentro da MESMA caixa fixa de
+         208px: botões compactos (padding, vãos e fontes menores, sem
+         altura mínima própria) pra as 3 fileiras caberem sem esticar
+         a região — os mesmos valores que o desktop já usava. */
+      .strings.chromatic .string-btn { padding: 5px 4px; gap: 1px; min-height: 0; }
+      .strings.chromatic .s-note { font-size: 19px; }
+      .strings.chromatic .s-sub { font-size: 10.5px; line-height: 1.2; }
+      .strings.chromatic .s-hz { font-size: 10px; line-height: 1.2; }
       .string-btn.playing {
-        background: rgba(10, 132, 255, 0.28); border-color: rgba(10,132,255,0.55);
+        background: var(--blue);
       }
+      .string-btn.playing .s-sub { color: rgba(255,255,255,0.85); }
+      .string-btn.playing .s-hz { color: rgba(255,255,255,0.65); }
+      .string-btn.playing .s-note small { color: rgba(255,255,255,0.75); }
       .string-btn.detected {
-        border-color: rgba(48, 209, 88, 0.65);
-        background: rgba(48, 209, 88, 0.14);
+        background: var(--green);
+        color: #000;
       }
+      .string-btn.detected .s-note small { color: rgba(0,0,0,0.65); }
+      .string-btn.detected .s-sub { color: rgba(0,0,0,0.78); }
+      .string-btn.detected .s-hz { color: rgba(0,0,0,0.58); }
 
       /* ---------- Cartões de ajuste ---------- */
       .controls { display: flex; flex-direction: column; gap: 11px; flex: 0 0 auto; }
       .card { padding: 16px; flex: 0 0 auto; border-radius: 24px; }
       .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
       .card-title { font-size: 15px; font-weight: 600; white-space: nowrap; }
-      .card-value { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .card-value { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--blue); }
       .card-value span { color: var(--text-dim); font-weight: 400; font-size: 12px; }
       .card-head-right { display: flex; align-items: baseline; gap: 10px; }
       .slider-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
-      .free-controls { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
-      .free-controls input[type="range"] { flex: 1; min-width: 0; }
       .slider-row input[type="range"] { flex: 1; margin: 0; }
       .round-btn {
         width: 44px; height: 44px; min-height: 44px; flex: 0 0 auto; border-radius: 50%; cursor: pointer; font-family: inherit;
-        border: 1px solid var(--glass-border); background: rgba(255,255,255,0.06);
+        border: none; background: var(--surface);
         color: var(--text); font-size: 19px; font-weight: 600; line-height: 1;
         display: flex; align-items: center; justify-content: center;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.10);
         transition: transform .18s var(--spring), background .15s ease;
       }
-      .round-btn:active { transform: scale(0.88); background: rgba(255,255,255,0.14); }
+      /* Sem anel/círculo ao apertar: só o som (e a vibração) respondem. */
+      .round-btn:active { transform: scale(0.88); }
 
       input[type="range"] {
         -webkit-appearance: none; appearance: none;
@@ -298,19 +399,20 @@
       }
       input[type="range"]::-webkit-slider-runnable-track {
         height: 6px; border-radius: 3px;
-        background: linear-gradient(to right, rgba(255,255,255,0.85) var(--fill, 50%), rgba(255,255,255,0.16) var(--fill, 50%));
+        background: linear-gradient(to right, var(--blue) var(--fill, 50%), var(--track-idle) var(--fill, 50%));
       }
       input[type="range"]::-webkit-slider-thumb {
         -webkit-appearance: none; appearance: none;
         width: 26px; height: 26px; border-radius: 50%; margin-top: -10px;
-        background: #fff; border: 0.5px solid rgba(0,0,0,0.15);
-        box-shadow: 0 3px 10px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.9);
+        background: #fff; border: none;
+        box-shadow: var(--thumb-shadow);
       }
-      input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.16); }
-      input[type="range"]::-moz-range-progress { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.85); }
+      input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--track-idle); }
+      input[type="range"]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--blue); }
       input[type="range"]::-moz-range-thumb {
         width: 26px; height: 26px; border-radius: 50%; background: #fff;
-        border: 0.5px solid rgba(0,0,0,0.15); box-shadow: 0 3px 10px rgba(0,0,0,0.5);
+        border: none;
+        box-shadow: var(--thumb-shadow);
       }
       .range-labels { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
       .reset-btn {
@@ -319,150 +421,93 @@
       }
       .reset-btn:active { opacity: 0.6; }
 
-      .freq-input-row { display: contents; }
-      .freq-input-wrap {
-        flex: 0 0 104px; display: flex; align-items: center; gap: 4px;
-        background: rgba(255,255,255,0.06); border: 1px solid var(--glass-border);
-        border-radius: 12px; padding: 0 10px; min-height: 42px;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
-      }
-      .freq-input-wrap input {
-        flex: 1; min-width: 0; background: transparent; border: none; outline: none;
-        color: var(--text); font-size: 16px; font-weight: 600; font-family: inherit;
-        font-variant-numeric: tabular-nums; min-height: 38px;
-      }
-      .freq-input-wrap .unit { color: var(--text-dim); font-size: 13px; }
-      .play-btn {
-        min-height: 42px; min-width: 48px; padding: 0 14px; text-align: center; border-radius: 12px; border: 1px solid rgba(10,132,255,0.5);
-        background: rgba(10,132,255,0.30); color: #fff; font-size: 15px; font-weight: 600;
-        cursor: pointer; font-family: inherit; white-space: nowrap;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
-        transition: transform .18s var(--spring), background .15s ease;
-      }
-      .play-btn:active { transform: scale(0.94); }
-      .play-btn.playing { background: rgba(255,69,58,0.30); border-color: rgba(255,69,58,0.5); }
-      .freq-note-name { font-size: 12.5px; color: var(--text-dim); margin-top: 10px; line-height: 1.45; }
-      .freq-note-name b { color: var(--text); }
-
       /* Aviso tocável do microfone (só quando a escuta não está funcionando) */
       .mic-notice {
-        border: 1px solid rgba(255, 214, 10, 0.45);
-        background: rgba(255, 214, 10, 0.12);
-        color: var(--text);
+        border: none;
+        background: var(--amber);
+        color: #000;
         border-radius: 16px;
         padding: 12px 16px;
         font-size: 14px; font-weight: 600; font-family: inherit;
         cursor: pointer; text-align: center; line-height: 1.45;
-        backdrop-filter: blur(20px) saturate(180%);
-        -webkit-backdrop-filter: blur(20px) saturate(180%);
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.10);
         transition: transform .18s var(--spring), background .15s ease;
       }
       .mic-notice[hidden] { display: none; }
-      .mic-notice:active { transform: scale(0.98); background: rgba(255, 214, 10, 0.20); }
-
+      .mic-notice:active { transform: scale(0.98); }
 
       @media (max-width: 380px) {
         main { padding-left: 14px; padding-right: 14px; }
-        .top-bars { gap: 6px; }
-        .segmented button { font-size: 12px; }
-        .oct-label { font-size: 9.5px; letter-spacing: 0; padding-left: 6px; }
-        .oct-btn { width: 32px; height: 34px; min-height: 34px; }
         .strings { gap: 10px; }
         .card-title { font-size: 14px; }
-        .freq-input-wrap { flex-basis: 92px; }
-        .play-btn { padding: 0 12px; }
       }
 
-      /* ---------- Desktop (telas largas, a partir de 900px) ----------
-         No celular, nada muda: a coluna vertical acima continua igual.
-         No desktop, os cards saem da coluna unica e se distribuem numa
-         grade que aproveita a largura da tela: o display do afinador
-         fica em destaque na esquerda, ocupando a altura das linhas da
-         direita; instrumento e cordas ficam na coluna da direita; e os
-         dois cartoes de ajuste (calibracao e frequencia livre) ficam
-         lado a lado embaixo, na largura toda. */
+      /* ---------- Desktop: grade de duas colunas ----------
+         No celular segue a coluna vertical de sempre. A partir de 900px,
+         os cartões se distribuem pela largura da tela: à esquerda, a
+         coluna lateral com o display do afinador e o aviso do microfone
+         logo abaixo dele; à direita, instrumento, cordas e os cartões
+         de ajuste. Todas as linhas medem só o próprio conteúdo (auto) e
+         o bloco inteiro fica centralizado na tela — vertical e
+         horizontalmente (align-content: center + margin: auto): a sobra
+         de altura se reparte igualmente entre o topo e a base, nunca
+         distribuída entre as linhas — sem faixa vazia entre as cordas
+         e os controles, nem entre o display e o aviso. */
       @media (min-width: 900px) {
         main {
-          max-width: 1160px;
-          padding: 24px 24px calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          max-width: 1320px;
+          padding: 24px 28px calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
           display: grid;
-          grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-          grid-template-rows: auto auto auto auto;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
           grid-template-areas:
-            "display mic"
-            "display topbars"
-            "display strings"
-            "controls controls";
+            "side topcontrols"
+            "side strings"
+            "side controls";
+          grid-template-rows: auto auto auto;
           column-gap: 12px;
           row-gap: 11px;
-          /* Linhas ajustadas ao conteudo e o conjunto centralizado
-             na tela: sem align-content, as linhas automaticas esticam
-             para preencher a altura da janela (min-height: 100dvh) e
-             abrem uma faixa preta vazia entre as cordas e os cartoes
-             de baixo; com start, a sobra inteira ia para baixo do
-             bloco. Com center, a sobra se divide igualmente entre o
-             topo e a base, e o bloco fica no centro da tela. */
-          align-content: center;
           align-items: start;
+          align-content: center;
         }
-        /* Aviso do microfone oculto (uso normal): a linha dele sai da
-           grade, para nao sobrar uma track vazia empurrando os blocos. */
-        main:has(> .mic-notice[hidden]) {
-          grid-template-rows: auto auto auto;
-          grid-template-areas:
-            "display topbars"
-            "display strings"
-            "controls controls";
-        }
+        .side-col { grid-area: side; align-self: start; }
         .display {
-          grid-area: display;
-          align-self: start;
-          display: flex; flex-direction: column; justify-content: flex-start;
-          padding: 26px 24px 20px;
+          padding: 28px 26px 22px;
         }
-        .note-letter { font-size: 96px; }
-        .note-name { font-size: 17px; }
-        .meter { margin-top: 16px; }
-        .mic-notice { grid-area: mic; align-self: start; }
-        .top-bars { grid-area: topbars; align-self: start; }
-        /* Altura da area das cordas/notas travada no desktop: a mesma
-           nos tres modos (2 fileiras em Violino/Violao, 3 em Cromatico),
-           para trocar de modo nao deslocar os cartoes de baixo
-           (La de referencia e Frequencia livre) nem mudar a altura
-           total do bloco. 216px e a altura que 2 fileiras de cards
-           normais ocupam (cerca de 102px por card + 11px de respiro). */
-        .strings-viewport { grid-area: strings; align-self: start; height: 216px; }
-        .strings { height: 100%; }
-        .strings.violin, .strings.guitar { grid-template-rows: repeat(2, minmax(0, 1fr)); }
-        .strings.chromatic { grid-template-rows: repeat(3, minmax(0, 1fr)); }
-        .string-btn { min-height: 0; height: 100%; }
-        /* Cromatico compacto no desktop: menos respiro interno e
-           tipografia um pouco menor, para as 3 fileiras caberem na
-           mesma altura das 2 fileiras dos outros modos, sem apertar
-           a leitura nem cortar o conteudo do card. */
-        .strings.chromatic .string-btn { padding: 6px 6px; gap: 1px; min-height: 0; }
-        .strings.chromatic .s-note { font-size: 20px; line-height: 1.05; }
-        .strings.chromatic .s-sub { font-size: 11px; line-height: 1.2; }
-        .strings.chromatic .s-hz { font-size: 10.5px; line-height: 1.2; }
-        .controls {
-          grid-area: controls;
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 11px;
-        }
-        .controls .card { height: 100%; }
+        .note-letter { font-size: 104px; }
+        .waiting-word { font-size: 46px; }
+        .note-name { font-size: 18px; margin-top: 12px; }
+        .freq-row { font-size: 17px; margin-top: 12px; }
+        .meter { margin-top: 24px; }
+        .meter-track { height: 44px; border-radius: 14px; }
+        .verdict { font-size: 16px; margin-top: 14px; }
+        .instrument-row { grid-area: topcontrols; }
+        .strings-viewport { grid-area: strings; }
+        .controls { grid-area: controls; }
+        /* Área das cordas com altura fixa — a mesma nos três modos, pra
+           trocar de instrumento não empurrar os cartões de baixo. A altura
+           é a que violino e violão já ocupam (2 fileiras de ~98px + vão);
+           as fileiras dividem esse espaço por igual (1fr) e os cartões do
+           cromático ficam mais compactos pra caber nas 3 fileiras. */
+        .strings { height: 208px; }
+        .strings.violin, .strings.guitar { grid-template-rows: repeat(2, 1fr); }
+        .strings.chromatic { grid-template-rows: repeat(3, 1fr); }
+        .strings.chromatic .string-btn { min-height: 0; padding: 5px 4px; gap: 1px; }
+        .strings.chromatic .s-note { font-size: 19px; }
+        .strings.chromatic .s-sub { font-size: 10.5px; line-height: 1.2; }
+        .strings.chromatic .s-hz { font-size: 10px; line-height: 1.2; }
       }
     </style>
   </head>
   <body>
     <main>
+      <!-- Coluna lateral: display + aviso do microfone empilhados -->
+      <div class="side-col">
       <!-- Display do afinador -->
-      <section class="glass display waiting" id="display" aria-label="Nota detectada">
+      <section class="glass display" aria-label="Nota detectada">
         <button type="button" class="fs-btn" id="fsBtn" aria-label="Tela inteira">
           <svg class="icon-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6"/><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M15 21h6v-6"/></svg>
           <svg class="icon-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h6V3"/><path d="M21 9h-6V3"/><path d="M3 15h6v6"/><path d="M21 15h-6v6"/></svg>
         </button>
+        <div class="waiting-word" aria-hidden="true">Toque para<br />Afinar</div>
         <div class="note-row">
           <div class="note-letter idle" id="noteLetter">–</div>
         </div>
@@ -473,27 +518,28 @@
         </div>
         <div class="meter">
           <div class="meter-track">
-            <div class="meter-zone"></div>
+            <div class="meter-zone" id="meterZone"></div>
             <div class="meter-ticks" id="meterTicks"></div>
             <div class="needle" id="needle"></div>
           </div>
           <div class="meter-labels"><span>−50</span><span>+50</span></div>
         </div>
-        <div class="verdict" id="verdict">Toque para afinar</div>
+        <div class="verdict" id="verdict"></div>
       </section>
 
       <!-- Aviso do microfone: escondido enquanto a escuta funciona; só aparece
            (tocável) se o microfone estiver bloqueado ou a escuta tiver caído -->
       <button type="button" class="mic-notice" id="micNotice" hidden></button>
+      </div>
 
-      <!-- Barras superiores: instrumento e oitava lado a lado, na mesma linha -->
-      <div class="top-bars">
+      <!-- Instrumento + oitava: duas barras na mesma linha -->
+      <div class="instrument-row">
         <div class="segmented" role="tablist" aria-label="Instrumento">
           <button type="button" data-inst="violin" class="active">Violino</button>
           <button type="button" data-inst="guitar">Violão</button>
           <button type="button" data-inst="chromatic">Cromático</button>
         </div>
-        <div class="octave-bar" aria-label="Trocar a oitava das notas">
+        <div class="octave-pill" aria-label="Trocar a oitava das notas">
           <span class="oct-label">Oitava</span>
           <button type="button" class="oct-btn" id="octMinus" aria-label="Descer uma oitava">−</button>
           <span class="oct-val" id="octVal">0</span>
@@ -521,23 +567,6 @@
           <button type="button" class="round-btn" id="a4Plus" aria-label="Aumentar 1 Hz">+</button>
         </div>
       </section>
-
-      <!-- Frequência livre -->
-      <section class="glass card" aria-label="Emitir uma frequência qualquer">
-        <div class="card-head">
-          <div class="card-title">Frequência livre</div>
-          <div class="card-value"><span id="freeValue">440</span> <span>Hz</span></div>
-        </div>
-        <div class="free-controls">
-          <input type="range" id="freeSlider" min="0" max="1000" step="1" value="663" aria-label="Frequência em escala logarítmica, de 50 a 2.000 Hz" />
-          <div class="freq-input-wrap">
-            <input type="number" id="freeInput" min="30" max="4000" step="0.1" value="440" inputmode="decimal" aria-label="Frequência exata em Hertz" />
-            <span class="unit">Hz</span>
-          </div>
-          <button type="button" class="play-btn" id="freePlay" aria-label="Tocar">▶</button>
-        </div>
-        <div class="freq-note-name" id="freeNoteName"></div>
-      </section>
       </div>
 
     </main>
@@ -551,6 +580,7 @@
 
       var INSTRUMENTS = {
         violin: {
+          label: "Cordas · toque para ouvir o tom",
           cls: "violin",
           strings: [
             { midi: 55, label: "4ª corda" },
@@ -560,6 +590,7 @@
           ]
         },
         guitar: {
+          label: "Cordas · toque para ouvir o tom",
           cls: "guitar",
           strings: [
             { midi: 40, label: "6ª corda" },
@@ -571,6 +602,7 @@
           ]
         },
         chromatic: {
+          label: "Notas · toque para ouvir o tom",
           cls: "chromatic",
           strings: [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71].map(function (m) {
             return { midi: m, label: "" };
@@ -584,7 +616,7 @@
       var octaveShift = 0;           // 0 = oitava das cordas soltas do instrumento
       var audioCtx = null;
       var toneNodes = null;          // { oscs:[], gain } do tom de referência
-      var playingKey = null;         // "midi:69" ou "free"
+      var playingKey = null;         // "midi:69"
       var micStream = null, analyser = null, micSource = null, micGain = null;
       var listening = false;
       var micDenied = false;
@@ -595,28 +627,27 @@
       var micEverGranted = false;  // o microfone já foi concedido nesta abertura
       var micReleasedForTone = false; // microfone solto enquanto um tom do app toca
       var toneSwitching = false;   // troca interna de tom (não é uma parada de verdade)
-      var displayWaiting = true; // visor em espera enquanto o microfone está desligado
       var loopActive = false;    // o loop de análise já está rodando
       var rafId = null;
       var freqHistory = [];
       var displayCents = 0;
       var lastNoteAt = 0;        // quando a última nota válida foi detectada
       var noteShown = false;     // o display está mostrando uma nota detectada
-      var hapticInTuned = false; // já vibrou ao entrar na zona de afinado nesta nota
-      var hapticCentered = false; // já vibrou ao cravar no centro nesta nota
-      var hapticMidi = null;     // nota (midi) a que o estado tátil atual pertence
-      var hapticLastAt = 0;      // trava de tempo entre vibrações
       var frameCount = 0;        // a análise roda um quadro sim, um não (YIN é pesado)
       var suppressClickUntil = 0;
+      var hapticTunedArmed = true;   // pulso de "entrou na zona" pronto para disparar
+      var hapticCenterArmed = true;  // pulso duplo de "cravou no centro" pronto
+      var hapticMidi = -1;           // nota alvo do último ciclo tátil
 
       /* ================= Elementos ================= */
       function el(id) { return document.getElementById(id); }
-      var displayEl = el("display"),
-          noteLetter = el("noteLetter"), noteName = el("noteName"),
+      var noteLetter = el("noteLetter"), noteName = el("noteName"),
           freqReadout = el("freqReadout"), centsReadout = el("centsReadout"),
           needle = el("needle"), verdict = el("verdict"),
+          meterZone = el("meterZone"),
           stringsGrid = el("stringsGrid"),
-          stringsViewport = el("stringsViewport"), octVal = el("octVal");
+          stringsViewport = el("stringsViewport"), octVal = el("octVal"),
+          displayEl = document.querySelector(".display");
 
       /* Tiques do medidor */
       (function buildTicks() {
@@ -648,7 +679,7 @@
           var p = JSON.parse(raw);
           if (!p) return;
           if (p.inst && INSTRUMENTS[p.inst]) currentInstrument = p.inst;
-          if (typeof p.oct === "number") octaveShift = Math.max(-2, Math.min(2, Math.round(p.oct)));
+          if (typeof p.oct === "number") octaveShift = Math.max(-4, Math.min(4, Math.round(p.oct)));
           if (typeof p.a4 === "number") a4 = Math.min(466, Math.max(392, Math.round(p.a4 * 2) / 2));
         } catch (e) { /* armazenamento indisponível: abre nos padrões */ }
       }
@@ -656,15 +687,18 @@
       /* ================= Música: conversões ================= */
       function freqFromMidi(midi) { return a4 * Math.pow(2, (midi - 69) / 12); }
       function midiFloatFromFreq(f) { return 69 + 12 * Math.log2(f / a4); }
+      /* Faixa segura das notas exibidas/tocadas: com até 4 oitavas de
+         deslocamento no stepper, os extremos são limitados ao Dó 0 – Dó 8
+         (~16 Hz a ~4.190 Hz) — sempre dentro do audível e sem frequência
+         subsônica ou aguda demais chegando ao oscilador. */
+      var MIDI_MIN = 12, MIDI_MAX = 108;
+      function clampMidi(m) { return Math.max(MIDI_MIN, Math.min(MIDI_MAX, m)); }
       function noteParts(midi) {
         var idx = ((midi % 12) + 12) % 12;
         return { letter: NOTE_LETTERS[idx], name: NOTE_NAMES_PT[idx], octave: Math.floor(midi / 12) - 1 };
       }
       function fmtHz(f) {
         return f.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-      }
-      function fmtInt(f) {
-        return Math.round(f).toLocaleString("pt-BR");
       }
 
       /* ================= Áudio: tom de referência (mais alto) ================= */
@@ -674,7 +708,7 @@
           audioCtx = new AC();
           audioCtx.onstatechange = function () {
             // O iOS pode deixar o contexto "interrupted" (ex.: ao pedir o
-            // microfone no primeiro toque): tenta retomar sozinho.
+            // microfone na abertura): tenta retomar sozinho.
             if (audioCtx && audioCtx.state === "interrupted") {
               try { audioCtx.resume(); } catch (e) { /* ainda interrompido */ }
             }
@@ -716,7 +750,8 @@
           g.gain.value = p.gain;
           o.connect(g); g.connect(filter);
           o.start();
-          oscs.push(o); mults.push(p.mult);
+          oscs.push(o);
+          mults.push(p.mult);
         });
         // Compressor na saída: os parciais somados passam do teto e, sem
         // ele, o tom pode clipar/distorcer em alguns aparelhos. O
@@ -731,7 +766,7 @@
         filter.connect(master);
         master.connect(comp);
         comp.connect(ctx.destination);
-        toneNodes = { oscs: oscs, gain: master, filter: filter, mults: mults, freq: freq };
+        toneNodes = { oscs: oscs, mults: mults, gain: master, filter: filter };
         playingKey = key;
         freqHistory = [];
         refreshPlayingUI();
@@ -739,35 +774,155 @@
         releaseMicForTone();
       }
 
-      /* Reafina o tom que JA esta tocando para outra frequencia, sem
-         parar nenhum oscilador: cada parcial desliza com uma rampa
-         exponencial curta (90 ms) ate a nova frequencia - sem clique
-         e sem corte. O filtro acompanha na mesma rampa e o visor
-         passa a mostrar a nova nota. Usado na troca de oitava. */
-      function retuneTone(newFreq) {
+      /* Reafina o tom que JÁ está tocando, sem parar nem recomeçar: cada
+         oscilador desliza pra nova frequência com uma rampa exponencial
+         curta (setTargetAtTime, ~30 ms de constante) — sem clique, sem
+         corte, a reprodução continua. Usado pelo stepper de oitava. */
+      function retuneTone(freq, key) {
         if (!toneNodes || !audioCtx) return;
         var t = audioCtx.currentTime;
-        var RAMP = 0.09;
         toneNodes.oscs.forEach(function (o, i) {
-          var target = Math.max(1, newFreq * toneNodes.mults[i]);
-          try {
-            o.frequency.cancelScheduledValues(t);
-            o.frequency.setValueAtTime(o.frequency.value, t);
-            o.frequency.exponentialRampToValueAtTime(target, t + RAMP);
-          } catch (e) { o.frequency.value = target; }
+          try { o.frequency.setTargetAtTime(freq * toneNodes.mults[i], t, 0.03); }
+          catch (e) { o.frequency.value = freq * toneNodes.mults[i]; }
         });
         if (toneNodes.filter) {
-          var fTarget = Math.min(6000, Math.max(1200, newFreq * 6));
           try {
-            toneNodes.filter.frequency.cancelScheduledValues(t);
-            toneNodes.filter.frequency.setValueAtTime(toneNodes.filter.frequency.value, t);
-            toneNodes.filter.frequency.exponentialRampToValueAtTime(fTarget, t + RAMP);
-          } catch (e) { toneNodes.filter.frequency.value = fTarget; }
+            toneNodes.filter.frequency.setTargetAtTime(
+              Math.min(6000, Math.max(1200, freq * 6)), t, 0.03);
+          } catch (e) { /* filtro fica onde está */ }
         }
-        toneNodes.freq = newFreq;
-        showToneDisplay(newFreq);
+        playingKey = key;
+        refreshPlayingUI();
+        showToneDisplay(freq);
       }
 
+      /* ================= Pizzicato: som de clique da interface =================
+         Corda pinçada sintetizada com capricho, pra soar como corda de
+         verdade e não como bipe: ataque imediato com um estalo curto de
+         "dedo soltando a corda", fundamental quente com harmônicos que
+         apagam cada vez mais rápido, um triângulo discreto na fundamental
+         dando corpo, e um filtro que FECHA ao longo do decaimento — o
+         brilho do ataque vira calor, como num pizzicato real. Um toque de
+         reverb curto e discreto (resposta de impulso gerada na hora, mix
+         bem baixo) dá ar e naturalidade sem molhar o som. Volume moderado
+         (0,16): é feedback do toque, sem competir com o tom de referência
+         nem com a afinação. Não usa o caminho do tom sustentado
+         (toneNodes): tocar ou parar um tom não é afetado por ele, e ele
+         não pausa a análise do microfone.
+         Só soa nos controles que NÃO emitem som próprio — stepper de
+         oitava, troca de instrumento, calibração (botões +/− e o
+         "padrão 440"), tela inteira e aviso do microfone. O slider
+         do Lá de referência NÃO usa pizzicato: o
+         arrasto dele soa um tom contínuo na frequência sob o dedo
+         (ver startDragTone). No stepper de oitava há uma condição extra:
+         com um tom sustentado tocando, ele NÃO dispara — o reafinamento
+         do tom é o retorno (ver os handlers de octMinus/octPlus). Nos cartões de corda/nota NÃO há pizzicato: o som que sai já é o da
+         própria nota. A altura fixa dos controles é o Lá 3 (220 Hz), uma
+         oitava abaixo do Lá de referência: mais grave, encorpado e
+         discreto. */
+      var UI_PIZZ_FREQ = 220; // Lá 3: altura fixa do pizzicato dos controles
+
+      /* Barramento do pizzicato com reverb: o som seco vai direto à saída
+         e, em paralelo, um convolver com impulso curto gerado (ruído com
+         decaimento exponencial, ~0,4 s) entra em mix bem baixo (0,13) —
+         só um ar no fundo. Criado uma vez por contexto e reaproveitado
+         em todos os disparos. */
+      var pizzBus = null;
+      function makeImpulse(ctx, dur, decay) {
+        var rate = ctx.sampleRate || 44100;
+        var len = Math.max(1, Math.floor(rate * dur));
+        var buf = ctx.createBuffer(2, len, rate);
+        for (var ch = 0; ch < 2; ch++) {
+          var d = buf.getChannelData(ch);
+          for (var i = 0; i < len; i++) {
+            d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+          }
+        }
+        return buf;
+      }
+      function getPizzBus(ctx) {
+        if (pizzBus && pizzBus.ctx === ctx) return pizzBus.input;
+        var input = ctx.createGain();
+        input.connect(ctx.destination); // caminho seco
+        try {
+          var conv = ctx.createConvolver();
+          conv.buffer = makeImpulse(ctx, 0.4, 2.6);
+          var wet = ctx.createGain();
+          wet.gain.value = 0.13; // bem pouquinho: só um ar no fundo
+          input.connect(conv);
+          conv.connect(wet);
+          wet.connect(ctx.destination);
+        } catch (e) { /* sem convolver disponível: fica só o seco */ }
+        pizzBus = { ctx: ctx, input: input };
+        return input;
+      }
+
+      function playPizzicato(freq) {
+        try {
+          var ctx = ensureCtx();
+          var t = ctx.currentTime;
+          var out = getPizzBus(ctx);
+          var master = ctx.createGain();
+          master.gain.value = 0.16;
+          // Filtro que fecha com o decaimento: ataque brilhante, cauda morna
+          var filter = ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.Q.value = 0.3;
+          filter.frequency.setValueAtTime(Math.min(9000, Math.max(1800, freq * 9)), t);
+          filter.frequency.setTargetAtTime(Math.max(700, freq * 2.2), t, 0.07);
+          filter.connect(master);
+          master.connect(out);
+          // Corpo da corda: fundamental + harmônicos, cada um apagando
+          // mais rápido que o anterior — o timbre "amacia" ao decair
+          var partials = [
+            { mult: 1, gain: 1.00, tau: 0.130 },
+            { mult: 2, gain: 0.55, tau: 0.075 },
+            { mult: 3, gain: 0.30, tau: 0.048 },
+            { mult: 4, gain: 0.16, tau: 0.032 },
+            { mult: 5, gain: 0.08, tau: 0.022 },
+            { mult: 6, gain: 0.04, tau: 0.016 }
+          ];
+          partials.forEach(function (p) {
+            var o = ctx.createOscillator();
+            o.type = "sine";
+            o.frequency.value = freq * p.mult;
+            var g = ctx.createGain();
+            g.gain.setValueAtTime(0, t);
+            g.gain.linearRampToValueAtTime(p.gain, t + 0.003);
+            g.gain.setTargetAtTime(0, t + 0.003, p.tau);
+            o.connect(g); g.connect(filter);
+            o.start(t);
+            o.stop(t + 0.7);
+          });
+          // Calor do corpo do instrumento: um triângulo curto e discreto
+          // na fundamental, por baixo das senoides
+          var body = ctx.createOscillator();
+          body.type = "triangle";
+          body.frequency.value = freq;
+          var bg = ctx.createGain();
+          bg.gain.setValueAtTime(0, t);
+          bg.gain.linearRampToValueAtTime(0.18, t + 0.004);
+          bg.gain.setTargetAtTime(0, t + 0.004, 0.05);
+          body.connect(bg); bg.connect(filter);
+          body.start(t);
+          body.stop(t + 0.4);
+          // Estalo do dedo soltando a corda: ruído curtíssimo filtrado
+          var nLen = Math.max(1, Math.floor(ctx.sampleRate * 0.015));
+          var nBuf = ctx.createBuffer(1, nLen, ctx.sampleRate);
+          var nd = nBuf.getChannelData(0);
+          for (var i = 0; i < nLen; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / nLen);
+          var noise = ctx.createBufferSource();
+          noise.buffer = nBuf;
+          var bp = ctx.createBiquadFilter();
+          bp.type = "bandpass";
+          bp.frequency.value = Math.min(6000, Math.max(1500, freq * 8));
+          bp.Q.value = 0.8;
+          var ng = ctx.createGain();
+          ng.gain.value = 0.20;
+          noise.connect(bp); bp.connect(ng); ng.connect(out);
+          noise.start(t);
+        } catch (e) { /* sem áudio disponível: o toque segue sem som */ }
+      }
       function stopTone() {
         if (!toneNodes) { playingKey = null; refreshPlayingUI(); reacquireMicAfterTone(); return; }
         var nodes = toneNodes; toneNodes = null; playingKey = null;
@@ -780,6 +935,7 @@
         } catch (e) { /* contexto já fechado */ }
         refreshPlayingUI();
         if (listening) setDisplayIdle("Escutando… toque uma corda");
+        else if (micNeedsTap || micPausedByLeave) setWaitingInvite();
         reacquireMicAfterTone();
       }
 
@@ -793,13 +949,12 @@
         btns.forEach(function (b) {
           b.classList.toggle("playing", b.dataset.key === playingKey);
         });
-        var fp = el("freePlay");
-        if (playingKey === "free") { fp.textContent = "■"; fp.setAttribute("aria-label", "Parar"); fp.classList.add("playing"); }
-        else { fp.textContent = "▶"; fp.setAttribute("aria-label", "Tocar"); fp.classList.remove("playing"); }
       }
 
       function showToneDisplay(freq) {
+        if (displayEl) displayEl.classList.remove("is-waiting");
         noteShown = false;
+        resetHaptics();
         var mf = midiFloatFromFreq(freq);
         var midi = Math.round(mf);
         var p = noteParts(midi);
@@ -810,6 +965,7 @@
         centsReadout.textContent = "±0 cents";
         centsReadout.className = "cents-badge";
         needle.classList.remove("on");
+        meterZone.classList.remove("tuned");
         verdict.textContent = "";
         verdict.className = "verdict";
         markDetectedString(-1);
@@ -819,10 +975,9 @@
       function renderStrings(dir) {
         var inst = INSTRUMENTS[currentInstrument];
         stringsGrid.className = "strings " + inst.cls;
-        stringsGrid.style.setProperty("--slide", (dir && dir < 0 ? "-18px" : "18px"));
         stringsGrid.innerHTML = "";
         inst.strings.forEach(function (s, i) {
-          var midi = s.midi + octaveShift * 12;
+          var midi = clampMidi(s.midi + octaveShift * 12);
           var p = noteParts(midi);
           var f = freqFromMidi(midi);
           var btn = document.createElement("button");
@@ -830,13 +985,13 @@
           btn.className = "string-btn";
           btn.dataset.key = "midi:" + midi;
           btn.dataset.midi = midi;
-          btn.style.animationDelay = (i * 28) + "ms";
           btn.innerHTML =
             '<span class="s-note">' + p.letter + "<small>" + p.octave + "</small></span>" +
             '<span class="s-sub">' + (s.label ? s.label + " · " : "") + p.name + "</span>" +
             '<span class="s-hz">' + fmtHz(f) + " Hz</span>";
           btn.addEventListener("click", function () {
             if (Date.now() < suppressClickUntil) return; // foi um arrastar, não um toque
+            // Sem pizzicato aqui: o cartão já emite o som da própria nota.
             toggleTone(freqFromMidi(midi), "midi:" + midi);
           });
           stringsGrid.appendChild(btn);
@@ -844,55 +999,68 @@
         refreshPlayingUI();
       }
 
+      /* Atualiza SÓ o texto de Hz dos cartões que já estão na tela,
+         no lugar, sem recriar nenhum cartão. É o que a calibração usa:
+         mudar o Lá só muda as frequências — nota, nome e midi dos
+         cartões continuam os mesmos. Recriar os cartões a cada valor
+         (renderStrings) reiniciava a animação de entrada deles
+         (btnIn, opacidade 0→1) dezenas de vezes por segundo durante
+         o arrasto do slider, e era isso que fazia os cartões ficarem
+         "apagando"/piscando. Aqui nenhum nó é criado ou removido,
+         nenhuma classe muda e nenhuma animação reinicia: os cartões
+         ficam visualmente estáveis durante todo o arrasto, só o
+         número de Hz muda. */
+      function updateStringFrequencies() {
+        var btns = stringsGrid.querySelectorAll(".string-btn");
+        btns.forEach(function (b) {
+          var midi = Number(b.dataset.midi);
+          if (isNaN(midi)) return;
+          var hzEl = b.querySelector(".s-hz");
+          if (hzEl) hzEl.textContent = fmtHz(freqFromMidi(midi)) + " Hz";
+        });
+      }
+
       function fmtOctave(v) {
         return v === 0 ? "0" : (v > 0 ? "+" + v : "−" + Math.abs(v));
       }
       function setOctave(v) {
-        var nv = Math.max(-2, Math.min(2, v));
+        var nv = Math.max(-4, Math.min(4, v));
         if (nv === octaveShift) return;
         var dir = nv > octaveShift ? 1 : -1;
-        var delta = nv - octaveShift;
         octaveShift = nv;
         octVal.textContent = fmtOctave(nv);
         savePrefs();
+        /* Tom tocando NÃO para: o oscilador é reafinado na hora pra
+           frequência da nova oitava e segue soando. Sem tom, o stepper
+           muda só a exibição, como sempre. */
         if (toneNodes && playingKey && playingKey.indexOf("midi:") === 0) {
-          // Corda tocando: NAO para o som - o oscilador e reafinado
-          // na hora para a mesma corda na nova oitava, e a tecla
-          // que segue marcada como tocando e a da nova oitava.
-          var newMidi = Number(playingKey.split(":")[1]) + delta * 12;
-          playingKey = "midi:" + newMidi;
-          retuneTone(freqFromMidi(newMidi));
-        } else if (toneNodes && playingKey === "free") {
-          // Frequencia livre tocando: idem - desloca a frequencia
-          // de 2^delta e mantem input, slider e nome da nota em
-          // sincronia com o som que esta saindo.
-          var nf = toneNodes.freq * Math.pow(2, delta);
-          freeInput.value = Math.round(nf * 10) / 10;
-          freeSlider.value = Math.min(1000, Math.max(0, freqToSlider(Math.min(FREE_MAX, Math.max(FREE_MIN, nf)))));
-          syncFreeUI(nf);
-          retuneTone(nf);
+          var newMidi = clampMidi(Number(playingKey.split(":")[1]) + dir * 12);
+          retuneTone(freqFromMidi(newMidi), "midi:" + newMidi);
         }
         renderStrings(dir);
       }
-      el("octMinus").addEventListener("click", function () { setOctave(octaveShift - 1); });
-      el("octPlus").addEventListener("click", function () { setOctave(octaveShift + 1); });
+      /* No stepper de oitava, o pizzicato só dispara quando NENHUM tom
+         está tocando: com um tom sustentado ativo, a mudança de oitava
+         reafina o próprio tom (ver setOctave) e esse reafinamento já é
+         o retorno sonoro — pinçar por cima seria ruído a mais. Sem tom,
+         o stepper mantém o pizzicato em 220 Hz como retorno do toque. */
+      el("octMinus").addEventListener("click", function () { if (!toneNodes) playPizzicato(UI_PIZZ_FREQ); setOctave(octaveShift - 1); });
+      el("octPlus").addEventListener("click", function () { if (!toneNodes) playPizzicato(UI_PIZZ_FREQ); setOctave(octaveShift + 1); });
 
-      /* Arrastar para o lado troca a oitava (gesto estilo Apple, com mola) */
+      /* Arrastar para o lado troca a oitava. O gesto é só medido —
+         a grade NÃO acompanha o dedo nem desliza de volta: cartões
+         estáticos, nada se desloca durante nem depois do arrasto. */
       (function enableSwipe() {
         var startX = null, dx = 0;
         stringsViewport.addEventListener("pointerdown", function (e) {
           startX = e.clientX; dx = 0;
-          stringsGrid.style.transition = "none";
         });
         window.addEventListener("pointermove", function (e) {
           if (startX === null) return;
           dx = e.clientX - startX;
-          stringsGrid.style.transform = "translateX(" + (dx * 0.32) + "px)";
         });
         function endDrag() {
           if (startX === null) return;
-          stringsGrid.style.transition = "transform .5s cubic-bezier(0.32, 1.35, 0.44, 1)";
-          stringsGrid.style.transform = "";
           if (Math.abs(dx) > 55) {
             suppressClickUntil = Date.now() + 400;
             if (dx < 0) setOctave(octaveShift + 1);
@@ -914,6 +1082,7 @@
       /* Segmented control */
       document.querySelectorAll(".segmented button").forEach(function (b) {
         b.addEventListener("click", function () {
+          playPizzicato(UI_PIZZ_FREQ);
           document.querySelectorAll(".segmented button").forEach(function (x) { x.classList.remove("active"); });
           b.classList.add("active");
           currentInstrument = b.dataset.inst;
@@ -937,67 +1106,110 @@
         if (!fromSlider) a4Slider.value = a4;
         sliderFill(a4Slider);
         savePrefs();
-        renderStrings(0);
-        updateFreeNoteName();
-        if (playingKey && playingKey.indexOf("midi:") === 0) {
+        /* NUNCA renderStrings aqui: durante o arrasto, o evento
+           "input" dispara dezenas de vezes e recriar os cartões a
+           cada vez reiniciava a animação de entrada deles — os
+           cartões ficavam apagando/piscando sem parar. A calibração
+           só muda as frequências, então só o texto de Hz é
+           atualizado no lugar (updateStringFrequencies): os cartões
+           ficam estáveis durante todo o arrasto, e ao soltar já
+           estão com o valor final, sem nenhuma atualização extra. */
+        updateStringFrequencies();
+        if (toneNodes && playingKey && playingKey.indexOf("midi:") === 0) {
           var m = Number(playingKey.split(":")[1]);
-          startTone(freqFromMidi(m), playingKey);
+          // Reafina o tom que já toca, sem parar/recomeçar: startTone
+          // a cada valor do arrasto cortava e reiniciava o som e a UI.
+          retuneTone(freqFromMidi(m), playingKey);
         }
       }
-      a4Slider.addEventListener("input", function () { setA4(Number(a4Slider.value), true); });
-      el("a4Minus").addEventListener("click", function () { setA4(a4 - 1); });
-      el("a4Plus").addEventListener("click", function () { setA4(a4 + 1); });
-      el("a4Reset").addEventListener("click", function () { setA4(440); });
+      a4Slider.addEventListener("pointerdown", function () {
+        // Encostou no slider: o tom contínuo de arrasto começa na
+        // frequência de calibração atual, sem pizzicato. Se um tom
+        // sustentado já está tocando, ele é a referência: nenhum
+        // segundo tom por cima (e o setA4 já reafina esse tom a cada
+        // mudança de valor).
+        if (!toneNodes) startDragTone(a4);
+      });
+      a4Slider.addEventListener("input", function () {
+        setA4(Number(a4Slider.value), true);
+        if (dragTone) {
+          // O tom de arrasto desliza junto com o valor, cromaticamente.
+          updateDragTone(a4);
+        } else if (!toneNodes) {
+          // Ajuste sem ponteiro (setas do teclado): o tom soa enquanto
+          // ajusta e silencia logo depois da última mudança.
+          if (dragIdleTimer) clearTimeout(dragIdleTimer);
+          startDragTone(a4);
+          dragIdleTimer = setTimeout(stopDragTone, 700);
+        }
+      });
+      el("a4Minus").addEventListener("click", function () { playPizzicato(UI_PIZZ_FREQ); setA4(a4 - 1); });
+      el("a4Plus").addEventListener("click", function () { playPizzicato(UI_PIZZ_FREQ); setA4(a4 + 1); });
+      el("a4Reset").addEventListener("click", function () { playPizzicato(UI_PIZZ_FREQ); setA4(440); });
 
-      /* ================= Frequência livre ================= */
-      var freeSlider = el("freeSlider"), freeInput = el("freeInput"),
-          freeValue = el("freeValue"), freeNoteName = el("freeNoteName");
-      var FREE_MIN = 50, FREE_MAX = 2000;
-      function freeFreq() {
-        var v = parseFloat(freeInput.value);
-        if (isNaN(v)) v = 440;
-        return Math.min(4000, Math.max(30, v));
+      /* ===== Arrasto do slider do Lá: tom contínuo cromático =====
+         No slider do Lá de referência NÃO há pizzicato: enquanto o
+         dedo arrasta, soa um tom contínuo cuja altura é exatamente a
+         frequência de calibração sob o dedo, deslizando de forma
+         contínua — passando pelas comas, os microtons entre os
+         semitons. Cada mudança de valor reafina os osciladores com
+         setTargetAtTime (~30 ms), então o glide é suave, sem degraus
+         nem cliques. O tom começa ao encostar no slider e para ao
+         soltar; volume moderado (0,22), pra servir de referência da
+         frequência sendo escolhida. É um caminho separado do tom de
+         referência (toneNodes): não pausa
+         a escuta e não interfere no pizzicato dos demais controles. */
+      var dragTone = null; // { oscs: [{ o, mult }], gain }
+      var dragIdleTimer = null;
+      function startDragTone(freq) {
+        if (dragTone) { updateDragTone(freq); return; }
+        try {
+          var ctx = ensureCtx();
+          var t = ctx.currentTime;
+          var master = ctx.createGain();
+          master.gain.setValueAtTime(0, t);
+          master.gain.linearRampToValueAtTime(0.22, t + 0.04);
+          var oscs = [];
+          [{ mult: 1, g: 1.0 }, { mult: 2, g: 0.18 }].forEach(function (p) {
+            var o = ctx.createOscillator();
+            o.type = "sine";
+            o.frequency.value = freq * p.mult;
+            var g = ctx.createGain();
+            g.gain.value = p.g;
+            o.connect(g); g.connect(master);
+            o.start();
+            oscs.push({ o: o, mult: p.mult });
+          });
+          master.connect(ctx.destination);
+          dragTone = { oscs: oscs, gain: master };
+        } catch (e) { /* sem áudio disponível: o arrasto segue silencioso */ }
       }
-      function sliderToFreq(pos) {
-        var t = pos / 1000;
-        return FREE_MIN * Math.pow(FREE_MAX / FREE_MIN, t);
+      function updateDragTone(freq) {
+        if (!dragTone || !audioCtx) return;
+        var t = audioCtx.currentTime;
+        dragTone.oscs.forEach(function (entry) {
+          try { entry.o.frequency.setTargetAtTime(freq * entry.mult, t, 0.03); }
+          catch (e) { entry.o.frequency.value = freq * entry.mult; }
+        });
       }
-      function freqToSlider(f) {
-        return Math.round(1000 * Math.log(f / FREE_MIN) / Math.log(FREE_MAX / FREE_MIN));
+      function stopDragTone() {
+        if (dragIdleTimer) { clearTimeout(dragIdleTimer); dragIdleTimer = null; }
+        if (!dragTone) return;
+        var nodes = dragTone; dragTone = null;
+        if (!audioCtx) return;
+        var t = audioCtx.currentTime;
+        try {
+          nodes.gain.gain.cancelScheduledValues(t);
+          nodes.gain.gain.setValueAtTime(nodes.gain.gain.value, t);
+          nodes.gain.gain.linearRampToValueAtTime(0, t + 0.08);
+          nodes.oscs.forEach(function (entry) { entry.o.stop(t + 0.12); });
+        } catch (e) { /* contexto já fechado */ }
       }
-      function syncFreeUI(f) {
-        freeValue.textContent = fmtInt(f);
-        sliderFill(freeSlider);
-        updateFreeNoteName();
-      }
-      function updateFreeNoteName() {
-        var f = freeFreq();
-        var mf = midiFloatFromFreq(f);
-        var m = Math.round(mf);
-        var cents = Math.round((mf - m) * 100);
-        var p = noteParts(m);
-        var centsTxt = cents === 0 ? "exata" : (cents > 0 ? "+" + cents : "−" + Math.abs(cents)) + " cents";
-        freeNoteName.innerHTML = "Nota mais próxima: <b>" + p.name + " (" + p.letter + p.octave + ")</b> · " + centsTxt +
-          " · referência " + fmtHz(freqFromMidi(m)) + " Hz";
-      }
-      freeSlider.addEventListener("input", function () {
-        var f = sliderToFreq(Number(freeSlider.value));
-        freeInput.value = Math.round(f * 10) / 10;
-        syncFreeUI(f);
-        if (playingKey === "free") startTone(f, "free");
-      });
-      freeInput.addEventListener("input", function () {
-        var f = freeFreq();
-        freeSlider.value = Math.min(1000, Math.max(0, freqToSlider(Math.min(FREE_MAX, Math.max(FREE_MIN, f)))));
-        syncFreeUI(f);
-        if (playingKey === "free") startTone(f, "free");
-      });
-      freeInput.addEventListener("change", function () {
-        freeInput.value = Math.round(freeFreq() * 10) / 10;
-      });
-      el("freePlay").addEventListener("click", function () {
-        toggleTone(freeFreq(), "free");
-      });
+      window.addEventListener("pointerup", stopDragTone);
+      window.addEventListener("pointercancel", stopDragTone);
+      // Ao soltar o slider do Lá, uma única sincronização final dos
+      // Hz dos cartões (no lugar, sem recriar nenhum cartão).
+      a4Slider.addEventListener("change", function () { updateStringFrequencies(); });
 
       /* ================= Microfone e detecção de pitch ================= */
       /* Detecção de pitch pelo algoritmo YIN: bem mais firme que a
@@ -1065,60 +1277,61 @@
         return sampleRate / T0;
       }
 
-      /* ===== Feedback tátil =====
-         Usa a API de Vibração (navigator.vibrate): funciona no Android
-         (Chrome). No iPhone a Apple não libera vibração para páginas web
-         — nem no Safari, nem instalado na Tela de Início — então lá a
-         função simplesmente não faz nada, sem erro.
-         Regras: pulso curto ao ENTRAR na zona de afinado (|cents| <= 5) e
-         pulso duplo ao CRAVAR no centro (|cents| <= 2). Só vibra na
-         entrada: enquanto a agulha passeia dentro da zona, não repete.
-         Ao sair da zona (ou trocar de nota), o estado reinicia. Uma trava
-         de 700 ms evita rajadas quando a agulha oscila na borda. */
-      function vibrate(pattern) {
-        try {
-          if (navigator && typeof navigator.vibrate === "function") navigator.vibrate(pattern);
-        } catch (e) { /* plataforma sem vibração: silêncio */ }
+      /* ================= Feedback tátil (API de Vibração) =================
+         Um pulso curto ao entrar na zona de afinado (|cents| ≤ 5) e um
+         toque duplo ao cravar no centro (|cents| ≤ 2). Trava anti-repetição:
+         cada pulso só volta a ficar pronto depois que a leitura sai de
+         verdade da zona (> 10 cents), para a agulha passeando na borda
+         não virar uma vibração contínua. Onde a plataforma não oferece
+         vibração para páginas web (iPhone/Safari), a chamada simplesmente
+         não faz nada — sem erro, sem aviso. */
+      function buzz(pattern) {
+        if (!("vibrate" in navigator)) return;
+        try { navigator.vibrate(pattern); } catch (e) { /* plataforma sem vibração */ }
       }
+      /* Feedback tátil em TODOS os botões do app: um pulso curto e
+         discreto (12 ms) a cada toque, junto do som onde ele existir
+         (pizzicato, tom da nota, tom contínuo do arrasto). Delegado no
+         documento, então vale também pros cartões de nota criados na
+         hora. Onde a plataforma não oferece vibração pra páginas web
+         (iPhone/Safari), a chamada simplesmente não faz nada. */
+      document.addEventListener("pointerdown", function (e) {
+        var t = e.target;
+        if (t && t.closest && t.closest("button")) buzz(12);
+      });
       function resetHaptics() {
-        hapticInTuned = false;
-        hapticCentered = false;
-        hapticMidi = null;
+        hapticTunedArmed = true;
+        hapticCenterArmed = true;
+        hapticMidi = -1;
       }
-      function updateHaptics(absC, midi) {
-        if (midi !== hapticMidi) { resetHaptics(); hapticMidi = midi; }
-        var inTuned = absC <= 5;
-        var centered = absC <= 2;
-        if (!inTuned) { hapticInTuned = false; hapticCentered = false; return; }
-        var now = Date.now();
-        if (centered && !hapticCentered) {
-          hapticCentered = true;
-          hapticInTuned = true;
-          if (now - hapticLastAt >= 700) { vibrate([25, 45, 25]); hapticLastAt = now; }
-          return;
+      function updateHaptics(absCents, midi) {
+        if (midi !== hapticMidi) { // trocou a nota alvo: ciclo novo
+          hapticMidi = midi;
+          hapticTunedArmed = true;
+          hapticCenterArmed = true;
         }
-        if (!centered) hapticCentered = false;
-        if (!hapticInTuned) {
-          hapticInTuned = true;
-          if (now - hapticLastAt >= 700) { vibrate(30); hapticLastAt = now; }
-        }
-      }
-
-      /* Estado de espera do visor: enquanto o microfone está desligado
-         (antes do primeiro toque e ao voltar para a tela), nota, Hz e
-         régua ficam esmaecidos e a linha de dica convida ao toque com
-         "Toque para afinar". Quando a escuta começa, o visor acende
-         inteiro, o convite some e a linha volta ao papel normal. */
-      function setDisplayWaiting(on) {
-        displayWaiting = !!on;
-        if (displayEl) displayEl.classList.toggle("waiting", displayWaiting);
-        if (displayWaiting) {
-          verdict.textContent = "Toque para afinar";
-          verdict.className = "verdict";
+        if (absCents <= 2) {
+          if (hapticCenterArmed) {
+            buzz([18, 45, 18]); // toque duplo: cravou no centro
+            hapticCenterArmed = false;
+            hapticTunedArmed = false;
+          }
+        } else if (absCents <= 5) {
+          if (hapticTunedArmed) {
+            buzz(25); // pulso curto: entrou na zona de afinado
+            hapticTunedArmed = false;
+          }
+          if (absCents > 3) hapticCenterArmed = true; // saiu do centro: rearma o duplo
+        } else if (absCents > 10) {
+          hapticTunedArmed = true;
+          hapticCenterArmed = true;
+        } else if (absCents > 3) {
+          hapticCenterArmed = true;
         }
       }
 
       function setDisplayIdle(msg) {
+        if (displayEl) displayEl.classList.remove("is-waiting");
         noteShown = false;
         resetHaptics();
         noteLetter.textContent = "–";
@@ -1128,15 +1341,27 @@
         centsReadout.textContent = "±0 cents";
         centsReadout.className = "cents-badge";
         needle.classList.remove("on");
+        meterZone.classList.remove("tuned");
         verdict.textContent = "";
         verdict.className = "verdict";
-        if (displayWaiting) verdict.textContent = "Toque para afinar";
         markDetectedString(-1);
       }
 
+      /* Estado de espera do microfone por toque: a classe is-waiting
+         troca o visor inteiro pela palavra AFINAR sozinha (ver o CSS) —
+         nenhum texto de dica, nenhum número. Quando a escuta começa,
+         setDisplayIdle/updateDisplay/showToneDisplay removem a classe e
+         o visor volta a ser o afinador normal. O aviso de microfone
+         bloqueado (permissão negada) não passa por aqui: continua como
+         está, no cartão amarelo abaixo do visor. */
+      function setWaitingInvite() {
+        setDisplayIdle("Toque uma corda…");
+        if (displayEl) displayEl.classList.add("is-waiting");
+      }
+
       function updateDisplay(freq) {
+        if (displayEl) displayEl.classList.remove("is-waiting");
         noteShown = true;
-        if (displayWaiting) setDisplayWaiting(false);
         var mf = midiFloatFromFreq(freq);
         var midi = Math.round(mf);
         var cents = (mf - midi) * 100;
@@ -1157,6 +1382,7 @@
         var clamped = Math.max(-50, Math.min(50, displayCents));
         needle.style.left = ((clamped + 50)) + "%";
         needle.className = "needle on " + state;
+        meterZone.classList.toggle("tuned", state === "tuned");
 
         if (state === "tuned") { verdict.textContent = "Afinado ✓"; verdict.className = "verdict tuned"; }
         else if (displayCents > 0) { verdict.textContent = "Um pouco alto — afrouxe a corda"; verdict.className = "verdict"; }
@@ -1204,8 +1430,9 @@
 
       // Sem barra de status permanente: ouvindo, nada aparece na tela.
       // Mas se o microfone estiver bloqueado ou a escuta tiver caído, um
-      // aviso tocável aparece — é o caminho de nova tentativa quando a
-      // permissão é negada, sem deixar quem usa o app sem como reativar.
+      // aviso tocável aparece — sem ele, quem abre o app pela tela de início
+      // do iOS (onde o pedido automático, sem toque, pode falhar ou nem
+      // responder) ficava sem escuta, sem aviso e sem como reativar.
       function setMicStatus(state, msg) {
         var n = el("micNotice");
         if (!n) return;
@@ -1217,24 +1444,20 @@
         }
       }
 
-      /* ===== Microfone: só liga no toque do usuário =====
-         - A página abre em repouso, sem pedir o microfone. A escuta começa
-           no primeiro toque/clique em qualquer ponto da página
-           (pointerdown, ver o ouvinte no fim desta seção): é esse gesto que
-           chama getUserMedia. Sem botão novo: enquanto a escuta não
-           começa, o visor fica em espera (nota, Hz e régua esmaecidos)
-           e a linha de dica do visor mostra "Toque para afinar".
-         - Depois de ligada, a escuta segue contínua para afinar — não
-           precisa tocar de novo a cada nota. Dentro da mesma permanência
-           na tela, tocar ou parar um tom, trocar de instrumento ou de
-           oitava só pausam a análise — o stream segue vivo e reutilizado,
-           sem pedido novo.
-         - Ao sair da tela (aba/página oculta ou fechada), as trilhas são
-           paradas de verdade em stopListeningForLeave(): o microfone
-           desliga e o indicador de uso apaga. Ao voltar, a escuta NÃO
-           religa sozinha: só com um novo toque na página.
-         - Se a permissão já está concedida no navegador, a chamada nem
-           mostra pedido: a escuta simplesmente começa. */
+      /* ===== Microfone: só liga com um toque dentro da página =====
+         Neste espaço do Muse, getUserMedia NUNCA é chamado sozinho:
+         nem na abertura, nem ao voltar para a tela. A página fica
+         carregada em segundo plano no Muse, e a tentativa automática
+         disparava o pedido de permissão do sistema mesmo com o usuário
+         em outras páginas. A escuta só começa no primeiro toque/clique
+         dentro da página (o pointerdown abaixo), e, depois de desligar
+         ao sair da tela, só um novo toque a religa.
+         - Dentro da mesma permanência na tela, tocar ou parar um tom,
+           trocar de instrumento ou de oitava só pausam a análise — o
+           stream segue vivo e reutilizado, sem pedido novo.
+         - Ao sair da tela do espaço (aba/página oculta ou fechada), as trilhas
+           são paradas de verdade em stopListeningForLeave(): o microfone
+           desliga e o indicador de uso apaga. */
       /* ===== Tom tocando: solta o microfone para o som sair pelo alto-falante =====
          Com a captura ativa, o iOS/Android trata a sessão de áudio como
          "gravar e tocar" e manda o som dos tons para a saída de ouvido,
@@ -1293,13 +1516,12 @@
             freqHistory = [];
             // Se outro tom já começou enquanto a escuta voltava, solta de novo.
             if (toneNodes) releaseMicTracksNow();
-            else { setDisplayWaiting(false); setDisplayIdle("Escutando… toque uma corda"); }
+            else setDisplayIdle("Escutando… toque uma corda");
             startLoop();
           })
           .catch(function () {
             micInFlight = false;
             micNeedsTap = true;
-            setDisplayWaiting(true);
           });
       }
 
@@ -1334,7 +1556,6 @@
         // Nada de pedido automático: um toque no aviso reativa a escuta.
         listening = false;
         micNeedsTap = true;
-        setDisplayWaiting(true);
         setMicStatus("denied", "A escuta foi interrompida — toque aqui para reativar o microfone.");
       }
 
@@ -1355,18 +1576,18 @@
           micStream = null;
         }
         freqHistory = [];
-        setDisplayWaiting(true);
         if (toneNodes) stopTone();
+        if (micPausedByLeave) setWaitingInvite();
         if (audioCtx && audioCtx.state === "running") { try { audioCtx.suspend(); } catch (e) { /* contexto já suspenso */ } }
       }
 
+      // Só é chamada a partir de um toque do usuário (pointerdown):
+      // voltar para a tela, sozinho, nunca religa o microfone.
       function resumeListeningAfterLeave() {
         if (!micPausedByLeave) return;
         micPausedByLeave = false;
-        // Só é chamada a partir de um toque do usuário (pointerdown):
-        // voltar para a tela, sozinho, nunca religa o microfone. O pedido
-        // anterior foi encerrado de propósito ao sair da tela, então este
-        // toque pode pedir o microfone uma vez de novo.
+        // O pedido anterior foi encerrado de propósito ao sair da tela,
+        // então este toque pode pedir o microfone uma vez de novo.
         micRequested = false;
         micNeedsTap = false;
         micDenied = false;
@@ -1384,7 +1605,6 @@
           micDenied = false;
           micNeedsTap = false;
           setMicStatus("on", "Ouvindo — a escuta pausa só enquanto um tom do app toca");
-          setDisplayWaiting(false);
           if (!toneNodes) setDisplayIdle("Escutando… toque uma corda");
           startLoop();
           return;
@@ -1392,7 +1612,6 @@
 
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           micDenied = true;
-          setDisplayWaiting(true);
           setMicStatus("denied", "Este navegador não permite acesso ao microfone aqui — os tons de referência continuam disponíveis.");
           return;
         }
@@ -1401,17 +1620,15 @@
         if (micRequested && !fromUserTap) return; // o pedido único desta abertura já foi feito
         micRequested = true;
         micInFlight = true;
-        // No app instalado na tela de início (iOS), o pedido de microfone
-        // às vezes nem resolve nem recusa: fica pendurado para sempre e a
-        // escuta nunca começa. Se nada responder em 4 s, o estado é
-        // liberado e o aviso tocável aparece: um novo toque é o gesto que
-        // destrava o pedido nesse modo.
+        // Em alguns navegadores o pedido de microfone às vezes nem
+        // resolve nem recusa: fica pendurado para sempre e a escuta nunca
+        // começa. Se nada responder em 4 s, o estado é liberado e o aviso
+        // tocável aparece: um novo toque tenta de novo.
         var settled = false;
         var watchdog = setTimeout(function () {
           if (settled) return;
           micInFlight = false;
           micNeedsTap = true;
-          setDisplayWaiting(true);
           setMicStatus("denied", "O microfone não respondeu — toque aqui para ativar a escuta.");
         }, 4000);
         navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
@@ -1433,7 +1650,6 @@
             micNeedsTap = false;
             freqHistory = [];
             setMicStatus("on", "Ouvindo — a escuta pausa só enquanto um tom do app toca");
-            setDisplayWaiting(false);
             if (!toneNodes) setDisplayIdle("Escutando… toque uma corda");
             startLoop();
           })
@@ -1442,7 +1658,6 @@
             clearTimeout(watchdog);
             micInFlight = false;
             micDenied = true;
-            setDisplayWaiting(true);
             setMicStatus("denied", "Microfone bloqueado — toque aqui para tentar de novo, ou libere a permissão nas configurações do navegador.");
           });
       }
@@ -1456,27 +1671,28 @@
         if (document.visibilityState === "hidden" || document.hidden) {
           stopListeningForLeave();
         } else if (document.visibilityState === "visible") {
-          // Voltar para a tela NÃO religa o microfone sozinho: só marca
-          // que a escuta espera um novo toque (o pointerdown abaixo).
-          if (micPausedByLeave) micNeedsTap = true;
-          resumeAudio();
+          if (micPausedByLeave) {
+            // Voltou para a tela: NÃO religa sozinho — fica aguardando
+            // um novo toque dentro da página (pointerdown abaixo).
+            micNeedsTap = true;
+            setWaitingInvite();
+          } else resumeAudio();
         }
       });
       // Fechar ou deixar a página/espaço também desliga o microfone na hora.
       window.addEventListener("pagehide", stopListeningForLeave);
       window.addEventListener("pageshow", function () {
-        // Idem: voltar à página só arma a escuta para o próximo toque.
-        if (micPausedByLeave && document.visibilityState === "visible") micNeedsTap = true;
+        // Idem: voltar à página não pede o microfone; só um toque pede.
+        if (micPausedByLeave && document.visibilityState === "visible") { micNeedsTap = true; setWaitingInvite(); }
       });
       window.addEventListener("beforeunload", stopListeningForLeave);
       document.addEventListener("freeze", stopListeningForLeave);
       window.addEventListener("focus", function () { if (!micPausedByLeave) resumeAudio(); });
       window.addEventListener("pointerdown", function () {
         if (micPausedByLeave && document.visibilityState === "visible") resumeListeningAfterLeave();
-        // Primeiro toque na página (abertura em repouso), escuta caída ou
-        // bloqueada: qualquer toque é o gesto do usuário que o iOS exige
-        // para o pedido de microfone valer — a escuta começa (ou tenta de
-        // novo) a partir dele, em vez de deixar o app mudo até recarregar.
+        // Primeiro toque na página (e qualquer toque com a escuta caída
+        // ou bloqueada): é este gesto que liga o microfone — na abertura
+        // e ao voltar para a tela, nenhum pedido é feito sem ele.
         else if (micDenied || micNeedsTap) startListening(true);
         else if (!micPausedByLeave) resumeAudio();
       });
@@ -1523,6 +1739,7 @@
         fsBtn.setAttribute("aria-label", on ? "Sair da tela inteira" : "Tela inteira");
       }
       fsBtn.addEventListener("click", function () {
+        playPizzicato(UI_PIZZ_FREQ);
         if (fsActive()) {
           var exit = document.exitFullscreen || document.webkitExitFullscreen;
           if (exit) exit.call(document);
@@ -1546,7 +1763,7 @@
       /* ================= Inicialização ================= */
       // O aviso do microfone é tocável: o toque chama o pedido de novo,
       // já dentro do gesto do usuário.
-      el("micNotice").addEventListener("click", function () { startListening(true); });
+      el("micNotice").addEventListener("click", function () { playPizzicato(UI_PIZZ_FREQ); startListening(true); });
       // Restaura as preferências da última vez (instrumento, oitava, Lá de
       // referência) antes de desenhar qualquer coisa.
       loadPrefs();
@@ -1557,15 +1774,14 @@
       a4Slider.value = a4;
       a4Value.textContent = a4.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
       sliderFill(a4Slider);
-      freeSlider.value = freqToSlider(440);
-      sliderFill(freeSlider);
       renderStrings(0);
-      updateFreeNoteName();
-      // Abre em repouso, sem pedir o microfone e sem botão novo: a escuta
-      // só começa no primeiro toque em qualquer ponto da página (o
-      // pointerdown acima chama startListening(true) a partir daqui).
+      // Neste espaço, a abertura NÃO pede o microfone: o afinador fica
+      // em repouso e a escuta só começa no primeiro toque dentro da
+      // página (ver o pointerdown acima). Sem botão novo, sem barra nova.
+      // Em repouso, o visor mostra só a palavra AFINAR (ver
+      // setWaitingInvite): ela sozinha é o convite ao toque.
       micNeedsTap = true;
-      setDisplayWaiting(true);
+      setWaitingInvite();
     </script>
     <script>
       // PWA: registra o service worker (funcionamento offline apos a 1a visita).
