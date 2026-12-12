@@ -987,6 +987,136 @@
         .strings.chromatic .s-sub { font-size: 10.5px; line-height: 1.2; }
         .strings.chromatic .s-hz { font-size: 10px; line-height: 1.2; }
       }
+
+      /* ---------- Paisagem de telefone (altura baixa) ----------
+         Layout PRÓPRIO pra paisagem em tela de telefone: orientação
+         paisagem + altura limitada (≤540px) — janela larga E alta
+         (desktop, tablet) NÃO entra aqui e segue com a grade de
+         desktop acima; retrato também não, e volta sozinho ao girar
+         de volta, porque é só CSS, sem nenhum estado guardado.
+         Antes, a paisagem do telefone caía na grade de desktop: as
+         cordas viravam barrinhas vazias espremidas e a Ilha Dinâmica
+         (que na horizontal fica numa das laterais) ficava por cima
+         do cartão do visor. Aqui a composição ocupa a janela inteira
+         em duas zonas (visor à esquerda; instrumento, cordas e Lá à
+         direita) com métricas compactas próprias, e o respiro das
+         QUATRO bordas respeita as áreas seguras: esquerda e direita
+         importam na paisagem por causa da ilha (de um lado) e do
+         indicador de início (do outro) — nenhum cartão sob a ilha.
+         As cordas SEMPRE mostram nota, corda e Hz: fontes e alturas
+         reduzidas de forma harmônica, nunca barrinhas vazias, e o
+         cartão do Lá fica completo e legível. Nada corta, nada rola. */
+      @media (orientation: landscape) and (max-height: 540px) {
+        main {
+          max-width: none;
+          width: 100%;
+          padding:
+            max(10px, env(safe-area-inset-top, 0px))
+            max(12px, env(safe-area-inset-right, 0px))
+            max(10px, env(safe-area-inset-bottom, 0px))
+            max(12px, env(safe-area-inset-left, 0px));
+          display: grid;
+          grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+          grid-template-areas:
+            "side topcontrols"
+            "side strings"
+            "side controls";
+          grid-template-rows: auto 1fr auto;
+          column-gap: 10px;
+          row-gap: 8px;
+          align-items: stretch;
+        }
+        .side-col { grid-area: side; align-self: stretch; }
+        .instrument-row { grid-area: topcontrols; gap: 8px; }
+        .strings-viewport { grid-area: strings; height: auto; max-height: none; }
+        .controls { grid-area: controls; }
+
+        /* Visor compacto: mesma linguagem, escala menor pra caber
+           na altura curta sem cortar régua nem veredito. */
+        .display { padding: 12px 14px 10px; border-radius: 22px; }
+        .note-letter { font-size: 54px; }
+        .note-name { font-size: 14px; margin-top: 4px; }
+        .freq-row { font-size: 13.5px; margin-top: 4px; gap: 14px; }
+        .meter { margin: 10px 2px 2px; }
+        .meter-track { height: 26px; border-radius: 10px; }
+        .meter-labels { font-size: 10.5px; margin-top: 3px; }
+        .verdict { font-size: 13.5px; margin-top: 6px; }
+        .waiting-btn svg { width: 62px; height: 62px; }
+        .mic-notice { font-size: 11.8px; padding: 7px 10px; left: 8px; right: 8px; bottom: 8px; }
+
+        /* Controles da coluna direita, enxutos. */
+        .segmented button { min-height: 38px; font-size: 13.5px; padding: 0 4px; }
+        .octave-pill { padding: 3px 5px; gap: 4px; }
+        .oct-label { display: none; }
+        .oct-btn { width: 32px; height: 32px; min-height: 32px; font-size: 16px; }
+        .oct-val { min-width: 18px; font-size: 13.5px; }
+        .card { padding: 10px 12px; border-radius: 20px; }
+        .card-title { font-size: 14px; }
+        .card-value { font-size: 14px; }
+        .slider-row { margin-top: 4px; gap: 10px; }
+        .slider-row .round-btn { width: 36px; height: 36px; min-height: 36px; }
+        .slider-row input[type="range"] { height: 24px; }
+        .slider-row input[type="range"]::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -8px; }
+        .slider-row input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
+
+        /* Cordas: conteúdo SEMPRE visível (nota, corda e Hz) nas
+           três disposições — a fileira mais baixa (cromático, 3
+           fileiras) ainda acomoda as três linhas de texto. */
+        .strings { gap: 8px; height: auto; }
+        .string-btn { padding: 5px 6px; gap: 1px; border-radius: 16px; }
+        .string-btn .s-note { font-size: 22px; line-height: 1.05; }
+        .string-btn .s-sub { font-size: 11px; line-height: 1.2; }
+        .string-btn .s-hz { font-size: 10.5px; line-height: 1.2; }
+        .strings.chromatic .string-btn { padding: 3px 3px; gap: 0; }
+        .strings.chromatic .s-note { font-size: 15.5px; }
+        .strings.chromatic .s-sub { font-size: 9.5px; }
+        .strings.chromatic .s-hz { font-size: 9px; }
+
+        /* Metrônomo em paisagem: a tela vira UMA linha — o visor
+           (estado, BPM, dial e tocar/parar, em escala compacta) à
+           esquerda e o cartão de volume como painel lateral à
+           direita: dial e controles lado a lado, sem corte. */
+        main.metro-mode {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-areas: "metro";
+          grid-template-rows: minmax(0, 1fr);
+        }
+        .metro-screen { grid-area: metro; flex-direction: row; gap: 10px; }
+        .metro-display { flex: 1 1 auto; min-width: 0; }
+        .metro-state { margin-top: 34px; gap: 16px; }
+        .metro-sig { font-size: 17px; }
+        #stateBeatFig svg { width: 14px; height: 21px; }
+        .metro-accbars { height: 20px; }
+        .mini-bar.lvl3 { height: 18px; }
+        .mini-bar.lvl2 { height: 12px; }
+        .mini-bar.lvl1 { height: 7px; }
+        .metro-bpm { margin-top: 4px; }
+        .metro-bpm-num { font-size: 50px; }
+        .metro-bpm-label { font-size: 12.5px; margin-top: 1px; }
+        .metro-dial { width: min(190px, 44vh); }
+        .metro-play { width: 54px; height: 54px; min-height: 54px; margin: 2px 0 2px; }
+        .metro-play svg { width: 22px; height: 22px; }
+        .metro-vol {
+          flex: 0 0 186px; align-self: stretch;
+          display: flex; flex-direction: column; justify-content: center;
+        }
+
+        /* Folhas do metrônomo em paisagem: compactas pra caber na
+           altura curta, com respiro lateral nas áreas seguras. */
+        .sheet {
+          padding: 14px max(20px, env(safe-area-inset-right, 0px))
+            calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)))
+            max(20px, env(safe-area-inset-left, 0px));
+          max-height: calc(100vh - 10px);
+          overflow-y: auto;
+        }
+        .sheet-head { margin-bottom: 10px; }
+        .sheet-title { font-size: 17px; }
+        .acc-bar { height: 74px; min-height: 74px; }
+        .sub-cell { height: 48px; min-height: 48px; }
+        .sig-opt { height: 42px; min-height: 42px; }
+      }
     </style>
   </head>
   <body>
