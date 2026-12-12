@@ -1918,29 +1918,37 @@
          seguem com o texto neutro de sempre, de nova tentativa.
          Usada pelos dois caminhos de pedido (o toque no diapasão e
          o startListening dos demais toques).
-         RECARGA AUTOMÁTICA ÚNICA (v49): antes de esta faixa aparecer
-         por InvalidStateError, há um último recurso — se a escada
-         inteira falhou, o app recarrega a página SOZINHO uma única
-         vez, pousando num documento novo depois que o sistema teve
+         RECARGA AUTOMÁTICA ÚNICA (v49, ajustada na v50): antes de
+         esta faixa aparecer por InvalidStateError, há um último
+         recurso — o app recarrega a página SOZINHO uma única vez,
+         pousando num documento novo depois que o sistema teve
          segundos pra soltar a captura do documento anterior (é o
          caso ATUALIZAR: a liberação da captura antiga é assíncrona
-         no iOS e pode demorar segundos). A marca em sessionStorage
-         impede qualquer laço: com a marca presente, a falha mostra
-         a faixa honesta, sem nova recarga; e a marca é LIMPA quando
+         no iOS e pode demorar segundos). Desde a v50, a recarga só
+         acontece depois de a escada LONGA esgotar (ver
+         micLastFailureStats.longLadder): no contexto em que o
+         documento sucede uma captura, é a espera longa quem tem a
+         palavra primeiro — a recarga é o recurso DEPOIS dela, não
+         um atalho no lugar dela. A marca em sessionStorage impede
+         qualquer laço: com a marca presente, a falha mostra a
+         faixa honesta, sem nova recarga; e a marca é LIMPA quando
          uma captura dá certo (ver attachStream), então um episódio
          futuro, já resolvido, volta a ter direito à sua recarga.
          Se o sessionStorage estiver inacessível (contexto sem
          armazenamento), a marca conta como presente: sem proteção
          contra laço, não há recarga — falha fechada pro lado
          seguro.
-         TELEMETRIA DA FALHA (v49): esgotadas todas as tentativas,
-         a faixa ganha uma linha discreta de registro — quantas
-         tentativas a escada fez e em quanto tempo (ex.: "5
-         tentativas em 7,3 s") — pra uma captura de tela mostrar
-         exatamente onde o pedido parou. Os números vêm de
-         micLastFailureStats, preenchido por requestMicWithRetry
-         ao rejeitar (tentativas = execuções da escada inteira;
-         tempo = do primeiro pedido à rejeição final). */
+         TELEMETRIA DA FALHA (v49, ampliada na v50): esgotadas
+         todas as tentativas, a faixa ganha uma linha discreta de
+         registro — quantas tentativas a escada fez e em quanto
+         tempo (ex.: "5 tentativas em 7,3 s") — pra uma captura de
+         tela mostrar exatamente onde o pedido parou. Os números
+         vêm de micLastFailureStats, preenchido por
+         requestMicWithRetry ao rejeitar (tentativas = execuções
+         da escada inteira; tempo = do primeiro pedido à rejeição
+         final — na escada longa, o tempo CONTA também os ~30 s de
+         esperas crescentes, então a linha passa a registrar algo
+         como "6 tentativas em 30,1 s"). */
       var MIC_RELOAD_MARK = "komma-mic-auto-reload";
       function micReloadMarkPresent() {
         try {
@@ -1959,6 +1967,48 @@
         try {
           if (window.sessionStorage) sessionStorage.removeItem(MIC_RELOAD_MARK);
         } catch (e) { /* sem armazenamento: nada a limpar */ }
+      }
+      /* ===== REGISTRO DA LIBERAÇÃO COMPLETA + CONTEXTO (v50) =====
+         A telemetria da v49 no aparelho mostrou o limite da escada
+         curta: após ATUALIZAR a página, 5 tentativas em 7,3 s, todas
+         InvalidStateError — o sistema segura a captura da aba por
+         MAIS tempo que os ~7 s da escada. A correção é paciência
+         maior exatamente no contexto em que o documento SUCEDA uma
+         captura: cada liberação completa de captura grava o seu
+         instante (Date.now()) no sessionStorage — na saída da
+         página (releaseCaptureOnPageExit) e no puxar para atualizar
+         (fullResetApp) — e, na hora de pedir o microfone, o app
+         detecta o contexto por DUAS vias: o tipo de navegação
+         "reload" (Performance Navigation) OU uma liberação
+         registrada nos últimos 30 s. Nesse contexto, a escada do
+         InvalidStateError vira a LONGA (ver requestMicWithRetry);
+         fora dele, a escada curta de sempre permanece. Sem
+         sessionStorage legível, vale só o tipo de navegação. */
+      var MIC_RELEASE_AT_KEY = "komma-mic-release-at";
+      function stampCaptureRelease() {
+        try {
+          if (window.sessionStorage) sessionStorage.setItem(MIC_RELEASE_AT_KEY, String(Date.now()));
+        } catch (e) { /* sem armazenamento: o contexto cai só no tipo de navegação */ }
+      }
+      function micDocSucceedsCapture() {
+        try {
+          var entries = (window.performance && performance.getEntriesByType) ? performance.getEntriesByType("navigation") : null;
+          var nav = entries && entries.length ? entries[0] : null;
+          if (nav) {
+            if (nav.type === "reload") return true;
+          } else if (window.performance && performance.navigation && performance.navigation.type === 1) {
+            return true; // API legada: TYPE_RELOAD
+          }
+        } catch (e) { /* sem API de navegação legível: segue pro registro */ }
+        try {
+          if (!window.sessionStorage) return false;
+          var raw = sessionStorage.getItem(MIC_RELEASE_AT_KEY);
+          if (!raw) return false;
+          var at = parseInt(raw, 10);
+          if (isNaN(at)) return false;
+          var age = Date.now() - at;
+          return age >= 0 && age < 30000;
+        } catch (e) { return false; }
       }
       /* Linha de telemetria ao fim da faixa de falha (v49): anexa o
          registro discreto "N tentativas em X,X s" de
@@ -1981,8 +2031,12 @@
         micNeedsTap = true;
         if (name === "InvalidStateError") {
           // Escada esgotada: recarrega a página UMA única vez (ver o
-          // bloco acima) antes de desistir pra faixa honesta.
-          if (!micReloadMarkPresent() && setMicReloadMark()) {
+          // bloco acima) antes de desistir pra faixa honesta — mas,
+          // desde a v50, SÓ se a escada que esgotou foi a LONGA
+          // (longLadder nas estatísticas da corrida): a recarga é o
+          // recurso posterior à espera longa, nunca um substituto
+          // dela.
+          if (micLastFailureStats && micLastFailureStats.longLadder && !micReloadMarkPresent() && setMicReloadMark()) {
             var reloaded = false;
             try { location.reload(); reloaded = true; } catch (e) { reloaded = false; }
             if (reloaded) return; // o documento novo assume daqui
@@ -2234,29 +2288,46 @@
          "connecting" de setMicStatus) — nunca o texto de falha: a
          faixa honesta só aparece no fim de tudo, se TODAS as
          tentativas falharem (e, antes dela, setMicFailureStatus
-         ainda tenta a recarga automática única da v49 — ver lá).
+         ainda tenta a recarga automática única — desde a v50, só
+         depois de a escada longa esgotar; ver lá).
          A rejeição só chega a quem chamou depois da última
          repetição. Este caminho é o do PRIMEIRO pedido da
          página (e das retomadas sem captura viva): com a captura
          já concedida e mantida, voltar ao afinador não passa por
          aqui — é reativação de trilhas, sem pedido (ver
-         reactivateHeldCapture). */
-      var MIC_INVALID_STATE_DELAYS = [350, 900, 2000, 4000]; // repetições do InvalidStateError, esperas crescentes cobrindo vários segundos (v49)
+         reactivateHeldCapture).
+         ESCADA LONGA (v50): a telemetria da v49 mostrou que, após
+         ATUALIZAR, o sistema segura a captura da aba por MAIS que
+         os ~7 s da escada curta (5 tentativas, todas
+         InvalidStateError). Quando o documento SUCEDA uma captura
+         — navegação "reload" ou liberação completa registrada nos
+         últimos 30 s (ver micDocSucceedsCapture) — a escada vira a
+         LONGA: CINCO repetições com esperas crescentes somando
+         ~29,5 s (~1500/3000/5000/8000/12000 ms), cada uma
+         precedida da mesma liberação completa e com o
+         "Conectando ao microfone…" na faixa o tempo todo. Fora
+         desse contexto, a escada curta permanece intocada. */
+      var MIC_INVALID_STATE_DELAYS = [350, 900, 2000, 4000]; // escada curta: repetições do InvalidStateError, esperas crescentes cobrindo vários segundos (v49)
+      var MIC_INVALID_STATE_DELAYS_LONG = [1500, 3000, 5000, 8000, 12000]; // escada longa (v50): ~29,5 s de esperas quando o documento sucede uma captura
       var micLadderActive = false; // a escada do InvalidStateError está repetindo: a faixa mostra "Conectando ao microfone…" e o vigia de demora não a sobrescreve
-      var micLastFailureStats = null; // telemetria da última escada esgotada: { attempts, elapsedMs } — lida por setMicFailureStatus (v49)
+      var micLastFailureStats = null; // telemetria da última escada esgotada: { attempts, elapsedMs, longLadder } — lida por setMicFailureStatus (v49/v50)
       function requestMicWithRetry() {
         var retryIndex = 0;
         var invalidStateRetries = 0;
         var attempts = 0;          // telemetria: execuções da escada nesta corrida
         var startedAt = Date.now(); // telemetria: início da corrida
         micLastFailureStats = null; // corrida nova: estatística velha não vale
+        // O contexto é lido UMA vez, na abertura da corrida: documento
+        // sucedendo uma captura usa a escada longa; os demais, a curta.
+        var invalidDelays = micDocSucceedsCapture() ? MIC_INVALID_STATE_DELAYS_LONG : MIC_INVALID_STATE_DELAYS;
+        var longLadder = invalidDelays === MIC_INVALID_STATE_DELAYS_LONG;
         function tryOnce() {
           attempts++;
           return requestMicOnceWithFallback().catch(function (err) {
             if (!isTransientMicError(err)) throw err;
             if (err.name === "InvalidStateError") {
-              if (invalidStateRetries >= MIC_INVALID_STATE_DELAYS.length) throw err;
-              var isDelay = MIC_INVALID_STATE_DELAYS[invalidStateRetries];
+              if (invalidStateRetries >= invalidDelays.length) throw err;
+              var isDelay = invalidDelays[invalidStateRetries];
               invalidStateRetries++;
               // Liberação completa ANTES da espera e da repetição:
               // trilhas paradas, grafo desmontado, flags no repouso
@@ -2285,7 +2356,11 @@
         // setMicFailureStatus a mostra na faixa.
         result.then(function () { micLadderActive = false; }, function () {
           micLadderActive = false;
-          micLastFailureStats = { attempts: attempts, elapsedMs: Date.now() - startedAt };
+          // elapsedMs cobre a corrida INTEIRA, esperas incluídas: na
+          // escada longa, a telemetria da faixa conta também os
+          // ~30 s de espera (v50). longLadder diz a
+          // setMicFailureStatus se a recarga automática pode entrar.
+          micLastFailureStats = { attempts: attempts, elapsedMs: Date.now() - startedAt, longLadder: longLadder };
         });
         return result;
       }
@@ -2527,6 +2602,14 @@
         loopActive = false;
         if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
         clearTimeout(micWatchdogTimer);
+        // REGISTRO DA LIBERAÇÃO (v50): esta é uma liberação COMPLETA
+        // de captura — o instante fica gravado no sessionStorage
+        // pra o documento seguinte detectar que sucede uma captura
+        // e usar a escada longa do InvalidStateError (ver
+        // micDocSucceedsCapture). Idempotente como a função inteira:
+        // pagehide e beforeunload em sequência só atualizam o
+        // instante pro mais recente.
+        stampCaptureRelease();
         // Para todas as trilhas do stream atual e solta as
         // referências do stream e do grafo de análise.
         teardownMicGraph();
@@ -2912,6 +2995,13 @@
         if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
         teardownMicGraph();
         closeAudioContext();
+        // REGISTRO DA LIBERAÇÃO (v50): o puxar para atualizar é uma
+        // liberação COMPLETA de captura no mesmo documento — o
+        // instante fica gravado, e o pedido seguinte (o toque no
+        // diapasão logo depois) cai no contexto "documento sucede
+        // uma captura", com a escada longa do InvalidStateError
+        // (ver micDocSucceedsCapture).
+        stampCaptureRelease();
         // Flags do microfone de volta ao repouso inicial: o próximo
         // toque no diapasão pede o microfone de novo, do zero, no
         // mesmo documento.
