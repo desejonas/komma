@@ -2243,6 +2243,18 @@
     <script>
       // PWA: registra o service worker (funcionamento offline apos a 1a visita).
       if ("serviceWorker" in navigator) {
+        // Atualizacao: quando um service worker NOVO assume o controle desta
+        // aba (controllerchange), recarrega a pagina UMA unica vez, para a aba
+        // aberta passar a rodar a versao nova sem precisar fechar e reabrir.
+        // swReloaded e a trava contra loop; hadController evita recarregar na
+        // primeira instalacao, quando nenhum SW controlava a aba ainda.
+        var hadController = !!navigator.serviceWorker.controller;
+        var swReloaded = false;
+        navigator.serviceWorker.addEventListener("controllerchange", function () {
+          if (!hadController || swReloaded) return;
+          swReloaded = true;
+          window.location.reload();
+        });
         window.addEventListener("load", function () {
           navigator.serviceWorker.register("sw.js").catch(function () { /* sem SW, o site segue normal */ });
         });
