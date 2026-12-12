@@ -184,9 +184,9 @@
          exatamente a altura da tela e NUNCA rola — sem barra de
          rolagem e sem overscroll em nenhum tamanho de tela. html e
          body travados na altura da viewport com overflow escondido;
-         o main tem height fixo de 100dvh (abaixo) e as regiões
-         flexíveis (visor e área das cordas) encolhem dentro dos seus
-         limites em telas baixas em vez de estourar a altura. */
+         o main é position: fixed com inset: 0 (abaixo, v41) e as
+         regiões flexíveis (visor e área das cordas) encolhem dentro
+         dos seus limites em telas baixas em vez de estourar a altura. */
       html, body { background: var(--bg); height: 100%; overflow: hidden; overscroll-behavior: none; }
       /* VÉU DE ABERTURA (sem piscada): o <html> nasce com a classe
          "booting" e, enquanto ela está lá, o contêiner do app fica
@@ -229,41 +229,34 @@
          (Lá de referência) até a parte inferior útil da tela é igual
          à margem lateral, sem vão sobrando — as regiões flexíveis
          (visor e área das cordas) crescem e consomem toda a altura
-         restante da coluna. A altura é 100dvh (viewport DINÂMICA):
-         no Safari, ela já é a área visível ACIMA do Dock/barra de
-         ferramentas inferior do navegador, então o último cartão
-         termina acima do Dock com a margem uniforme medida sobre
-         essa área visível — nada desliza para baixo dele; no app
-         instalado (sem Dock), a margem vale até a parte inferior
-         da tela. */
+         restante da coluna.
+         PREENCHIMENTO À PROVA DE MODO (v41): o main é
+         position: fixed com inset: 0 — dimensionado pela própria
+         JANELA VISUAL em qualquer modo (Safari, app instalado na
+         tela de início, desktop), sem depender de 100dvh nem de
+         medição por innerHeight. No Safari, a janela visual é a
+         área ACIMA do Dock/barra de ferramentas inferior, então o
+         último cartão termina acima do Dock com a margem uniforme
+         medida sobre essa área visível — nada desliza para baixo
+         dele; no app instalado (sem Dock), a margem vale até a
+         parte inferior da tela, IGUAL às laterais — some a faixa
+         preta que o 100dvh curto deixava sob o cartão do Lá. Isto
+         SUBSTITUI o mecanismo de altura standalone da v39 (classe
+         "standalone" + variável --app-h medidas por script), que
+         foi removido: o fixed resolve sozinho em todos os modos.
+         O layout interno não muda: mesma coluna flexível, mesmos
+         paddings e vãos. */
       main {
+        position: fixed;
+        inset: 0;
         max-width: 560px;
         margin: 0 auto;
-        height: 100vh; height: 100dvh;
         overflow: hidden;
         padding: max(14px, calc(env(safe-area-inset-top, 0px) + 24px)) 14px calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         display: flex;
         flex-direction: column;
         gap: 11px;
       }
-      /* MODO INSTALADO (standalone, tela de início do iPhone): correção
-         da FAIXA PRETA sob o cartão do Lá (v39). Nesse modo o 100dvh
-         resolve MENOR que a altura real da janela — o WebKit mede a
-         viewport dinâmica como se a cromagem do Safari ainda
-         descontasse altura — e sobra um vão preto embaixo do último
-         cartão, embora as regiões flexíveis absorvam toda a folga
-         DENTRO do main: é o main que nasce curto. A correção é SÓ
-         deste modo (a classe "standalone" e a variável --app-h são
-         postas pelo script principal, ver setupStandaloneHeight): a
-         altura do main passa a ser a altura REAL da janela
-         (window.innerHeight, em px, atualizada em resize, virada de
-         tela e pageshow) — o app ocupa a tela inteira, com a margem
-         inferior igual à lateral medida a partir da área segura,
-         como no Safari. Sem a medida do script, vale o 100lvh
-         (viewport grande, sem desconto de cromagem). No Safari e no
-         desktop nada muda: sem a classe, esta regra não se aplica e
-         o 100dvh de sempre governa. */
-      html.standalone main { height: 100lvh; height: var(--app-h, 100lvh); }
       /* Coluna lateral: só o display (o aviso do microfone vive dentro
          dele, como faixa na parte inferior).
          No celular é só um agrupamento transparente (mesmo vão de 11px);
@@ -701,7 +694,7 @@
          coluna lateral com o display do afinador (o aviso do microfone
          aparece dentro dele, na parte inferior); à direita, instrumento, cordas e os cartões
          de ajuste. A composição ocupa exatamente a altura da tela, sem
-         rolar (a grade preenche o main, que tem height: 100dvh): a linha
+         rolar (a grade preenche o main, fixo em inset: 0 — v41): a linha
          do meio (cordas) é flexível (1fr) e absorve a altura que sobra,
          e a coluna lateral se estica pelas três linhas — as duas
          colunas começam e terminam exatamente nas mesmas linhas, sem
@@ -2478,22 +2471,116 @@
         if (e.touches && e.touches.length > 1) e.preventDefault();
       }, { passive: false });
 
+      /* ================= Atualização do service worker sem navegar (v41) =================
+         Está provado no aparelho do Jonas: qualquer NAVEGAÇÃO dentro
+         da aba depois de uma captura envenena o getUserMedia
+         seguinte (InvalidStateError do WebKit, sem cura pela
+         página). Por isso o app não navega mais para se atualizar:
+         - o gesto de puxar para atualizar faz uma REINICIALIZAÇÃO
+           SUAVE no mesmo documento (softResetApp, abaixo) e só pede,
+           em segundo plano, a verificação de atualização do service
+           worker (registration.update());
+         - se um service worker novo assumir (controllerchange), o
+           recarregamento automático SÓ acontece com o microfone SEM
+           capturar; capturando, a atualização fica para a próxima
+           abertura — nada de navegar por cima de uma captura viva. */
+      function requestServiceWorkerUpdate() {
+        try {
+          if (!("serviceWorker" in navigator) || !navigator.serviceWorker.getRegistration) return;
+          var p = navigator.serviceWorker.getRegistration();
+          if (p && typeof p.then === "function") {
+            p.then(function (reg) {
+              if (reg && reg.update) {
+                var u = reg.update();
+                if (u && u.catch) u.catch(function () { /* verificação falhou: segue como está */ });
+              }
+            }, function () { /* sem registro acessível: nada a verificar */ });
+          }
+        } catch (e) { /* sem service worker neste contexto: nada a verificar */ }
+      }
+      var swUpdateReloadDone = false;
+      if ("serviceWorker" in navigator && navigator.serviceWorker.addEventListener) {
+        navigator.serviceWorker.addEventListener("controllerchange", function () {
+          if (swUpdateReloadDone) return;
+          // Capturando (stream vivo ou estado de escuta ativo): NÃO
+          // recarrega — a atualização assume na próxima abertura.
+          if (listening || streamAlive()) return;
+          swUpdateReloadDone = true;
+          location.reload();
+        });
+      }
+
+      /* ================= REINICIALIZAÇÃO SUAVE (v41) =================
+         O "atualizar" do app SEM navegar: no MESMO documento, volta
+         à tela de escolha com os padrões de fábrica — instrumento
+         Violino, oitava 0, Lá de referência em 440 Hz — como numa
+         primeira visita. Nenhum location.reload(), nenhum
+         location.replace(): o documento não troca, então a sessão
+         de captura nunca é envenenada por uma navegação.
+         MICROFONE: se a escuta estiver viva, o STREAM NÃO É TOCADO
+         — nenhuma trilha para, nenhum grafo desmonta, o contexto de
+         áudio não fecha; só o ESTADO reinicia (controles, visor e
+         leituras voltam ao padrão) e o loop de análise segue sobre
+         o mesmo stream: se uma nota soar, o visor sai da escolha e
+         mostra a leitura, como sempre. Sem escuta viva, volta o
+         repouso de sempre (micNeedsTap: o próximo toque no diapasão
+         pede o microfone). Um tom do app que esteja tocando para —
+         sem readquirir microfone no meio do caminho: se o tom tinha
+         soltado a captura (micReleasedForTone), ela fica solta e o
+         próximo toque a rearma pelo fluxo normal. Junto, em segundo
+         plano, pede a verificação de atualização do service worker. */
+      function softResetApp() {
+        var wasListening = !!(listening && streamAlive());
+        // Para os sons do próprio app (arrasto e tom sustentado).
+        stopDragTone();
+        if (toneNodes) {
+          // toneSwitching segura a readquisição automática do
+          // microfone que stopTone dispararia ao fim do tom.
+          toneSwitching = true;
+          stopTone();
+          toneSwitching = false;
+          if (micReleasedForTone) { micReleasedForTone = false; micNeedsTap = true; }
+        }
+        // Padrões de fábrica, aplicados como na montagem inicial.
+        loadPrefs();
+        document.querySelectorAll(".segmented button").forEach(function (b) {
+          b.classList.toggle("active", b.dataset.inst === currentInstrument);
+        });
+        octVal.textContent = fmtOctave(octaveShift);
+        a4Slider.value = a4;
+        a4Value.textContent = a4.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+        sliderFill(a4Slider);
+        renderStrings(0);
+        freqHistory = [];
+        displayCents = 0;
+        setMicStatus("off");
+        if (wasListening) {
+          // A captura segue viva e intocada: só o estado reiniciou.
+          micDenied = false;
+          micNeedsTap = false;
+          setWaitingInvite();
+          if (!loopActive) startLoop();
+        } else {
+          micDenied = false;
+          micNeedsTap = true;
+          setWaitingInvite();
+        }
+        // Verificação de atualização do service worker, em segundo plano.
+        requestServiceWorkerUpdate();
+      }
+
       /* ================= Puxar para atualizar (invisível) =================
          Arrastar predominantemente para BAIXO, a partir de qualquer
-         ponto da página, e soltar além de ~72px atualiza a página.
+         ponto da página, e soltar além de ~72px "atualiza" o app.
          Durante o gesto NADA se mexe: nenhum elemento é transladado,
          nenhum indicador aparece, o layout não desloca um pixel —
-         a navegação ao soltar é o único retorno.
-         NAVEGAÇÃO LIMPA, NÃO RELOAD (v39): o atualizar NÃO usa mais
-         location.reload(). Ao soltar, ele faz uma navegação NOVA pro
-         mesmo endereço com um marcador único (?fresh=<agora>) via
-         location.replace — imitando ao máximo o "fechar e abrir" que
-         sempre funciona pro microfone: documento novo, sem
-         restauração da página anterior (bfcache) e sem
-         reaproveitamento do documento atual; como o marcador muda a
-         cada gesto, nem um cache de documento serve a página velha.
-         (O reload do controllerchange do service worker, onde ele
-         existe, é outro caminho e permanece como está.)
+         a reinicialização suave ao soltar é o único retorno.
+         ATUALIZAR SEM NAVEGAR (v41): o gesto NÃO usa
+         location.reload() nem location.replace() — ele chama
+         softResetApp() no mesmo documento (ver o bloco acima):
+         qualquer navegação dentro da aba depois de uma captura
+         envenena o getUserMedia seguinte (InvalidStateError), então
+         o app simplesmente deixou de navegar.
          O gesto é medido com Pointer Events (vale para toque e mouse).
          Nos eventos de toque, assim que o arrasto é classificado como
          pull (vertical dominante para baixo), preventDefault com
@@ -2507,7 +2594,7 @@
       (function enableInvisiblePullToRefresh() {
         var PULL_THRESHOLD = 72;
         var ptrId = null, startX = 0, startY = 0, lastDY = 0;
-        var isPull = false, abandoned = false, reloading = false;
+        var isPull = false, abandoned = false, resetting = false;
         var touchId = null, tStartX = 0, tStartY = 0;
         var tPull = false, tAbandoned = false;
 
@@ -2537,24 +2624,27 @@
         }, true);
         window.addEventListener("pointerup", function (e) {
           if (ptrId === null || e.pointerId !== ptrId) return;
-          var shouldReload = isPull && lastDY >= PULL_THRESHOLD;
+          var shouldReset = isPull && lastDY >= PULL_THRESHOLD;
           ptrId = null; isPull = false; abandoned = false; lastDY = 0;
-          if (shouldReload) {
-            reloading = true;
+          if (shouldReset) {
+            resetting = true;
             suppressClickUntil = Date.now() + 400;
-            // Navegação limpa (v39): mesmo endereço, marcador único —
-            // nunca location.reload() (ver o bloco acima).
-            location.replace(location.pathname + "?fresh=" + Date.now());
+            // REINICIALIZAÇÃO SUAVE (v41): mesmo documento, padrões
+            // de fábrica, stream do microfone intocado se estiver
+            // escutando — NUNCA location.reload()/location.replace()
+            // (ver softResetApp acima).
+            softResetApp();
+            setTimeout(function () { resetting = false; }, 400);
           }
         }, true);
         window.addEventListener("pointercancel", function () {
           ptrId = null; isPull = false; abandoned = false; lastDY = 0;
         }, true);
         // O clique que o navegador dispara logo depois do pointerup do
-        // pull não pode acionar o controle sob o dedo no instante antes
-        // de a página recarregar.
+        // pull não pode acionar o controle sob o dedo no instante da
+        // reinicialização suave.
         window.addEventListener("click", function (e) {
-          if (reloading) { e.preventDefault(); e.stopPropagation(); }
+          if (resetting) { e.preventDefault(); e.stopPropagation(); }
         }, true);
 
         // Braço de toque: acompanha o mesmo gesto só para segurar o
@@ -2711,36 +2801,11 @@
       var waitMetroBtn = el("waitMetroBtn");
       waitMetroBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
       waitMetroBtn.addEventListener("click", function (e) { e.stopPropagation(); e.preventDefault(); playPizzicato(UI_PIZZ_FREQ); });
-      /* ================= Altura real no modo instalado (standalone) =================
-         Correção da faixa preta sob o cartão do Lá (v39): no app
-         instalado na tela de início, o 100dvh resolve menor que a
-         janela real e o main nasce curto, com um vão preto embaixo.
-         SÓ nesse modo — detectado por navigator.standalone (iOS) ou
-         pela media display-mode: standalone — a altura real da
-         janela (window.innerHeight) é publicada na variável --app-h
-         e a classe "standalone" no <html> liga a regra CSS que a usa
-         no main (ver o CSS junto da regra do main). A medida é
-         refeita em resize, virada de tela e pageshow, pra acompanhar
-         qualquer mudança de geometria. No Safari e no desktop nada é
-         marcado nem medido: o 100dvh de sempre segue governando.
-         Roda aqui, antes do fim da montagem, então o véu de abertura
-         só levanta com a altura já certa. */
-      (function setupStandaloneHeight() {
-        var isStandalone = false;
-        try {
-          isStandalone = (window.navigator && window.navigator.standalone === true) ||
-            (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
-        } catch (e) { isStandalone = false; }
-        if (!isStandalone) return;
-        document.documentElement.classList.add("standalone");
-        function applyAppHeight() {
-          document.documentElement.style.setProperty("--app-h", window.innerHeight + "px");
-        }
-        applyAppHeight();
-        window.addEventListener("resize", applyAppHeight);
-        window.addEventListener("orientationchange", function () { setTimeout(applyAppHeight, 80); });
-        window.addEventListener("pageshow", applyAppHeight);
-      })();
+      /* (O mecanismo de altura standalone da v39 — classe "standalone"
+         e variável --app-h medidas por window.innerHeight — foi
+         REMOVIDO na v41: o main agora é position: fixed com
+         inset: 0 e a própria janela visual o dimensiona em qualquer
+         modo, sem script nenhum. Ver o CSS junto da regra do main.) */
 
       // Aplica os padrões de fábrica (instrumento Violino, oitava 0, Lá
       // 440 Hz) antes de desenhar qualquer coisa — nenhuma preferência
@@ -2782,19 +2847,14 @@
     </script>
     <script>
       // PWA: registra o service worker (funcionamento offline apos a 1a visita).
+      // v41: este trecho SO registra. Ate a v40 ele tambem recarregava a
+      // pagina por conta propria quando um service worker novo assumia
+      // (controllerchange), sem olhar o microfone. Na v41 esse
+      // recarregamento mora dentro do script principal do app, que so
+      // recarrega com o microfone SEM capturar - recarregar por cima de
+      // uma captura viva envenena o proximo pedido de microfone. Com os
+      // dois trechos ouvindo o mesmo evento, a protecao nao valeria.
       if ("serviceWorker" in navigator) {
-        // Atualizacao: quando um service worker NOVO assume o controle desta
-        // aba (controllerchange), recarrega a pagina UMA unica vez, para a aba
-        // aberta passar a rodar a versao nova sem precisar fechar e reabrir.
-        // swReloaded e a trava contra loop; hadController evita recarregar na
-        // primeira instalacao, quando nenhum SW controlava a aba ainda.
-        var hadController = !!navigator.serviceWorker.controller;
-        var swReloaded = false;
-        navigator.serviceWorker.addEventListener("controllerchange", function () {
-          if (!hadController || swReloaded) return;
-          swReloaded = true;
-          window.location.reload();
-        });
         window.addEventListener("load", function () {
           navigator.serviceWorker.register("sw.js").catch(function () { /* sem SW, o site segue normal */ });
         });
