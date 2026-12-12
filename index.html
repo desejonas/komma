@@ -16,18 +16,61 @@
          principal termina de montar layout e estado, ele limpa esta
          cor inline e o fundo volta a ser governado pelo CSS (que
          segue a preferência ao vivo, inclusive se ela mudar com o
-         app aberto). A rede de segurança abaixo tira a classe
-         "booting" (o véu que esconde o app até ele montar, ver o
-         CSS) se o script principal não rodar por qualquer motivo —
-         a página nunca fica presa invisível. */
+         app aberto).
+         VÉU ENDURECIDO (corrida na montagem): a classe "booting"
+         (o véu que esconde o app até ele montar, ver o CSS) só é
+         levantada quando estiver TUDO pronto — o app montado
+         (o script principal chama window.__kommaAppReady no fim da
+         montagem), as fontes carregadas (document.fonts.ready) E a
+         janela totalmente carregada (window load) — valendo o que
+         ocorrer POR ÚLTIMO. Como o véu tem a mesma cor do fundo,
+         esperar um pouco mais não muda nada visualmente: a página
+         parece idêntica o tempo todo, em qualquer atualização,
+         inclusive nas encadeadas. A rede de segurança por tempo
+         continua: se algum sinal nunca chegar, o véu levanta mesmo
+         assim — a página nunca fica presa invisível. */
       (function () {
         try {
           var light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
           document.documentElement.style.backgroundColor = light ? "#d8d8db" : "#000000";
         } catch (e) { /* sem matchMedia: o CSS do head assume */ }
-        setTimeout(function () {
+        var appReady = false, fontsReady = false, loaded = false, revealed = false;
+        function reveal() {
+          if (revealed) return;
+          revealed = true;
           document.documentElement.classList.remove("booting");
-        }, 2500);
+        }
+        function maybeReveal() {
+          if (appReady && fontsReady && loaded) reveal();
+        }
+        /* Sinal 1: app montado — chamado pelo script principal. */
+        window.__kommaAppReady = function () {
+          appReady = true;
+          maybeReveal();
+        };
+        /* Sinal 2: fontes carregadas (sem a API, o sinal já nasce dado). */
+        if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === "function") {
+          document.fonts.ready.then(function () {
+            fontsReady = true;
+            maybeReveal();
+          }, function () {
+            fontsReady = true;
+            maybeReveal();
+          });
+        } else {
+          fontsReady = true;
+        }
+        /* Sinal 3: janela totalmente carregada. */
+        if (document.readyState === "complete") {
+          loaded = true;
+        } else {
+          window.addEventListener("load", function () {
+            loaded = true;
+            maybeReveal();
+          });
+        }
+        /* Rede de segurança: o véu nunca trava a página. */
+        setTimeout(reveal, 2500);
       })();
     </script>
     <meta name="description" content="Komma — afinador cromático para violino e violão: detecta a nota pelo microfone, mostra o desvio e toca tons de referência. Calibração de 392 a 466 Hz." />
@@ -151,10 +194,12 @@
          definitivo, nada se move quando revela) sob o fundo da
          página, que é o próprio véu: a MESMA cor do tema, fixada
          desde o primeiro quadro pelo script bloqueante do head.
-         O script principal remove a classe no fim da montagem, no
-         mesmo quadro em que layout e estado já estão prontos —
-         antes, durante e depois da atualização, o olho vê só a
-         página estática na cor certa, sem camada vazando. */
+         A classe só é removida quando está TUDO pronto — app
+         montado, fontes carregadas e window load, o que ocorrer
+         por último (trava no script do head, com rede de
+         segurança por tempo) — antes, durante e depois da
+         atualização, o olho vê só a página estática na cor certa,
+         sem camada vazando. */
       html.booting main { visibility: hidden; }
       body { background: var(--bg); }
       body {
@@ -2375,16 +2420,22 @@
       // toque que liga a escuta.
       micNeedsTap = true;
       setWaitingInvite();
-      // FIM DA MONTAGEM — revela a página NESTE quadro: layout
-      // desenhado (cordas renderizadas, preferências aplicadas) e
-      // estado inicial pronto (visor em espera). Tirar a classe
-      // "booting" aqui, ainda dentro da tarefa do script, faz o
-      // primeiro quadro pintado já ser a página montada — o véu
-      // some sem nenhum quadro intermediário. E a cor de fundo
-      // inline que o script do head fixou é limpa: o fundo volta
-      // ao CSS, que continua seguindo a preferência do sistema ao
-      // vivo (mudar o tema com o app aberto segue funcionando).
-      document.documentElement.classList.remove("booting");
+      // FIM DA MONTAGEM — avisa ao script do head que o app está
+      // montado: layout desenhado (cordas renderizadas,
+      // preferências aplicadas) e estado inicial pronto (visor em
+      // espera). O véu ("booting") NÃO é levantado aqui direto:
+      // ele só cai quando estiver TUDO pronto — este sinal, as
+      // fontes (document.fonts.ready) e o window load, o que
+      // ocorrer por último (ver a trava no script do head). E a
+      // cor de fundo inline que o script do head fixou é limpa:
+      // o fundo volta ao CSS, que continua seguindo a preferência
+      // do sistema ao vivo (mudar o tema com o app aberto segue
+      // funcionando).
+      if (typeof window.__kommaAppReady === "function") {
+        window.__kommaAppReady();
+      } else {
+        document.documentElement.classList.remove("booting");
+      }
       document.documentElement.style.backgroundColor = "";
     </script>
     <script>
