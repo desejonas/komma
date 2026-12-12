@@ -3417,6 +3417,24 @@
             micNeedsTap = false;
             freqHistory = [];
             setMicStatus("on", "Ouvindo — a escuta pausa só enquanto um tom do app toca");
+            // PRIMEIRO TOQUE NA NOTA (correção pedida pelo Jonas,
+            // 2026-12-12): se o toque que armou esta escuta foi numa
+            // nota/corda, o tom dela JÁ começou — mas o
+            // releaseMicForTone do início do tom não pôde agir,
+            // porque a captura ainda não tinha sido concedida
+            // (micEverGranted falso naquele instante). Com o stream
+            // agora em mãos, a desativação das trilhas se completa
+            // AQUI: o MESMO toque soa a nota pelo alto-falante (sem
+            // a captura ativa por cima, que a jogaria pra saída de
+            // ouvido) e abre o afinador mostrando o tom — nada de
+            // toque morto consumido só pela ativação. Ao fim do
+            // tom, reacquireMicAfterTone reativa as trilhas como
+            // sempre. A flag micReleasedForTone é reposta antes da
+            // chamada: se OUTRO pedido em voo já a tinha marcado
+            // sobre um stream anterior, o attachStream acima pode
+            // ter trocado o stream — e é sobre o stream ATUAL,
+            // recém-ligado, que a desativação tem que valer.
+            if (toneNodes) { micReleasedForTone = false; releaseMicForTone(); }
             if (!toneNodes) setDisplayIdle("Escutando… toque uma corda");
             startLoop();
           })
@@ -4616,6 +4634,16 @@
             micNeedsTap = false;
             freqHistory = [];
             setMicStatus("on", "Ouvindo — a escuta pausa só enquanto um tom do app toca");
+            // PRIMEIRO TOQUE NA NOTA (correção pedida pelo Jonas,
+            // 2026-12-12): idem ao caminho do startListening — se
+            // um tom de nota já estava tocando quando este stream
+            // chegou (o toque na nota veio junto do toque no
+            // diapasão, com a captura ainda pendente), as trilhas
+            // são desativadas agora pra nota soar pelo alto-falante
+            // neste mesmo toque, com o afinador aberto nela.
+            // (A flag é reposta antes, como no startListening:
+            // a desativação tem que valer sobre o stream atual.)
+            if (toneNodes) { micReleasedForTone = false; releaseMicForTone(); }
             if (!toneNodes) setDisplayIdle("Escutando… toque uma corda");
             startLoop();
           })
