@@ -1029,8 +1029,18 @@
          O segmento apagado segue em --track-idle, intacto. */
       .beat-seg.on { background: var(--blue); }
       .beat-card.now .beat-num { color: var(--blue); }
-      .beat-card.now .beat-seg { background: var(--blue); opacity: 0.35; }
-      .beat-card.now .beat-seg.on { background: var(--blue); opacity: 1; }
+      /* Segmento NÃO selecionado = cinza neutro SEMPRE (v74,
+         pedido do Jonas): nem no cartão da batida da vez ele
+         ganha camada azul — a regra antiga pintava os segmentos
+         apagados do cartão .now de azul a 35% de opacidade, e
+         era esse véu azul-marinho fraco que aparecia nos
+         cartões de nível médio enquanto os demais ficavam
+         cinza. O azul só aparece em duas coisas: no segmento
+         ACESO (.on, azul cheio #1877F2, valendo também dentro
+         do cartão da vez, sem regra própria) e no número da
+         batida da vez (a regra acima). O apagado segue em
+         --track-idle, o mesmo cinza dos cartões em repouso,
+         nos dois temas. */
       /* ---------- Barra de opções no cartão inferior ----------
          Subdivisão e fórmula de compasso DIRETAS no cartão
          inferior (o mesmo .card do Lá no afinador, mesma posição):
@@ -4636,10 +4646,21 @@
         if (subIdx === 0) {
           // O pulso visual entra na fila mesmo com a batida muda
           // (level 0): a barrinha da vez continua andando, sem som
-          // e sem pulso no número.
-          metroQueue.push({ time: time, beat: beat, level: level });
+          // e sem pulso no número. O campo "silent" marca os
+          // passos que NÃO soam (batida muda ou pausa da figura
+          // de subdivisão no primeiro passo): eles movem o cartão
+          // da vez e o dial como sempre, mas NÃO disparam o flash
+          // branco dos segmentos (v74 — só batida que soa pisca).
+          metroQueue.push({ time: time, beat: beat, level: level, silent: !(level > 0 && pat[0]) });
           if (level > 0 && pat[0]) playMetroClick(time, level >= 3 ? "accent" : level === 2 ? "beat" : "weak");
         } else if (level > 0 && pat[subIdx]) {
+          // Subdivisão que SOA também entra na fila visual (v74):
+          // o cartão da batida pisca o mesmo flash branco cheio
+          // das demais batidas — sem tocar no dial nem no botão
+          // tocar/parar, que seguem só dos tempos principais
+          // (o campo "sub" é quem separa os dois caminhos no
+          // metroVisualPulse).
+          metroQueue.push({ time: time, beat: beat, level: level, sub: true });
           playMetroClick(time, "sub");
         }
       }
@@ -4675,21 +4696,28 @@
          MESMA curva, que é o que dá a leitura de luz acesa. Só a
          bola e o halo colado nela brilham; nada mais clareia.
          Em sincronia, os SEGMENTOS ACESOS do cartão da batida da
-         vez acendem BRANCOS E LUMINOSOS como o flash do dial
-         (branco sólido + halo de luz) e voltam ao azul de seleção
-         #1877F2, com a curva espelhada por nível (platô de
-         ~460 ms no forte; ~300 ms com picos menores nos demais)
-         — SOMENTE dentro daquele cartão; os outros não piscam. O botão
+         vez acendem BRANCOS E LUMINOSOS (branco sólido + halo de
+         luz) e voltam ao azul de seleção #1877F2 — desde a v74
+         (pedido do Jonas), TODA batida que soa dispara o MESMO
+         flash cheio do primeiro tempo (a curva de ~460 ms com
+         platô, branco puro e halo no cartão), seja forte, média,
+         fraca ou subdivisão; batida muda (ou pausa da figura)
+         não pisca. O DIAL não entra nessa uniformização: o flash
+         dele continua variando por nível, como descrito acima,
+         e as subdivisões não mexem nele. SOMENTE o cartão da vez
+         pisca; os outros não. O botão
          tocar/parar dá um pulso curto de escala (um pouco maior
          no acento forte). Com movimento reduzido, só o cartão da
          batida anda. */
-      function metroVisualPulse(beat, level) {
+      function metroVisualPulse(beat, level, opts) {
+        var isSub = !!(opts && opts.sub);
+        var silent = !!(opts && opts.silent);
         var cards = el("metroBeats").children;
         for (var i = 0; i < cards.length; i++) cards[i].classList.toggle("now", i === beat);
         var glow = el("dialGlow");
         if (glow && glow.animate && !reduceMotion) {
           try {
-            if (level >= 3) {
+            if (!isSub && level >= 3) {
               // Lanterna: ataque rápido, PLATÔ no brilho máximo
               // (de 10% a 48% dos ~460 ms) e apagada no fim.
               glow.animate([
@@ -4707,7 +4735,7 @@
                   { boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" }
                 ], { duration: 460, easing: "ease-out" });
               }
-            } else {
+            } else if (!isSub) {
               var glowPeak = level === 2 ? 0.6 : level === 1 ? 0.35 : 0.15;
               glow.animate([
                 { opacity: 0 },
@@ -4716,54 +4744,44 @@
               ], { duration: 300, easing: "ease-out" });
             }
           } catch (e) { /* sem WAAPI: a batida se lê só no cartão */ }
-          // Flash das barras de acento: os segmentos ACESOS do
-          // cartão da batida da vez acendem BRANCOS E LUMINOSOS
-          // como o flash do dial (branco sólido + halo de luz) e
-          // voltam ao azul de seleção #1877F2 — espelhando a curva
-          // do dial por nível: forte = flash cheio de ~460 ms com
-          // PLATÔ (e um halo suave em volta do cartão inteiro);
-          // média/fraca/subdivisão = flashes de ~300 ms com picos
-          // menores (a cor de pico é o branco misturado ao azul
-          // nas mesmas proporções do véu do dial: 0,6 / 0,35 /
-          // 0,15; o halo encolhe junto).
+          // Flash das barras de acento (v74, pedido do Jonas):
+          // os segmentos ACESOS do cartão da batida da vez acendem
+          // BRANCOS E LUMINOSOS (branco sólido + halo de luz) e
+          // voltam ao azul de seleção #1877F2 — TODA batida que
+          // SOA dispara o MESMO flash cheio do primeiro tempo:
+          // a curva de ~460 ms com PLATÔ no branco puro e o halo
+          // suave em volta do cartão inteiro, sem variação por
+          // nível (forte, média, fraca e subdivisão idênticos).
+          // Quem não soa não pisca: batida muda e pausa da figura
+          // chegam com "silent" e são puladas aqui (o cartão da
+          // vez e o dial já andaram acima, como sempre). As
+          // subdivisões que soam chegam com "sub" e piscam só o
+          // cartão — dial e tocar/parar não são delas.
           try {
             var nowCard = cards[beat];
-            if (nowCard) {
+            if (nowCard && !silent) {
               var litSegs = nowCard.querySelectorAll(".beat-seg.on");
-              var segAnim, segDur;
-              if (level >= 3) {
-                segDur = 460;
-                segAnim = [
-                  { backgroundColor: "#1877f2", boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" },
-                  { backgroundColor: "#ffffff", boxShadow: "0 0 16px 3px rgba(255, 255, 255, 0.9)", offset: 0.10 },
-                  { backgroundColor: "#ffffff", boxShadow: "0 0 16px 3px rgba(255, 255, 255, 0.9)", offset: 0.48 },
-                  { backgroundColor: "#1877f2", boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" }
-                ];
-                if (nowCard.animate) {
-                  nowCard.animate([
-                    { boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" },
-                    { boxShadow: "0 0 26px 3px rgba(255, 255, 255, 0.35)", offset: 0.10 },
-                    { boxShadow: "0 0 26px 3px rgba(255, 255, 255, 0.35)", offset: 0.48 },
-                    { boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" }
-                  ], { duration: 460, easing: "ease-out" });
-                }
-              } else {
-                segDur = 300;
-                var segPeakColor = level === 2 ? "#a3c9fa" : level === 1 ? "#69a7f7" : "#3b8bf4";
-                var segPeakGlow = level === 2 ? "0 0 10px 1px rgba(255, 255, 255, 0.5)" : level === 1 ? "0 0 8px 0 rgba(255, 255, 255, 0.32)" : "0 0 6px 0 rgba(255, 255, 255, 0.18)";
-                segAnim = [
-                  { backgroundColor: "#1877f2", boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" },
-                  { backgroundColor: segPeakColor, boxShadow: segPeakGlow, offset: 0.12 },
-                  { backgroundColor: "#1877f2", boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" }
-                ];
+              var segAnim = [
+                { backgroundColor: "#1877f2", boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" },
+                { backgroundColor: "#ffffff", boxShadow: "0 0 16px 3px rgba(255, 255, 255, 0.9)", offset: 0.10 },
+                { backgroundColor: "#ffffff", boxShadow: "0 0 16px 3px rgba(255, 255, 255, 0.9)", offset: 0.48 },
+                { backgroundColor: "#1877f2", boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" }
+              ];
+              if (nowCard.animate) {
+                nowCard.animate([
+                  { boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" },
+                  { boxShadow: "0 0 26px 3px rgba(255, 255, 255, 0.35)", offset: 0.10 },
+                  { boxShadow: "0 0 26px 3px rgba(255, 255, 255, 0.35)", offset: 0.48 },
+                  { boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" }
+                ], { duration: 460, easing: "ease-out" });
               }
               for (var s = 0; s < litSegs.length; s++) {
-                litSegs[s].animate(segAnim, { duration: segDur, easing: "ease-out" });
+                if (litSegs[s].animate) litSegs[s].animate(segAnim, { duration: 460, easing: "ease-out" });
               }
             }
           } catch (e) { /* sem WAAPI: os segmentos ficam no azul fixo do cartão da vez */ }
         }
-        if (level <= 0) return;
+        if (isSub || level <= 0) return;
         if (metroPlayBtn.animate && !reduceMotion) {
           try {
             var peak = level >= 3 ? "scale(1.06)" : "scale(1.03)";
@@ -4781,7 +4799,7 @@
           var now = audioCtx.currentTime;
           while (metroQueue.length && metroQueue[0].time <= now + 0.005) {
             var q = metroQueue.shift();
-            metroVisualPulse(q.beat, q.level);
+            metroVisualPulse(q.beat, q.level, q);
           }
         }
         requestAnimationFrame(metroDrawLoop);
