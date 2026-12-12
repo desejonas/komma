@@ -175,20 +175,24 @@
         :root {
           --surface: #ffffff;
           --bg: #eef1f6;
-          --text: #181818;
-          --text-dim: rgba(24, 24, 24, 0.66);
-          --text-faint: rgba(24, 24, 24, 0.44);
+          --text: #333333;
+          --text-dim: rgba(51, 51, 51, 0.66);
+          --text-faint: rgba(51, 51, 51, 0.44);
           --green: #0b7f38;
           --amber: #ffd60a;
           --red: #d70015;
-          --track-idle: rgba(24, 24, 24, 0.16);
-          --tick: rgba(24, 24, 24, 0.20);
-          --tick-major: rgba(24, 24, 24, 0.38);
-          --needle: #181818;
+          --track-idle: rgba(51, 51, 51, 0.16);
+          --tick: rgba(51, 51, 51, 0.20);
+          --tick-major: rgba(51, 51, 51, 0.38);
+          --needle: #333333;
           --dial-face: #dde2ea;
-          --dial-ink: rgba(24, 24, 24, 0.50);
-          --thumb-shadow: 0 0 0 1px rgba(24, 24, 24, 0.16), 0 1px 4px rgba(24, 24, 24, 0.22);
+          --dial-ink: rgba(51, 51, 51, 0.50);
+          --thumb-shadow: 0 0 0 1px rgba(51, 51, 51, 0.16), 0 1px 4px rgba(51, 51, 51, 0.22);
         }
+        /* O número do BPM no centro do disco do dial acompanha a
+           família da tinta no modo claro (#333333); no escuro ele
+           segue #17171d (ver .dial-bpm fora deste bloco). */
+        .dial-bpm { fill: #333333; }
       }
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
       /* APP ESTÁTICO, SEM ROLAGEM (direção do Jonas): a página ocupa
