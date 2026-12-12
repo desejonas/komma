@@ -922,7 +922,9 @@
          A visualização das batidas/acentos mora na caixa das
          cordas (a .strings-viewport de 208px, a mesma do
          afinador): um cartão por batida, na mesma linguagem dos
-         cartões de corda (superfície chapada, raio 22px), cada um
+         cartões de corda (superfície chapada, cantos bem
+         arredondados — 30px no cartão e 14px nos segmentos;
+         24px/10px no compacto de paisagem), cada um
          com o número da batida e três segmentos empilhados — a
          força do acento é quantos segmentos acendem, de baixo pra
          cima. Tocar num cartão alterna a força daquela batida ali
@@ -931,7 +933,7 @@
          azul — o pulso contido da hierarquia. */
       .metro-beats { display: grid; gap: 11px; flex: 1 1 auto; width: 100%; min-height: 0; }
       .beat-card {
-        border-radius: 26px; border: none;
+        border-radius: 30px; border: none;
         background: var(--surface);
         color: var(--text); cursor: pointer; font-family: inherit;
         padding: 12px 8px 10px; min-height: 0; min-width: 0;
@@ -939,9 +941,15 @@
         transition: transform .12s ease;
       }
       .beat-card:active { transform: scale(0.96); }
-      .beat-num { font-size: 13px; font-weight: 700; color: var(--text-faint); text-align: center; font-variant-numeric: tabular-nums; line-height: 1; }
-      .beat-segs { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column-reverse; gap: 4px; }
-      .beat-seg { flex: 1 1 0; border-radius: 11px; background: var(--track-idle); display: block; transition: background .12s ease; }
+      /* TOQUE NO RETÂNGULO INTEIRO (pedido do Jonas): número e
+         segmentos são pointer-events: none — quem recebe o toque
+         é sempre o cartão (o botão) inteiro, inclusive por cima
+         das barrinhas, então tocar em qualquer ponto do retângulo
+         alterna o nível daquele tempo, sem mirar fora dos
+         segmentos. */
+      .beat-num { font-size: 13px; font-weight: 700; color: var(--text-faint); text-align: center; font-variant-numeric: tabular-nums; line-height: 1; pointer-events: none; }
+      .beat-segs { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column-reverse; gap: 4px; pointer-events: none; }
+      .beat-seg { flex: 1 1 0; border-radius: 14px; background: var(--track-idle); display: block; transition: background .12s ease; pointer-events: none; }
       /* Segmento ACESO (nível do acento): azul do app nos DOIS
          temas (pedido do Jonas) — o preenchimento em --text
          pesava demais, principalmente no tema claro, onde virava
@@ -1188,10 +1196,10 @@
         button.metro-play { height: 38px; min-height: 38px; font-size: 13.5px; gap: 7px; }
         button.metro-play svg { width: 15px; height: 15px; }
         .metro-beats { gap: 8px; }
-        .beat-card { padding: 6px 5px 5px; gap: 5px; border-radius: 20px; }
+        .beat-card { padding: 6px 5px 5px; gap: 5px; border-radius: 24px; }
         .beat-num { font-size: 11px; }
         .beat-segs { gap: 3px; }
-        .beat-seg { border-radius: 8px; }
+        .beat-seg { border-radius: 10px; }
         .metro-options { padding: 8px 10px; gap: 6px; border-radius: 20px; }
         .sub-bar { gap: 5px; }
         .sub-bar-cell { height: 32px; min-height: 32px; border-radius: 10px; }
@@ -1446,6 +1454,7 @@
       var hapticTunedArmed = true;   // pulso de "entrou na zona" pronto para disparar
       var hapticCenterArmed = true;  // pulso duplo de "cravou no centro" pronto
       var hapticMidi = -1;           // nota alvo do último ciclo tátil
+      var needleLockOn = false;      // a travazinha do centro está engatada (ímã + encaixe visual)
 
       /* ================= Elementos ================= */
       function el(id) { return document.getElementById(id); }
@@ -1644,11 +1653,13 @@
          playTick). NÃO entra nos cartões de
          corda/nota (o som deles é a própria nota) nem no arrasto
          do slider do Lá (tom contínuo próprio, que não muda).
-         O clique de batida do metrônomo é da MESMA família (ruído
-         em banda + sopro senoidal curto; ver playMetroClick), com
-         os três níveis de acento bem separados em altura, pico e
-         duração — forte, média e fraca se distinguem de ouvido — e
-         a subdivisão ainda mais fraca. Tudo
+         O clique de batida do metrônomo parte da MESMA família
+         (ruído em banda + sopro senoidal curto; ver playMetroClick),
+         mas os três níveis de acento se diferenciam pelo TIMBRE —
+         forte é clique agudo com corpo grave ("tock"), média é um
+         woodblock redondo e ressonante e fraca é um tique seco,
+         alto e baixinho — e a subdivisão segue o tique suave
+         próprio. Tudo
          passa pelo contexto único do app, com a sessão "ambient"
          aplicada (ensureCtx): no modo silencioso do iPhone, nada
          soa — nem click, nem batida, nem tons.
@@ -1699,6 +1710,40 @@
         o.connect(g); g.connect(dest);
         o.start(time);
         o.stop(time + dur + 0.03);
+      }
+      /* Woodblock do nível MÉDIO do metrônomo (pedido do Jonas:
+         um som de OUTRO caráter, não um clique mais fraco): um tom
+         redondo e ressonante tipo bloco de madeira — senoidal na
+         casa de 1.020–1.180 Hz com uma quedinha curta de altura (o
+         "tok" da madeira), um parcial agudo discreto por cima
+         (~2,76× a fundamental, como nos blocos reais) e um
+         estalinho de ataque de poucos milissegundos. Decaimento
+         curto e ressonante (~110 ms): audivelmente outro
+         instrumento ao lado do clique agudo da forte e do tique
+         seco da fraca. */
+      function playWoodblock(ctx, dest, time, peak) {
+        var o = ctx.createOscillator();
+        o.type = "sine";
+        o.frequency.setValueAtTime(1180, time);
+        o.frequency.exponentialRampToValueAtTime(1020, time + 0.07);
+        var g = ctx.createGain();
+        g.gain.setValueAtTime(0, time);
+        g.gain.linearRampToValueAtTime(peak, time + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0008, time + 0.11);
+        o.connect(g); g.connect(dest);
+        o.start(time);
+        o.stop(time + 0.14);
+        var o2 = ctx.createOscillator();
+        o2.type = "sine";
+        o2.frequency.value = 2890; // parcial da madeira (~2,76× a fundamental)
+        var g2 = ctx.createGain();
+        g2.gain.setValueAtTime(0, time);
+        g2.gain.linearRampToValueAtTime(peak * 0.35, time + 0.002);
+        g2.gain.exponentialRampToValueAtTime(0.0008, time + 0.045);
+        o2.connect(g2); g2.connect(dest);
+        o2.start(time);
+        o2.stop(time + 0.07);
+        playTick(ctx, dest, time, 2400, peak * 0.22, 0.014); // estalo do ataque
       }
       function playUiClick() {
         try {
@@ -2153,13 +2198,19 @@
       }
 
       /* ================= Feedback tátil (API de Vibração) =================
-         Um pulso curto ao entrar na zona de afinado (|cents| ≤ 5) e um
-         toque duplo ao cravar no centro (|cents| ≤ 2). Trava anti-repetição:
-         cada pulso só volta a ficar pronto depois que a leitura sai de
-         verdade da zona (> 10 cents), para a agulha passeando na borda
-         não virar uma vibração contínua. Onde a plataforma não oferece
-         vibração para páginas web (iPhone/Safari), a chamada simplesmente
-         não faz nada — sem erro, sem aviso. */
+         Feedback BEM FORTE ao chegar no lugar certo (pedido do
+         Jonas): ao entrar na zona verde de afinado (|cents| ≤ 5),
+         um padrão duplo longo ([55, 40, 55]) — muito acima dos
+         toques comuns da página (12 ms); ao cravar no centro exato
+         (|cents| ≤ 2), o padrão MAIS forte da página: dois golpes
+         longos e um fechamento ainda mais longo
+         ([70, 45, 70, 45, 110]). Um disparo por entrada: trava
+         anti-repetição com histerese — cada padrão só volta a
+         ficar pronto depois que a leitura sai de verdade da zona
+         (> 10 cents), para a agulha passeando na borda não virar
+         uma vibração contínua. Onde a plataforma não oferece
+         vibração para páginas web (iPhone/Safari), a chamada
+         simplesmente não faz nada — sem erro, sem aviso. */
       function buzz(pattern) {
         if (!("vibrate" in navigator)) return;
         try { navigator.vibrate(pattern); } catch (e) { /* plataforma sem vibração */ }
@@ -2183,6 +2234,7 @@
         hapticTunedArmed = true;
         hapticCenterArmed = true;
         hapticMidi = -1;
+        needleLockOn = false;
       }
       function updateHaptics(absCents, midi) {
         if (midi !== hapticMidi) { // trocou a nota alvo: ciclo novo
@@ -2192,13 +2244,13 @@
         }
         if (absCents <= 2) {
           if (hapticCenterArmed) {
-            buzz([18, 45, 18]); // toque duplo: cravou no centro
+            buzz([70, 45, 70, 45, 110]); // cravou no centro: o padrão mais forte da página
             hapticCenterArmed = false;
             hapticTunedArmed = false;
           }
         } else if (absCents <= 5) {
           if (hapticTunedArmed) {
-            buzz(25); // pulso curto: entrou na zona de afinado
+            buzz([55, 40, 55]); // entrou na zona verde: duplo forte, bem acima dos toques comuns
             hapticTunedArmed = false;
           }
           if (absCents > 3) hapticCenterArmed = true; // saiu do centro: rearma o duplo
@@ -2208,6 +2260,24 @@
         } else if (absCents > 3) {
           hapticCenterArmed = true;
         }
+      }
+
+      /* Assentamento visual da TRAVAZINHA (pedido do Jonas): ao
+         cravar no centro, a agulha faz um encaixe curto de ~200 ms
+         — uma compressãozinha elástica que sugere o ímã prendendo
+         no zero. O translateX(-50%) entra nos quadros porque a
+         animação substitui o transform do CSS enquanto roda.
+         Respeita prefers-reduced-motion; sem WAAPI, o ímã da
+         leitura (em updateDisplay) já dá a sensação de encaixe. */
+      function settleNeedle() {
+        if (!needle || !needle.animate || reduceMotion) return;
+        try {
+          needle.animate([
+            { transform: "translateX(-50%) scale(1, 1)" },
+            { transform: "translateX(-50%) scale(1.7, 0.8)", offset: 0.35 },
+            { transform: "translateX(-50%) scale(1, 1)" }
+          ], { duration: 200, easing: "ease-out" });
+        } catch (e) { /* sem WAAPI: segue só com o ímã da leitura */ }
       }
 
       function setDisplayIdle(msg) {
@@ -2247,6 +2317,23 @@
         var midi = Math.round(mf);
         var cents = (mf - midi) * 100;
         displayCents += (cents - displayCents) * 0.35;
+        // TRAVAZINHA DO CENTRO (pedido do Jonas): dentro do centro
+        // exato (|cents| ≤ 2), um ímã curto puxa a leitura pro zero
+        // — um reforço de suavização por quadro que assenta a
+        // agulha no meio em ~200 ms, com cara de encaixe, sem mudar
+        // layout nem cores. Ao engatar, dispara o assentamento
+        // visual (settleNeedle) UMA vez; desengata só acima de
+        // 3 cents — a mesma histerese que rearma o tátil do centro,
+        // pra oscilação na borda não ficar travando e soltando.
+        if (Math.abs(displayCents) <= 2) {
+          displayCents += (0 - displayCents) * 0.45;
+          if (!needleLockOn) {
+            needleLockOn = true;
+            settleNeedle();
+          }
+        } else if (Math.abs(displayCents) > 3) {
+          needleLockOn = false;
+        }
 
         var p = noteParts(midi);
         noteLetter.innerHTML = p.letter + "<small>" + p.octave + "</small>";
@@ -3719,11 +3806,16 @@
          próprio aparelho, pelos botões/sistema.
          O clique é da mesma família do click da interface (ruído em
          banda + sopro senoidal curto, ver playTick/playTickBody),
-         com os TRÊS níveis de acento bem separados pra diferença se
-         ESCUTAR (pedido do Jonas): forte (3,4 kHz, pico cheio +
-         corpo a 1.760 Hz), média (2,8 kHz, ~60% do pico, com um
-         sopro de corpo), fraca (2.150 Hz, ~30% do pico, mais
-         curta) e subdivisão ainda mais fraca (1.900 Hz) — tudo
+         mas os TRÊS níveis de acento se diferenciam pelo TIMBRE,
+         não só por altura e volume (pedido do Jonas — antes eram o
+         mesmo clique em três alturas e se pareciam demais): forte
+         é o clique agudo cheio (3,4 kHz, pico 1,0) com um corpo
+         grave curto junto (640 Hz) — um "tock" com peso; média é
+         um WOODBLOCK (tom redondo ressonante em ~1.020–1.180 Hz,
+         ver playWoodblock) — audivelmente outro instrumento; fraca
+         é um tique curto, leve e seco, mais alto (4,3 kHz) e bem
+         mais baixo (pico 0,15); e a subdivisão segue o tique suave
+         de sempre (1.900 Hz), sem colidir com o woodblock — tudo
          pelo ganho fixo dos cliques, no MESMO contexto do app
          (sessão "ambient": respeita o modo silencioso do iPhone).
          AGENDAMENTO PRECISO (lookahead, o padrão dos metrônomos
@@ -3981,15 +4073,15 @@
       function playMetroClick(time, kind) {
         if (!audioCtx) return;
         var ctx = audioCtx, out = getMetroGain(ctx);
-        if (kind === "accent") { // forte: pico cheio, o mais agudo, com corpo
+        if (kind === "accent") { // forte: o clique agudo e cheio de sempre + um corpo GRAVE curto — um "tock" com peso
           playTick(ctx, out, time, 3400, 1.0, 0.060);
-          playTickBody(ctx, out, time, 1760, 0.16, 0.035);
-        } else if (kind === "beat") { // média: presente, claramente abaixo da forte
-          playTick(ctx, out, time, 2800, 0.62, 0.050);
-          playTickBody(ctx, out, time, 1560, 0.06, 0.025);
-        } else if (kind === "weak") { // fraca: curta, mais grave e bem mais baixa
-          playTick(ctx, out, time, 2150, 0.30, 0.040);
-        } else { // subdivisão: a mais fraca de todas
+          playTickBody(ctx, out, time, 1760, 0.14, 0.030);
+          playTickBody(ctx, out, time, 640, 0.30, 0.055);
+        } else if (kind === "beat") { // média: WOODBLOCK — tom redondo e ressonante, outro instrumento (ver playWoodblock)
+          playWoodblock(ctx, out, time, 0.55);
+        } else if (kind === "weak") { // fraca: tique curto, leve e SECO — mais alto e bem mais baixo que os outros
+          playTick(ctx, out, time, 4300, 0.15, 0.024);
+        } else { // subdivisão: o tique suave de sempre, sem colidir com o woodblock da média
           playTick(ctx, out, time, 1900, 0.17, 0.032);
         }
       }
