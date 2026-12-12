@@ -280,6 +280,20 @@
          dele. Em tela baixa ele encolhe junto (min-height: 0), sem
          gerar rolagem. A geometria interna (linhas de altura travada) não muda. */
       .display { padding: 20px 18px 16px; text-align: center; position: relative; overflow: hidden; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+      /* Logo discreta do Komma no canto superior esquerdo do visor:
+         só o glifo "k" azul #1877F2 (recorte transparente da logo
+         oficial, sem o quadrado preto e sem texto), pequeno (24px
+         de altura), equilibrando o botão do metrônomo que fica no
+         canto superior direito — centrada na mesma linha dele
+         (topo 12px + metade dos seus 38px). Não é botão: não recebe
+         toque (pointer-events: none) e fica acima da camada de
+         espera, então a marca acompanha toda a sessão de afinação
+         sem competir com nota, frequência nem régua de cents. */
+      .brand-k {
+        position: absolute; top: 19px; left: 20px; z-index: 2;
+        height: 24px; width: auto; display: block;
+        pointer-events: none;
+      }
       /* Botão discreto de tela inteira, no canto do display */
       .fs-btn {
         position: absolute; top: 12px; right: 58px; z-index: 2;
@@ -464,10 +478,10 @@
         line-height: 0;
         /* Animação de aperto dos botões de MODO (v39): afundar rápido
            e sutil enquanto pressionado, ~120 ms — escala levemente
-           menor + o esmaecer que já existia. Vale SÓ pros botões de
+           menor + o esmaecer que já existia. Vale pros botões de
            modo (estes dois da escolha e o .mode-btn do canto do
-           visor): os cartões de corda continuam TOTALMENTE estáticos,
-           sem animação de aperto nenhuma, como é a regra deles. */
+           visor) — e, desde a v43, os cartões de corda ganharam a
+           MESMA animação de afundar (ver .string-btn:active). */
         transition: transform .12s ease, opacity .12s ease;
       }
       .waiting-btn svg { width: 78px; height: 78px; display: block; }
@@ -549,22 +563,29 @@
       .strings.violin { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
       .strings.guitar { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
       .strings.chromatic { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); }
-      /* CARTÕES ESTÁTICOS, por decisão do Jonas: tocar num cartão
-         NUNCA muda tamanho, posição ou layout de cartão nenhum — nem
-         do apertado, nem dos vizinhos. Sem escala no :active, sem
-         animação de entrada ao redesenhar (troca de instrumento ou de
-         oitava): o cartão nasce pronto, no lugar. O estado "tocando"
-         (e o "detectado") muda SÓ a cor de fundo e a cor do texto —
-         padding, altura, raio e tipografia são idênticos em repouso,
-         tocando e selecionado. */
+      /* CARTÕES SEM MUDANÇA DE LAYOUT, por decisão do Jonas: tocar
+         num cartão nunca muda posição nem layout de cartão nenhum —
+         nem do apertado, nem dos vizinhos — e não há animação de
+         entrada ao redesenhar (troca de instrumento ou de oitava):
+         o cartão nasce pronto, no lugar. A ÚNICA animação ao toque
+         é o AFUNDAR do próprio cartão enquanto apertado (decisão do
+         Jonas, v43): a mesma animação de aperto dos botões de modo
+         (diapasão e metrônomo) — escala levemente menor por ~120 ms
+         (:active, scale 0.94, transição de .12s) — que não move
+         nenhum vizinho, porque a grade não depende do tamanho
+         pintado do cartão. O estado "tocando" (e o "detectado")
+         segue mudando SÓ a cor de fundo e a cor do texto — padding,
+         altura, raio e tipografia são idênticos em repouso, tocando
+         e selecionado. */
       .string-btn {
         border-radius: 22px; border: none;
         background: var(--surface);
         color: var(--text); cursor: pointer; font-family: inherit;
         padding: 14px 10px; min-height: 0;
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-        transition: background .18s ease;
+        transition: background .18s ease, transform .12s ease;
       }
+      .string-btn:active { transform: scale(0.94); }
       .string-btn .s-note { font-size: 30px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.08; }
       .string-btn .s-note small { font-size: 0.58em; color: var(--text-dim); font-weight: 600; }
       .string-btn .s-sub { font-size: 12.5px; color: var(--text-dim); line-height: 1.25; }
@@ -777,6 +798,7 @@
            escolha é a que vale — nunca depende de JavaScript rodar
            depois pra esconder a camada inativa. -->
       <section class="glass display is-waiting" aria-label="Nota detectada">
+        <img class="brand-k" src="assets/komma-k.png" alt="Komma" />
         <button type="button" class="fs-btn" id="fsBtn" aria-label="Tela inteira">
           <svg class="icon-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6"/><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M15 21h6v-6"/></svg>
           <svg class="icon-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h6V3"/><path d="M21 9h-6V3"/><path d="M3 15h6v6"/><path d="M21 15h-6v6"/></svg>
