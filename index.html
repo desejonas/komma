@@ -295,20 +295,6 @@
         height: 24px; width: auto; display: block;
         pointer-events: none;
       }
-      /* Botão discreto de tela inteira, no canto do display */
-      .fs-btn {
-        position: absolute; top: 12px; right: 58px; z-index: 2;
-        width: 38px; height: 38px; min-height: 38px; border-radius: 50%;
-        border: none; background: var(--surface);
-        color: var(--text-dim); cursor: pointer; font-family: inherit;
-        display: flex; align-items: center; justify-content: center;
-        transition: transform .18s var(--spring), background .15s ease, color .15s ease;
-      }
-      .fs-btn:active { transform: scale(0.88); background: var(--blue); color: var(--text); }
-      .fs-btn svg { width: 17px; height: 17px; display: block; }
-      .fs-btn .icon-exit { display: none; }
-      .fs-btn.is-fs .icon-enter { display: none; }
-      .fs-btn.is-fs .icon-exit { display: block; }
       /* Botão de troca de modo no canto superior direito do visor
          ATIVO: o glifo do metrônomo na redução geométrica crua dos
          dois símbolos (pirâmide truncada só em CONTORNO: a mesma
@@ -317,9 +303,7 @@
          recortado por evenodd — aparece o fundo do cartão — e o
          quebra-canto padrão de 2,5 aplicado nos DOIS contornos, o
          de fora e o de dentro, que delimita o vazado),
-         pequeno e discreto (mesma
-         linguagem do botão de tela inteira, que fica um passo à
-         esquerda). Só aparece com o afinador aberto — na tela de
+         pequeno e discreto, sozinho no canto. Só aparece com o afinador aberto — na tela de
          escolha ele some, porque lá o metrônomo já ocupa a sua
          metade do cartão. Tocar nele volta à tela de escolha com o
          microfone desligado (ver returnToChoice); quando o modo
@@ -765,12 +749,6 @@
           align-items: stretch;
         }
         .side-col { grid-area: side; align-self: stretch; }
-        /* Desktop SEM tela cheia (pedido do Jonas, v37): o botão de
-           ampliar some só aqui — no celular ele permanece como está.
-           Sem ele, o botão do metrônomo fica sozinho no canto superior
-           direito do visor, na posição do canto (top/right 12px), sem
-           nenhum deslocamento por um vizinho que não existe mais. */
-        .fs-btn { display: none; }
         .mode-btn { top: 12px; right: 12px; }
         .display {
           padding: 28px 26px 22px;
@@ -822,10 +800,6 @@
            depois pra esconder a camada inativa. -->
       <section class="glass display is-waiting" aria-label="Nota detectada">
         <img class="brand-k" src="assets/komma-k.png" alt="Komma" />
-        <button type="button" class="fs-btn" id="fsBtn" aria-label="Tela inteira">
-          <svg class="icon-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6"/><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M15 21h6v-6"/></svg>
-          <svg class="icon-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h6V3"/><path d="M21 9h-6V3"/><path d="M3 15h6v6"/><path d="M21 15h-6v6"/></svg>
-        </button>
         <button type="button" class="mode-btn" id="modeMetroBtn" aria-label="Metrônomo — voltar à escolha">
           <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M29.48 11 L34.52 11 Q37.02 11 37.7 13.4 L48.32 50.6 Q49 53 46.5 53 L17.5 53 Q15 53 15.68 50.6 L26.3 13.4 Q26.98 11 29.48 11 Z M31.9 19 L32.1 19 Q33.02 19 33.52 21.45 L37.89 42.55 Q38.4 45 35.9 45 L28.1 45 Q25.6 45 26.11 42.55 L30.48 21.45 Q30.98 19 31.9 19 Z"/></svg>
         </button>
@@ -1155,7 +1129,7 @@
          não pausa a análise do microfone.
          Só soa nos controles que NÃO emitem som próprio — stepper de
          oitava, troca de instrumento, calibração (botões +/− e o
-         "padrão 440"), tela inteira, aviso do microfone e os botões
+         "padrão 440"), aviso do microfone e os botões
          de MODO (v39): o metrônomo da tela de escolha e o do canto do
          visor soam no toque, como os demais; o DIAPASÃO é a exceção
          de ordem — o pizzicato dele só soa com o stream do microfone
@@ -2853,36 +2827,6 @@
         document.addEventListener("touchend", endTouch);
         document.addEventListener("touchcancel", endTouch);
       })();
-
-      /* ================= Tela inteira (Fullscreen API) ================= */
-      var fsBtn = el("fsBtn");
-      function fsActive() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
-      function syncFsBtn() {
-        var on = fsActive();
-        fsBtn.classList.toggle("is-fs", on);
-        fsBtn.setAttribute("aria-label", on ? "Sair da tela inteira" : "Tela inteira");
-      }
-      fsBtn.addEventListener("click", function () {
-        playPizzicato(UI_PIZZ_FREQ);
-        if (fsActive()) {
-          var exit = document.exitFullscreen || document.webkitExitFullscreen;
-          if (exit) exit.call(document);
-        } else {
-          var root = document.documentElement;
-          var req = root.requestFullscreen || root.webkitRequestFullscreen;
-          if (req) {
-            var p = req.call(root);
-            if (p && p.catch) p.catch(function () { /* navegador recusou */ });
-          }
-        }
-      });
-      document.addEventListener("fullscreenchange", syncFsBtn);
-      document.addEventListener("webkitfullscreenchange", syncFsBtn);
-      // Sem suporte a tela inteira neste navegador, o botão nem aparece
-      if (!document.documentElement.requestFullscreen && !document.documentElement.webkitRequestFullscreen) {
-        fsBtn.style.display = "none";
-      }
-      syncFsBtn();
 
       /* ================= Inicialização ================= */
       // O aviso do microfone é tocável: o toque chama o pedido de novo,
