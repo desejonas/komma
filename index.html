@@ -2103,6 +2103,101 @@
         if (e.touches && e.touches.length > 1) e.preventDefault();
       }, { passive: false });
 
+      /* ================= Puxar para atualizar (invisível) =================
+         Arrastar predominantemente para BAIXO, a partir de qualquer
+         ponto da página, e soltar além de ~72px recarrega a página.
+         Durante o gesto NADA se mexe: nenhum elemento é transladado,
+         nenhum indicador aparece, o layout não desloca um pixel —
+         o location.reload() ao soltar é o único retorno.
+         O gesto é medido com Pointer Events (vale para toque e mouse).
+         Nos eventos de toque, assim que o arrasto é classificado como
+         pull (vertical dominante para baixo), preventDefault com
+         passive: false mata qualquer rolagem, elástico/rubber-band ou
+         pull nativo do navegador — somado ao overscroll-behavior: none
+         que html/body já têm. Um arrasto predominantemente horizontal
+         ou para cima NUNCA é classificado como pull: o slider do Lá
+         (horizontal) e a troca de oitava nas cordas (horizontal) seguem
+         donos dos seus gestos, e toques simples (cartões, botões) não
+         têm arrasto, então nada muda para eles. */
+      (function enableInvisiblePullToRefresh() {
+        var PULL_THRESHOLD = 72;
+        var ptrId = null, startX = 0, startY = 0, lastDY = 0;
+        var isPull = false, abandoned = false, reloading = false;
+        var touchId = null, tStartX = 0, tStartY = 0;
+        var tPull = false, tAbandoned = false;
+
+        // 1 = pull (vertical dominante, para baixo); -1 = gesto de
+        // outro controle (horizontal ou para cima); 0 = ainda indefinido.
+        function classify(dx, dy) {
+          if (dy > 6 && dy >= Math.abs(dx) * 1.25) return 1;
+          if (dy < -6 || Math.abs(dx) > 6) return -1;
+          return 0;
+        }
+
+        window.addEventListener("pointerdown", function (e) {
+          if (ptrId !== null || e.isPrimary === false) return;
+          ptrId = e.pointerId;
+          startX = e.clientX; startY = e.clientY;
+          lastDY = 0; isPull = false; abandoned = false;
+        }, true);
+        window.addEventListener("pointermove", function (e) {
+          if (ptrId === null || e.pointerId !== ptrId || e.buttons === 0) return;
+          var dx = e.clientX - startX, dy = e.clientY - startY;
+          lastDY = dy;
+          if (!isPull && !abandoned) {
+            var c = classify(dx, dy);
+            if (c === 1) isPull = true;
+            else if (c === -1) abandoned = true;
+          }
+        }, true);
+        window.addEventListener("pointerup", function (e) {
+          if (ptrId === null || e.pointerId !== ptrId) return;
+          var shouldReload = isPull && lastDY >= PULL_THRESHOLD;
+          ptrId = null; isPull = false; abandoned = false; lastDY = 0;
+          if (shouldReload) {
+            reloading = true;
+            suppressClickUntil = Date.now() + 400;
+            location.reload();
+          }
+        }, true);
+        window.addEventListener("pointercancel", function () {
+          ptrId = null; isPull = false; abandoned = false; lastDY = 0;
+        }, true);
+        // O clique que o navegador dispara logo depois do pointerup do
+        // pull não pode acionar o controle sob o dedo no instante antes
+        // de a página recarregar.
+        window.addEventListener("click", function (e) {
+          if (reloading) { e.preventDefault(); e.stopPropagation(); }
+        }, true);
+
+        // Braço de toque: acompanha o mesmo gesto só para segurar o
+        // comportamento nativo (rolagem/elástico/pull do navegador)
+        // enquanto o arrasto for um pull — sem mover nada na página.
+        document.addEventListener("touchstart", function (e) {
+          if (touchId !== null) return;
+          var t = e.changedTouches[0];
+          touchId = t.identifier; tStartX = t.clientX; tStartY = t.clientY;
+          tPull = false; tAbandoned = false;
+        }, { passive: true });
+        document.addEventListener("touchmove", function (e) {
+          if (touchId === null) return;
+          for (var i = 0; i < e.changedTouches.length; i++) {
+            var t = e.changedTouches[i];
+            if (t.identifier !== touchId) continue;
+            var dx = t.clientX - tStartX, dy = t.clientY - tStartY;
+            if (!tPull && !tAbandoned) {
+              var c = classify(dx, dy);
+              if (c === 1) tPull = true;
+              else if (c === -1) tAbandoned = true;
+            }
+            if (tPull) e.preventDefault();
+          }
+        }, { passive: false });
+        function endTouch() { touchId = null; tPull = false; tAbandoned = false; }
+        document.addEventListener("touchend", endTouch);
+        document.addEventListener("touchcancel", endTouch);
+      })();
+
       /* ================= Tela inteira (Fullscreen API) ================= */
       var fsBtn = el("fsBtn");
       function fsActive() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
