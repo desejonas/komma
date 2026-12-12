@@ -1448,6 +1448,9 @@
       var micWatchdogTimer = null;   // vigia de demora do pedido: quando dispara, só troca o texto de espera do aviso — nunca toca no estado da tentativa
       var micReleasedForTone = false; // microfone solto enquanto um tom do app toca
       var toneSwitching = false;   // troca interna de tom (não é uma parada de verdade)
+      var playingFreq = null;      // frequência do tom tocando (pra redisparar o MESMO tom se a captura o cortar — v70)
+      var toneInterrupted = false; // o contexto foi interrompido com um tom tocando: redisparar quando ele voltar a correr (v70)
+      var toneSettleTimer = null;  // conferência de assentamento do tom após a chegada da captura (v70)
       var loopActive = false;    // o loop de análise já está rodando
       var rafId = null;
       var freqHistory = [];
@@ -1540,10 +1543,24 @@
           var AC = window.AudioContext || window.webkitAudioContext;
           audioCtx = new AC();
           audioCtx.onstatechange = function () {
-            // O iOS pode deixar o contexto "interrupted" (ex.: ao pedir o
-            // microfone na abertura): tenta retomar sozinho.
-            if (audioCtx && audioCtx.state === "interrupted") {
+            if (!audioCtx) return;
+            if (audioCtx.state === "interrupted") {
+              // O iOS pode deixar o contexto "interrupted" (ex.: ao pedir o
+              // microfone na abertura): tenta retomar sozinho.
+              // PRIMEIRO TOQUE NA NOTA (v70): a interrupção típica é o
+              // nascimento da captura caindo NO MEIO de um tom recém-
+              // disparado — a sessão de áudio se reconfigura pra
+              // gravar+tocar e a renderização daquele tom morre, mesmo
+              // com o resume aceito depois. Se um tom estava tocando,
+              // a interrupção fica MARCADA: quando o contexto voltar a
+              // correr, o tom é REDISPARADO do zero sobre o contexto
+              // assentado (ver refireTone), em vez de confiar que os
+              // osciladores congelados voltem a soar.
+              if (toneNodes) toneInterrupted = true;
               try { audioCtx.resume(); } catch (e) { /* ainda interrompido */ }
+            } else if (audioCtx.state === "running" && toneInterrupted) {
+              toneInterrupted = false;
+              if (toneNodes) refireTone();
             }
           };
         }
@@ -1619,10 +1636,18 @@
         comp.connect(ctx.destination);
         toneNodes = { oscs: oscs, mults: mults, gain: master, filter: filter, comp: comp };
         playingKey = key;
+        playingFreq = freq;
         freqHistory = [];
         refreshPlayingUI();
         showToneDisplay(freq);
         releaseMicForTone();
+        // Tom nascido com o contexto PARADO (v70): se a captura já
+        // tinha ativado e deixado o contexto interrompido/suspenso,
+        // este tom nasce sobre uma linha do tempo congelada e
+        // nenhuma transição de estado vai denunciá-lo depois — a
+        // conferência de assentamento mede o avanço real do relógio
+        // do contexto e redispara o tom se ele não estiver soando.
+        if (audioCtx && audioCtx.state !== "running") scheduleToneSettleCheck(0);
       }
 
       /* Reafina o tom que JÁ está tocando, sem parar nem recomeçar: cada
@@ -1643,6 +1668,7 @@
           } catch (e) { /* filtro fica onde está */ }
         }
         playingKey = key;
+        playingFreq = freq;
         refreshPlayingUI();
         showToneDisplay(freq);
       }
@@ -1770,8 +1796,9 @@
         } catch (e) { /* sem áudio disponível: o toque segue sem som */ }
       }
       function stopTone(fast) {
-        if (!toneNodes) { playingKey = null; refreshPlayingUI(); reacquireMicAfterTone(); return; }
-        var nodes = toneNodes; toneNodes = null; playingKey = null;
+        if (!toneNodes) { playingKey = null; playingFreq = null; toneInterrupted = false; refreshPlayingUI(); reacquireMicAfterTone(); return; }
+        var nodes = toneNodes; toneNodes = null; playingKey = null; playingFreq = null; toneInterrupted = false;
+        if (toneSettleTimer) { clearTimeout(toneSettleTimer); toneSettleTimer = null; }
         var t = audioCtx.currentTime;
         // Fade normal de 250 ms; com fast, um fade curto de 120 ms —
         // usado na saída pra tela de escolha (termina bem antes do
@@ -2799,6 +2826,61 @@
         if (listening && !toneNodes) setDisplayIdle("Escutando… toque uma corda");
       }
 
+      /* ===== PRIMEIRO TOQUE NA NOTA: REDISPARO DO TOM (v70) =====
+         O reparo anterior (a desativação das trilhas refeita na
+         chegada do stream) não bastou no aparelho: o nascimento da
+         captura reconfigura a sessão de áudio (gravar+tocar) e pode
+         matar a renderização do tom que o MESMO toque — ou o toque
+         logo anterior, no diapasão — acabou de disparar. Os
+         osciladores ficam agendados sobre um contexto interrompido,
+         o estado interno diz "tocando", e nada soa: só o toque
+         seguinte, já com tudo assentado, toca. A cura aqui não
+         confia na sobrevivência do tom: ela o REDISPARA do zero
+         quando há evidência de que ele morreu.
+         Evidências: (a) o contexto passou por "interrupted" com um
+         tom ativo (marca de onstatechange, que redispara na volta
+         ao "running"); (b) a conferência de assentamento abaixo,
+         agendada na chegada de cada captura nova e quando um tom
+         nasce com o contexto parado — ela mede se o currentTime
+         AVANÇOU de verdade na janela (relógio congelado = tom
+         morto) e, se a desativação das trilhas pra o tom não pegou
+         na chegada do stream (trilha ainda silenciada naquele
+         instante faz streamAlive recusar), tenta de novo já com a
+         trilha assentada. Sem evidência de morte, nada é redisparado:
+         um tom saudável nunca ganha um segundo ataque. */
+      function refireTone() {
+        if (!toneNodes || !playingKey || !playingFreq) return;
+        var freq = playingFreq, key = playingKey;
+        startTone(freq, key); // stopTone curto interno + tom novo sobre o contexto assentado
+      }
+
+      function scheduleToneSettleCheck(round) {
+        if (!toneNodes || !audioCtx) return;
+        if (toneSettleTimer) { clearTimeout(toneSettleTimer); toneSettleTimer = null; }
+        var ctxAtSchedule = audioCtx.currentTime;
+        var wallAtSchedule = Date.now();
+        var delay = round === 0 ? 350 : 650; // duas conferências: ~350 ms e ~1 s após o agendamento
+        toneSettleTimer = setTimeout(function () {
+          toneSettleTimer = null;
+          if (!toneNodes || !audioCtx) return;
+          // A desativação das trilhas pode não ter pegado na chegada
+          // do stream (a trilha recém-nascida ainda constava
+          // silenciada e streamAlive recusou): tenta de novo agora.
+          if (!micReleasedForTone) releaseMicForTone();
+          var advanced = audioCtx.currentTime - ctxAtSchedule;
+          var elapsed = (Date.now() - wallAtSchedule) / 1000;
+          var frozen = audioCtx.state !== "running" || (elapsed > 0.2 && advanced < elapsed * 0.5);
+          if (toneInterrupted || frozen) {
+            if (audioCtx.state === "running") toneInterrupted = false;
+            try { var p = audioCtx.resume(); if (p && p.catch) p.catch(function () { /* retoma na conferência seguinte */ }); } catch (e) { /* idem */ }
+            refireTone();
+          }
+          // Segunda conferência, uma única vez: a reconfiguração da
+          // sessão pode cair depois da primeira janela.
+          if (round === 0 && toneNodes) scheduleToneSettleCheck(1);
+        }, delay);
+      }
+
       function streamAlive() {
         if (!micStream) return false;
         var tracks = micStream.getAudioTracks();
@@ -3571,7 +3653,11 @@
             // sobre um stream anterior, o attachStream acima pode
             // ter trocado o stream — e é sobre o stream ATUAL,
             // recém-ligado, que a desativação tem que valer.
-            if (toneNodes) { micReleasedForTone = false; releaseMicForTone(); }
+            // E a conferência de assentamento (v70): se o nascimento
+            // desta captura tiver cortado o tom no meio, ele é
+            // redisparado sobre o contexto assentado — o primeiro
+            // toque soa a nota, sem toque morto.
+            if (toneNodes) { micReleasedForTone = false; releaseMicForTone(); scheduleToneSettleCheck(0); }
             if (!toneNodes) setDisplayIdle("Escutando… toque uma corda");
             startLoop();
           })
@@ -3604,7 +3690,11 @@
       // Sair da tela é diferente: o microfone desliga (ver stopListeningForLeave).
       function resumeAudio() {
         cancelPendingExitSuspend(); // retomada do contexto (v60): cancela e invalida qualquer suspend agendado pendente
-        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        // "interrupted" também entra na retomada (v70): um contexto
+        // deixado interrompido pelo nascimento da captura não pode
+        // esperar outro toque — e, voltando a correr com um tom
+        // marcado como cortado, o onstatechange o redispara.
+        if (audioCtx && (audioCtx.state === "suspended" || audioCtx.state === "interrupted")) audioCtx.resume();
       }
       document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "hidden" || document.hidden) {
@@ -4884,7 +4974,10 @@
             // neste mesmo toque, com o afinador aberto nela.
             // (A flag é reposta antes, como no startListening:
             // a desativação tem que valer sobre o stream atual.)
-            if (toneNodes) { micReleasedForTone = false; releaseMicForTone(); }
+            // Conferência de assentamento (v70): idem ao
+            // startListening — tom cortado pelo nascimento da
+            // captura é redisparado; o primeiro toque soa a nota.
+            if (toneNodes) { micReleasedForTone = false; releaseMicForTone(); scheduleToneSettleCheck(0); }
             if (!toneNodes) setDisplayIdle("Escutando… toque uma corda");
             startLoop();
           })
