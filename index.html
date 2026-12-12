@@ -8,7 +8,7 @@
       /* SEM PISCADA NA ABERTURA/ATUALIZAÇÃO (pedido do Jonas): este
          script mínimo e BLOQUEANTE roda no head, antes de qualquer
          pintura, e fixa no <html> a cor de fundo do tema vigente —
-         o claro (#d8d8db) ou o escuro (#000), os mesmos valores de
+         o claro (#eef1f6) ou o escuro (#000), os mesmos valores de
          --bg no CSS — conforme a preferência do sistema (o tema do
          app é automático, sem preferência guardada). Assim o PRIMEIRO
          quadro já nasce na cor certa: nenhum fundo branco/errado
@@ -32,7 +32,7 @@
       (function () {
         try {
           var light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-          document.documentElement.style.backgroundColor = light ? "#d8d8db" : "#000000";
+          document.documentElement.style.backgroundColor = light ? "#eef1f6" : "#000000";
         } catch (e) { /* sem matchMedia: o CSS do head assume */ }
         var appReady = false, fontsReady = false, loaded = false, revealed = false;
         function reveal() {
@@ -75,7 +75,7 @@
     </script>
     <meta name="description" content="Komma — afinador cromático para violino e violão: detecta a nota pelo microfone, mostra o desvio e toca tons de referência. Calibração de 392 a 466 Hz." />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#d8d8db" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef1f6" />
     <meta property="og:title" content="Komma" />
     <meta property="og:description" content="Komma — afinador cromático para violino e violão: detecta a nota pelo microfone, mostra o desvio e toca tons de referência. Calibração de 392 a 466 Hz." />
     <meta property="og:type" content="website" />
@@ -155,22 +155,23 @@
          do aparelho/navegador — vale na abertura e muda ao vivo se a
          preferência mudar com o app aberto. O escuro é o tema acima;
          no claro, a mesma linguagem chapada e sem bordas se inverte:
-         fundo em cinza claro neutro (#d8d8db — a mesma família neutra
-         do escuro, só que clara, pra separar bem os cartões), superfícies
-         brancas um degrau acima do fundo, texto escuro. O azul #1877F2 não muda; as cores
-         funcionais ganham versões mais profundas, com contraste
-         conferido sobre o claro, e os detalhes desenhados em branco
+         fundo em cinza bem clarinho levemente azulado (#eef1f6,
+         escolhido por Jonas), superfícies brancas um degrau acima
+         do fundo, texto escuro. O azul #1877F2 não muda; verde e
+         vermelho ganham versões mais profundas, com contraste
+         conferido sobre o claro — o amarelo #ffd60a é o MESMO nos
+         dois temas (pedido do Jonas) — e os detalhes desenhados em branco
          translúcido (trilho do slider, tiques, agulha) viram o par
          escuro correspondente. */
       @media (prefers-color-scheme: light) {
         :root {
           --surface: #ffffff;
-          --bg: #d8d8db;
+          --bg: #eef1f6;
           --text: #161616;
           --text-dim: rgba(0, 0, 0, 0.66);
           --text-faint: rgba(0, 0, 0, 0.44);
           --green: #0b7f38;
-          --amber: #9c6d00;
+          --amber: #ffd60a;
           --red: #d70015;
           --track-idle: rgba(0, 0, 0, 0.16);
           --tick: rgba(0, 0, 0, 0.20);
@@ -683,30 +684,52 @@
          o visor (que já é position: relative), então aparecer e sumir não
          empurra nem altera o layout de fora; escondida, não ocupa espaço
          nenhum. z-index acima da camada de espera pra continuar tocável. */
+      /* TEXTO SEMPRE BEM AJUSTADO (pedido do Jonas): a faixa inteira —
+         mensagem + nome do erro — nunca passa de 3 linhas em nenhuma
+         largura (celular ou desktop, nos dois temas, já que a faixa é
+         sempre âmbar com texto preto). Pra isso: fonte um pouco menor,
+         respiro interno enxuto, quebras EQUILIBRADAS entre as linhas
+         (text-wrap: balance — nada de linha cheia seguida de fiapo, nem
+         corte feio no meio da frase) e o nome do erro INTEGRADO ao
+         fluxo do texto (inline, menor, logo depois da mensagem), em
+         vez de ocupar uma 4ª linha própria como bloco. Se mesmo assim
+         não couber em 3 linhas numa tela muito estreita, o
+         fitMicNotice (no script) reduz a fonte em passos de 0,5px
+         até caber — sem nunca truncar a mensagem. */
       .mic-notice {
         position: absolute;
-        left: 12px; right: 12px; bottom: 12px;
+        left: 10px; right: 10px; bottom: 10px;
         z-index: 3;
         border: none;
         background: var(--amber);
         color: #000;
         border-radius: 14px;
-        padding: 9px 14px;
-        font-size: 13px; font-weight: 600; font-family: inherit;
-        cursor: pointer; text-align: center; line-height: 1.35;
+        padding: 8px 12px;
+        font-size: 12.5px; font-weight: 600; font-family: inherit;
+        cursor: pointer; text-align: center; line-height: 1.32;
+        text-wrap: balance;
+        overflow-wrap: break-word;
         transition: transform .18s var(--spring), background .15s ease;
       }
       .mic-notice[hidden] { display: none; }
       .mic-notice:active { transform: scale(0.98); }
       /* DIAGNÓSTICO TEMPORÁRIO (v39): o nome do erro do microfone,
-         em texto pequeno e discreto dentro da própria faixa — ver
-         setMicStatus. Some junto com a faixa. */
-      .mic-notice .mic-err { display: block; font-size: 11px; font-weight: 500; opacity: 0.72; margin-top: 2px; }
+         em texto pequeno e discreto DENTRO do fluxo da própria faixa
+         (inline, com separador) — ver setMicStatus. Some junto com
+         a faixa. Integrado assim, ele conta nas mesmas 3 linhas da
+         mensagem em vez de somar uma linha extra; nowrap garante
+         que o nome nunca quebra no meio. */
+      .mic-notice .mic-err { display: inline; font-size: 0.84em; font-weight: 500; opacity: 0.72; white-space: nowrap; }
+      .mic-notice .mic-err::before { content: "· "; }
 
       @media (max-width: 380px) {
         main { padding-left: 14px; padding-right: 14px; }
         .strings { gap: 10px; }
         .card-title { font-size: 14px; }
+        /* Telas bem estreitas: a faixa do microfone parte de uma
+           fonte um pouco menor e de um respiro mais enxuto, pra
+           mensagem + nome do erro caberem nas 3 linhas do teto. */
+        .mic-notice { font-size: 11.8px; padding: 8px 10px; left: 8px; right: 8px; bottom: 8px; }
       }
 
       /* ---------- Desktop: grade de duas colunas ----------
@@ -1835,6 +1858,37 @@
       // pedido sem resposta, nem trilha encerrada, nem API ausente.
       // Essas outras falhas usam o estado "retry": a mesma faixa, com
       // texto neutro de nova tentativa, sem afirmar bloqueio.
+      /* AJUSTE DA FAIXA EM ATÉ 3 LINHAS (pedido do Jonas): mede a
+         altura real da faixa visível (mensagem + nome do erro,
+         juntos) e, se ela passar de 3 linhas na largura atual,
+         reduz a fonte em passos de 0,5px — até o piso de 10px —
+         até caber. Roda a cada exibição da faixa e a cada mudança
+         de largura da janela, sempre partindo da fonte do CSS.
+         Nada é truncado: a mensagem aparece inteira, só um pouco
+         menor quando a tela é estreita. */
+      function fitMicNotice(n) {
+        if (!n || n.hidden || !window.getComputedStyle) return;
+        n.style.fontSize = "";
+        var size = parseFloat(window.getComputedStyle(n).fontSize) || 12.5;
+        function overThreeLines() {
+          var cs = window.getComputedStyle(n);
+          var lh = parseFloat(cs.lineHeight);
+          if (!lh || isNaN(lh)) lh = size * 1.32;
+          var pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+          return n.scrollHeight > pad + lh * 3 + 1.5;
+        }
+        var guard = 0;
+        while (overThreeLines() && size > 10 && guard < 12) {
+          size = Math.max(10, size - 0.5);
+          n.style.fontSize = size + "px";
+          guard++;
+        }
+      }
+      window.addEventListener("resize", function () {
+        var n = el("micNotice");
+        if (n && !n.hidden) fitMicNotice(n);
+      });
+
       function setMicStatus(state, msg, detail) {
         var n = el("micNotice");
         if (!n) return;
@@ -1846,7 +1900,8 @@
           // err.name da rejeição do getUserMedia, ou a indicação de
           // trilha encerrada/muda) — pra ler o erro exato numa foto
           // em vez de chutar a causa. O texto principal da faixa não
-          // muda; o nome do erro é só um complemento discreto.
+          // muda; o nome do erro é só um complemento discreto,
+          // integrado ao fluxo (inline, ver .mic-err no CSS).
           if (detail) {
             var d = document.createElement("span");
             d.className = "mic-err";
@@ -1854,6 +1909,10 @@
             n.appendChild(d);
           }
           n.hidden = false;
+          fitMicNotice(n);
+          if (window.requestAnimationFrame) {
+            window.requestAnimationFrame(function () { fitMicNotice(n); });
+          }
         } else {
           n.hidden = true;
         }
