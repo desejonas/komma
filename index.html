@@ -305,8 +305,8 @@
          de fora e o de dentro, que delimita o vazado),
          pequeno e discreto, sozinho no canto. Só aparece com o afinador aberto — na tela de
          escolha ele some, porque lá o metrônomo já ocupa a sua
-         metade do cartão. Tocar nele volta à tela de escolha com o
-         microfone desligado (ver returnToChoice); quando o modo
+         metade do cartão. Tocar nele volta à tela de escolha com a
+         escuta pausada e a captura mantida viva (ver returnToChoice); quando o modo
          metrônomo existir, este mesmo botão troca direto pra ele. */
       .mode-btn {
         position: absolute; top: 12px; right: 12px; z-index: 2;
@@ -1930,17 +1930,90 @@
          - Dentro da mesma permanência na tela, tocar ou parar um tom,
            trocar de instrumento ou de oitava só pausam a análise — o
            stream segue vivo e reutilizado, sem pedido novo.
-         - Ao sair da tela do espaço (aba/página oculta ou fechada), as trilhas
-           são paradas de verdade em stopListeningForLeave(): o microfone
-           desliga e o indicador de uso apaga. */
-      /* ===== Tom tocando: solta o microfone para o som sair pelo alto-falante =====
+         - NOVA ARQUITETURA DA CAPTURA (a regra que substitui o ciclo
+           parar→pedir de novo, que o WebKit do iPhone rejeitava com
+           InvalidStateError): dentro da MESMA página, a captura é
+           pedida UMA vez e MANTIDA viva. Voltar à tela de escolha ou
+           sair da vista só PAUSA a escuta (stopListeningForLeave):
+           a análise para, as trilhas são DESATIVADAS
+           (track.enabled = false) e o contexto é SUSPENSO — nenhuma
+           trilha é parada e nenhum contexto é fechado, então tocar
+           no diapasão de novo reativa tudo sem getUserMedia. A
+           liberação COMPLETA (parar trilhas e fechar o contexto) só
+           acontece quando a página sai de verdade: pagehide/
+           fechamento (releaseCaptureOnPageExit) e o puxar para
+           atualizar (fullResetApp), como já existia. */
+      /* ===== Captura mantida viva: desativar/reativar trilhas =====
+         A captura é pedida UMA vez por página e mantida viva (ver a
+         nova arquitetura no bloco do microfone): pausar a escuta —
+         na tela de escolha, ao sair da vista ou enquanto um tom do
+         app toca — DESATIVA as trilhas (track.enabled = false) em
+         vez de pará-las, e reativar é só ligá-las de novo, sem
+         nenhum getUserMedia no caminho. */
+      function disableMicTracks() {
+        if (!micStream) return;
+        try { micStream.getTracks().forEach(function (t) { t.enabled = false; }); } catch (e) { /* sem trilhas */ }
+      }
+      function enableMicTracks() {
+        if (!micStream) return;
+        try { micStream.getTracks().forEach(function (t) { t.enabled = true; }); } catch (e) { /* sem trilhas */ }
+      }
+      function suspendAudioContext() {
+        if (audioCtx && audioCtx.state === "running") {
+          try { var p = audioCtx.suspend(); if (p && p.catch) p.catch(function () { /* segue como está */ }); } catch (e) { /* sem contexto */ }
+        }
+      }
+      /* Pausa a escuta MANTENDO a captura: o loop de análise para,
+         as trilhas são desativadas e o contexto é suspenso — sem
+         parar trilha nenhuma e sem fechar o contexto. É a pausa da
+         tela de escolha e da saída da vista (stopListeningForLeave);
+         a volta é reactivateHeldCapture, sem pedido novo. */
+      function pauseListeningKeepCapture() {
+        listening = false;
+        loopActive = false;
+        if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
+        micReleasedForTone = false;
+        disableMicTracks();
+        suspendAudioContext();
+      }
+      /* Reativa a captura mantida viva: trilhas ligadas de novo,
+         contexto retomado, grafo conferido sobre o stream que já
+         existe e a análise rodando — NENHUM getUserMedia neste
+         caminho, logo nenhum InvalidStateError. Retorna false se
+         não há captura viva pra reativar (aí quem chama segue pro
+         pedido de verdade). */
+      function reactivateHeldCapture() {
+        if (!streamAlive()) return false;
+        micReleasedForTone = false;
+        enableMicTracks();
+        ensureCtx();
+        if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
+          var rp = audioCtx.resume();
+          if (rp && rp.catch) rp.catch(function () { /* retoma no próximo toque */ });
+        }
+        attachStream(micStream);
+        listening = true;
+        micDenied = false;
+        micNeedsTap = false;
+        micPausedByLeave = false;
+        freqHistory = [];
+        setMicStatus("on", "Ouvindo — a escuta pausa só enquanto um tom do app toca");
+        if (!toneNodes) setDisplayIdle("Escutando… toque uma corda");
+        startLoop();
+        return true;
+      }
+
+      /* ===== Tom tocando: desativa o microfone para o som sair pelo alto-falante =====
          Com a captura ativa, o iOS/Android trata a sessão de áudio como
          "gravar e tocar" e manda o som dos tons para a saída de ouvido,
          baixíssimo — quem abre o afinador por um link, segurando o celular
-         na mão, ouve "nada". Soltando as trilhas do microfone enquanto o
-         tom soa, a sessão volta a ser só de reprodução e o tom sai pelo
-         alto-falante, alto. A escuta volta sozinha quando o tom para.
-         Só solta quando a escuta já foi concedida DE VERDADE nesta
+         na mão, ouve "nada". DESATIVANDO as trilhas do microfone
+         enquanto o tom soa (enabled = false, sem parar nenhuma — a
+         captura segue viva, ver a nova arquitetura), a sessão volta a
+         ser só de reprodução e o tom sai pelo alto-falante, alto. Ao
+         fim do tom, as trilhas são reativadas quando a escuta estava
+         armada (reacquireMicAfterTone) — sem pedido novo.
+         Só desativa quando a escuta já foi concedida DE VERDADE nesta
          sessão (micEverGranted: um getUserMedia real já voltou com
          sucesso) — nesses casos, retomar a escuta não mostra pedido
          nenhum. Sem essa garantia, o stream fica exatamente como está.
@@ -1949,62 +2022,28 @@
       function releaseMicForTone() {
         if (micReleasedForTone || !streamAlive()) return;
         if (!micEverGranted) return;
-        releaseMicTracksNow();
-      }
-
-      function releaseMicTracksNow() {
-        if (!toneNodes || micReleasedForTone || !streamAlive()) return;
+        if (!toneNodes) return;
         micReleasedForTone = true;
-        if (micSource) { try { micSource.disconnect(); } catch (e) { /* já desligado */ } micSource = null; }
-        if (micGain) { try { micGain.disconnect(); } catch (e) { /* já desligado */ } micGain = null; }
-        if (analyser) { try { analyser.disconnect(); } catch (e) { /* já desligado */ } analyser = null; }
-        try { micStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { /* já parada */ } }); } catch (e) { /* sem trilhas */ }
-        micStream = null;
+        disableMicTracks();
       }
 
-      /* Tom parou: retoma a escuta que foi solta para o tom tocar.
-         Só roda se a permissão já tinha sido concedida nesta abertura —
-         nesse caso o navegador não mostra pedido novo. */
+      /* Tom parou: reativa as trilhas que foram DESATIVADAS para o
+         tom tocar (não paradas — a captura seguiu viva). Sem pedido
+         novo: é só enabled = true de volta e o contexto retomado,
+         quando a escuta estava armada. Se a escuta estava pausada
+         (tela de escolha / fora da vista), as trilhas ficam
+         desativadas e quem reativa é o próximo toque. */
       function reacquireMicAfterTone() {
         if (!micReleasedForTone || toneSwitching) return;
         micReleasedForTone = false;
         if (micPausedByLeave || micDenied || !micEverGranted) return;
         if (document.visibilityState === "hidden" || document.hidden) return;
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-        if (micInFlight) return;
-        micInFlight = true;
-        requestMicWithRetry()
-          .then(function (stream) {
-            micInFlight = false;
-            if (document.visibilityState === "hidden" || document.hidden) {
-              try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* sem trilhas */ }
-              micPausedByLeave = true;
-              listening = false;
-              return;
-            }
-            // A repetição automática do pedido (InvalidStateError,
-            // v47) pode ter FECHADO o contexto na liberação completa
-            // entre tentativas: garante um contexto vivo antes de
-            // montar o grafo sobre o stream, como nos demais
-            // caminhos de chegada do stream.
-            ensureCtx();
-            if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
-              var rp = audioCtx.resume();
-              if (rp && rp.catch) rp.catch(function () { /* retoma no próximo toque */ });
-            }
-            attachStream(stream);
-            listening = true;
-            micNeedsTap = false;
-            freqHistory = [];
-            // Se outro tom já começou enquanto a escuta voltava, solta de novo.
-            if (toneNodes) releaseMicTracksNow();
-            else setDisplayIdle("Escutando… toque uma corda");
-            startLoop();
-          })
-          .catch(function () {
-            micInFlight = false;
-            micNeedsTap = true;
-          });
+        enableMicTracks();
+        if (audioCtx && (audioCtx.state === "suspended" || audioCtx.state === "interrupted")) {
+          var rp = audioCtx.resume();
+          if (rp && rp.catch) rp.catch(function () { /* retoma no próximo toque */ });
+        }
+        if (listening && !toneNodes) setDisplayIdle("Escutando… toque uma corda");
       }
 
       function streamAlive() {
@@ -2114,9 +2153,11 @@
          sistema o tempo de terminar de soltar a captura anterior.
          A faixa de aviso só aparece se TODAS as tentativas
          falharem — a rejeição só chega a quem chamou depois da
-         última repetição. A escuta NÃO fica permanente por causa
-         disto: sair do afinador continua desligando o microfone de
-         verdade, como sempre (stopListeningForLeave). */
+         última repetição. Este caminho é o do PRIMEIRO pedido da
+         página (e das retomadas sem captura viva): com a captura
+         já concedida e mantida, voltar ao afinador não passa por
+         aqui — é reativação de trilhas, sem pedido (ver
+         reactivateHeldCapture). */
       var MIC_INVALID_STATE_DELAYS = [350, 900]; // repetições do InvalidStateError, esperas crescentes
       function requestMicWithRetry() {
         var retryIndex = 0;
@@ -2332,23 +2373,23 @@
         setMicStatus("retry", "A escuta foi interrompida — toque aqui para reativar o microfone.", "track ended");
       }
 
-      /* Desliga o microfone de verdade ao sair da tela do espaço:
-         a parada COMPLETA de sempre (releaseCaptureFully): para
-         todas as trilhas (o indicador de uso do microfone apaga),
-         desconecta o grafo, cancela o loop de análise, para
-         qualquer tom e FECHA o contexto de áudio — não só suspende,
-         como era antes (ver closeAudioContext: o contexto suspenso
-         que hospedou o stream segurava a sessão de captura do
-         WebKit, e o pedido seguinte na mesma página voltava
-         InvalidStateError — era o ciclo quebrado do botão do
-         metrônomo do canto, que volta à tela de escolha por este
-         mesmo caminho, via returnToChoice). */
+      /* Saiu da vista (ou voltou à tela de escolha): a escuta PAUSA
+         mantendo a captura viva — a análise para, as trilhas são
+         DESATIVADAS (enabled = false) e o contexto é SUSPENSO
+         (pauseListeningKeepCapture). Nenhuma trilha é parada e o
+         contexto NÃO fecha: a liberação completa só acontece na
+         saída de verdade da página (pagehide/fechamento, em
+         releaseCaptureOnPageExit) e no puxar para atualizar
+         (fullResetApp). É esta pausa — e não mais o ciclo
+         parar→pedir de novo — que o botão do metrônomo do canto usa
+         ao voltar à tela de escolha, via returnToChoice: o toque
+         seguinte no diapasão reativa a mesma captura, sem
+         getUserMedia e sem InvalidStateError. */
       function stopListeningForLeave() {
         if (!listening && !micStream && !micPausedByLeave) return;
         if (listening || micStream) micPausedByLeave = true;
         if (toneNodes) stopTone();
-        releaseCaptureFully();
-        closeAudioContext();
+        pauseListeningKeepCapture();
         freqHistory = [];
         if (micPausedByLeave) setWaitingInvite();
       }
@@ -2400,14 +2441,17 @@
       }
 
       /* Volta à tela de escolha (botão do metrônomo no canto do visor
-         ativo): para um tom que esteja tocando, desliga o microfone de
-         verdade — a mesma desmontagem de stopListeningForLeave — e o
-         visor volta a mostrar os dois ícones, que é a tela de entrada
-         da página. micPausedByLeave marcado ANTES de parar o tom
-         impede que a escuta solta pelo tom seja readquirida no meio
-         do caminho; daí em diante vale o fluxo de sempre: tocar no
-         diapasão religa a escuta, tocar no metrônomo não faz nada.
-         Quando o modo metrônomo existir, este botão troca pra ele. */
+         ativo): para um tom que esteja tocando e PAUSA a escuta
+         mantendo a captura viva — a mesma pausa de
+         stopListeningForLeave: análise parada, trilhas desativadas,
+         contexto suspenso, sem parar trilha nem fechar contexto — e
+         o visor volta a mostrar os dois ícones, que é a tela de
+         entrada da página. micPausedByLeave marcado ANTES de parar
+         o tom impede que a escuta desativada pelo tom seja reativada
+         no meio do caminho; daí em diante: tocar no diapasão reativa
+         a captura mantida (sem pedido novo), tocar no metrônomo não
+         faz nada. Quando o modo metrônomo existir, este botão troca
+         pra ele. */
       function returnToChoice() {
         micPausedByLeave = true;
         if (toneNodes) stopTone();
@@ -2446,16 +2490,11 @@
         // do Muse, mesmo com a permissão liberada nos aparelhos.
         // Agora o contexto de áudio, o grafo e a análise só nascem
         // DEPOIS que o stream chega (ver o .then do pedido abaixo).
-        // Stream vivo: reutiliza o que já existe, sem pedido nenhum.
+        // Stream vivo (a captura mantida desta página, talvez só
+        // pausada com as trilhas desativadas): reativa o que já
+        // existe, sem pedido nenhum — ver reactivateHeldCapture.
         if (streamAlive()) {
-          ensureCtx();
-          attachStream(micStream);
-          listening = true;
-          micDenied = false;
-          micNeedsTap = false;
-          setMicStatus("on", "Ouvindo — a escuta pausa só enquanto um tom do app toca");
-          if (!toneNodes) setDisplayIdle("Escutando… toque uma corda");
-          startLoop();
+          reactivateHeldCapture();
           return;
         }
 
@@ -2926,6 +2965,17 @@
       // (attachStream), a interface do afinador abre e o loop de
       // detecção começa.
       el("waitTunerBtn").addEventListener("click", function () {
+        // Captura já concedida e MANTIDA viva nesta página (a escuta
+        // só estava pausada na tela de escolha): tocar no diapasão de
+        // novo NÃO faz pedido novo — reativa as trilhas, retoma o
+        // contexto e a análise, sem getUserMedia e sem
+        // InvalidStateError neste caminho. O pizzicato soa como
+        // retorno do aperto, como nos demais controles.
+        if (micEverGranted && streamAlive()) {
+          reactivateHeldCapture();
+          playPizzicato(UI_PIZZ_FREQ);
+          return;
+        }
         requestMicWithRetry()
           .then(function (stream) {
             // O stream chegou: a partir daqui, o fluxo é o de sempre.
