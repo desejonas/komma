@@ -2162,6 +2162,52 @@
         if (audioCtx && audioCtx.state === "running") { try { audioCtx.suspend(); } catch (e) { /* contexto já suspenso */ } }
       }
 
+      /* ===== ENTREGA LIMPA NA SAÍDA DA PÁGINA (v40) =====
+         Mira no InvalidStateError que o diagnóstico da v39 revelou:
+         depois de atualizar/navegar dentro da mesma aba, o
+         getUserMedia rejeitava porque o WebKit não libera direito a
+         sessão de captura anterior na troca de documento. Então, na
+         SAÍDA — pagehide e beforeunload (o evento da família unload
+         já usado neste app), que valem pra atualizar (reload ou a
+         navegação limpa do gesto), fechar a aba e trocar de página —
+         o app encerra a captura com as próprias mãos ANTES da
+         demolição do navegador: para TODAS as trilhas do stream atual
+         (track.stop() em cada uma, via teardownMicGraph), solta as
+         referências do stream e do grafo, e FECHA o contexto de
+         áudio se ele existir (não só suspende, como faz
+         stopListeningForLeave nas saídas de tela comuns). É
+         idempotente: pagehide e beforeunload podem disparar em
+         sequência na mesma saída, e a segunda chamada não encontra
+         mais stream nem contexto. visibilitychange/freeze seguem
+         com stopListeningForLeave, sem fechar o contexto — sair da
+         vista não é sair da página. */
+      function releaseCaptureOnPageExit() {
+        listening = false;
+        loopActive = false;
+        if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
+        clearTimeout(micWatchdogTimer);
+        // Para todas as trilhas do stream atual e solta as
+        // referências do stream e do grafo de análise.
+        teardownMicGraph();
+        micStream = null;
+        micSource = null;
+        micGain = null;
+        analyser = null;
+        // Nós que viviam no contexto que vai fechar: descartados.
+        toneNodes = null;
+        playingKey = null;
+        dragTone = null;
+        pizzBus = null;
+        if (dragIdleTimer) { clearTimeout(dragIdleTimer); dragIdleTimer = null; }
+        // Fecha o contexto de áudio se ele existir.
+        if (audioCtx) {
+          var ctxToClose = audioCtx;
+          audioCtx = null;
+          try { ctxToClose.onstatechange = null; } catch (e) { /* sem handler */ }
+          try { var cp = ctxToClose.close(); if (cp && cp.catch) cp.catch(function () { /* já fechado */ }); } catch (e) { /* já fechado */ }
+        }
+      }
+
       /* Volta à tela de escolha (botão do metrônomo no canto do visor
          ativo): para um tom que esteja tocando, desliga o microfone de
          verdade — a mesma desmontagem de stopListeningForLeave — e o
@@ -2350,7 +2396,7 @@
         }
       });
       // Fechar ou deixar a página/espaço também desliga o microfone na hora.
-      window.addEventListener("pagehide", stopListeningForLeave);
+      window.addEventListener("pagehide", releaseCaptureOnPageExit);
       window.addEventListener("pageshow", function (e) {
         // BFCACHE (v37): a página voltou CONGELADA de uma
         // atualização/restauração (persisted) — reset completo do
@@ -2362,7 +2408,7 @@
         // Idem: voltar à página não pede o microfone; só um toque pede.
         if (micPausedByLeave && document.visibilityState === "visible") { micNeedsTap = true; setWaitingInvite(); }
       });
-      window.addEventListener("beforeunload", stopListeningForLeave);
+      window.addEventListener("beforeunload", releaseCaptureOnPageExit);
       document.addEventListener("freeze", stopListeningForLeave);
       window.addEventListener("focus", function () { if (!micPausedByLeave) resumeAudio(); });
       // Este handler roda na fase de CAPTURA e é registrado ANTES do
