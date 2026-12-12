@@ -131,6 +131,14 @@
         --tick: rgba(255, 255, 255, 0.25);
         --tick-major: rgba(255, 255, 255, 0.45);
         --needle: #ffffff;
+        /* Disco do dial do metrônomo: claro nos dois temas (pedido
+           do Jonas — branco ou cinza mais claro): no escuro, um
+           cinza quase branco; no claro, um cinza claro um degrau
+           abaixo do fundo, pra o disco se ler sobre o cartão
+           branco. --dial-ink é a tinta das frases do aro, escura
+           nos dois temas, porque o disco agora é sempre claro. */
+        --dial-face: #ececf0;
+        --dial-ink: rgba(18, 18, 22, 0.55);
         --thumb-shadow: none;
         --radius: 28px;
         --spring: cubic-bezier(0.32, 1.35, 0.44, 1);
@@ -177,6 +185,8 @@
           --tick: rgba(0, 0, 0, 0.20);
           --tick-major: rgba(0, 0, 0, 0.38);
           --needle: #161616;
+          --dial-face: #dde2ea;
+          --dial-ink: rgba(0, 0, 0, 0.50);
           --thumb-shadow: 0 0 0 1px rgba(0, 0, 0, 0.16), 0 1px 4px rgba(0, 0, 0, 0.22);
         }
       }
@@ -780,13 +790,15 @@
          Quem some no modo metrônomo são só as zonas do afinador
          (.tuner-zone), nunca as classes estruturais compartilhadas.
          Distribuição dentro das caixas existentes: o VISOR recebe
-         o BPM herói e o dial; a FAIXA INTERMEDIÁRIA recebe o
-         tocar/parar (pílula na barra segmentada) e o stepper fino
-         de BPM (pílula espelho da oitava); a CAIXA DAS CORDAS
-         recebe a visualização das batidas/acentos (um cartão por
-         batida, tocar abre a folha de Acentos); o CARTÃO INFERIOR
-         recebe a barra de opções — subdivisão e fórmula de
-         compasso diretas, à vista e a um toque (sem folha).
+         o número de BPM na linha do cabeçalho e o dial; a FAIXA
+         INTERMEDIÁRIA recebe o stepper fino de BPM à esquerda
+         (pílula espelho da oitava) e o tocar/parar à direita
+         (pílula na barra segmentada) — posições invertidas a
+         pedido do Jonas; a CAIXA DAS CORDAS recebe a visualização
+         das batidas/acentos (um cartão por batida; tocar no cartão
+         alterna a força do acento dele, sem abrir nada); o CARTÃO
+         INFERIOR recebe a barra de opções — subdivisão e fórmula
+         de compasso diretas, à vista e a um toque (sem folha).
          SEM VOLUME (pedido do Jonas): não há controle de volume —
          o clique sai no nível fixo projetado e quem manda no
          volume é o próprio aparelho (botões/sistema).
@@ -798,48 +810,61 @@
       .metro-screen { display: contents; }
       .metro-screen[hidden] { display: none; }
       /* HIERARQUIA VISUAL DO METRÔNOMO (pedido do Jonas, escala
-         contida e elegante): o trio central — número de BPM, dial
-         e botão tocar/parar — é UM conjunto harmônico rebalanceado:
-         nenhum dos três domina a tela. HERÓI CONTIDO (o número de
-         BPM, ainda o maior e mais pesado da tela, leitura à
-         distância, mas em escala menor e com ar em volta), MÉDIO
-         (o tocar/parar, a ação primária e o ÚNICO controle em cor
-         cheia, agora uma pílula proporcional à faixa onde mora —
-         não mais um círculo gigante), BAIXO (o dial, superfície de
-         manipulação presente mas contida, em proporção com o
-         número) e MICRO (subdivisão e fórmula no cartão inferior:
-         menores, em cinza apagado, bloco configurar-e-esquecer).
-         Contraste na mesma escala: texto principal cheio só no
-         herói e na ação; todo o resto recua pra --text-dim e
-         --text-faint. O pulso da batida NÃO pisca a tela: ele vive
-         contido no cartão da batida da vez (na caixa das cordas)
-         e num pulso curto do próprio tocar/parar (ver
-         metroVisualPulse). */
-      /* HERÓI CONTIDO — o número do andamento: continua o elemento
-         principal da tela, em escala contida (76px, não mais
-         118px), com o rótulo BPM em micro logo abaixo. A
-         tipografia pesada do app (Bricolage Grotesque 800). */
-      .metro-bpm { text-align: center; margin-top: 30px; margin-bottom: 2px; }
+         contida e elegante): nenhum elemento domina a tela. O
+         número de BPM mora na LINHA DO CABEÇALHO do visor,
+         centrado entre os botões-gêmeos (o "k" à esquerda, o
+         diapasão à direita), na mesma linha horizontal deles e em
+         escala de cabeçalho — leitura imediata sem virar herói
+         gigante, e o visor inteiro sobra pro dial, cujas letras do
+         aro ganham ar e não se sobrepõem. MÉDIO (o tocar/parar, a
+         ação primária e o ÚNICO controle em cor cheia, uma pílula
+         proporcional à faixa onde mora), BAIXO (o dial, superfície
+         de manipulação presente mas contida) e MICRO (subdivisão
+         e fórmula no cartão inferior: menores, em cinza apagado,
+         bloco configurar-e-esquecer). Contraste na mesma escala:
+         texto principal cheio só no número e na ação; todo o resto
+         recua pra --text-dim e --text-faint. O pulso da batida NÃO
+         pisca a tela: ele vive contido no cartão da batida da vez
+         (na caixa das cordas) e num pulso curto do próprio
+         tocar/parar (ver metroVisualPulse). */
+      /* O visor do metrônomo respira menos no topo (10px em vez de
+         20px): assim a linha do número cai exatamente sobre a
+         linha dos botões-gêmeos absolutos (topo 10px, caixa de
+         44×44) — os três alinhados na horizontal. */
+      .metro-display { padding-top: 10px; }
+      /* O número do andamento na linha do cabeçalho: caixa de 44px
+         (a altura dos botões-gêmeos), número e rótulo BPM lado a
+         lado, centrados, com respiro lateral de 56px pra nunca
+         encostar nos botões dos cantos. A tipografia pesada do app
+         (Bricolage Grotesque 800) em escala de cabeçalho (36px). */
+      .metro-bpm {
+        height: 44px; min-height: 44px; flex: 0 0 auto;
+        display: flex; align-items: center; justify-content: center; gap: 9px;
+        margin: 0; padding: 0 56px;
+      }
       .metro-bpm-num {
         font-family: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        font-size: 76px; font-weight: 800; line-height: 0.98; letter-spacing: -0.03em;
+        font-size: 36px; font-weight: 800; line-height: 1; letter-spacing: -0.02em;
         font-variant-numeric: tabular-nums;
       }
-      .metro-bpm-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.30em; color: var(--text-faint); margin-top: 5px; text-indent: 0.30em; }
-      /* O dial ocupa o espaço flexível do visor, centrado, em
-         proporção com o número (menor que o disco antigo): disco
-         e tiques contidos, arco azul fino, que mostra a posição
-         sem competir com o herói. O gesto é dele (girar =
-         arrastar em círculo; tocar = tap tempo): touch-action
-         none pra o arrasto circular não disputar com nenhum
-         gesto da página. */
+      .metro-bpm-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.30em; color: var(--text-faint); text-indent: 0.30em; }
+      /* O dial ocupa o espaço flexível do visor, centrado: um
+         DISCO CLARO e liso (branco/cinza claro, --dial-face —
+         pedido do Jonas), SEM os tracinhos de relógio em volta,
+         com o arco do andamento em azul no aro e as duas frases do
+         aro em tinta escura própria do disco (--dial-ink). A cada
+         batida marcada, o disco dá uma piscadinha luminosa leve
+         (o círculo .dial-glow sobre a face, ver metroVisualPulse).
+         O gesto é dele (girar = arrastar em círculo, com feedback
+         tátil a cada BPM cruzado; tocar = tap tempo, também com
+         feedback tátil): touch-action none pra o arrasto circular
+         não disputar com nenhum gesto da página. */
       .metro-dial-wrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: pointer; }
-      .metro-dial { width: min(228px, 62vw, 29vh); height: auto; display: block; }
-      .dial-face { fill: var(--bg); }
+      .metro-dial { width: min(244px, 66vw, 36vh); height: auto; display: block; }
+      .dial-face { fill: var(--dial-face); }
+      .dial-glow { fill: #ffffff; opacity: 0; pointer-events: none; }
       .dial-arc { stroke: var(--blue); stroke-width: 5.5; stroke-linecap: round; }
-      .dial-hint { font-size: 10px; font-weight: 600; letter-spacing: 0.18em; fill: var(--text-faint); opacity: 0.75; }
-      #dialTicks .tick { stroke: var(--tick); stroke-width: 1.6; }
-      #dialTicks .tick-major { stroke: var(--tick-major); stroke-width: 2; }
+      .dial-hint { font-size: 9.5px; font-weight: 600; letter-spacing: 0.12em; fill: var(--dial-ink); opacity: 0.8; }
       /* AÇÃO PRIMÁRIA — tocar/parar na FAIXA INTERMEDIÁRIA, dentro
          da barra segmentada (a mesma caixa da barra de
          instrumentos do afinador): pílula de altura da faixa
@@ -871,9 +896,10 @@
          cartões de corda (superfície chapada, raio 22px), cada um
          com o número da batida e três segmentos empilhados — a
          força do acento é quantos segmentos acendem, de baixo pra
-         cima, como na folha de Acentos. Tocar em qualquer cartão
-         abre a folha de Acentos. A batida da vez acende os
-         segmentos em azul — o pulso contido da hierarquia. */
+         cima. Tocar num cartão alterna a força daquela batida ali
+         mesmo (forte → média → fraca → muda → forte), sem abrir
+         caixa nenhuma. A batida da vez acende os segmentos em
+         azul — o pulso contido da hierarquia. */
       .metro-beats { display: grid; gap: 11px; flex: 1 1 auto; width: 100%; min-height: 0; }
       .beat-card {
         border-radius: 22px; border: none;
@@ -927,57 +953,15 @@
       .sig-bar-opt.active { color: var(--bg); background: var(--text); font-size: 17px; }
       .sig-slash { align-self: center; color: var(--text-faint); font-size: 16px; font-weight: 600; padding: 0 1px; }
 
-      /* ---------- Folha inferior do metrônomo (só Acentos) ----------
-         Bottom sheet no padrão visual do app: superfície chapada,
-         cantos superiores de 28px, título + X redondo, subindo da
-         parte inferior sobre um fundo escurecido. É controle
-         ancorado embaixo: o respiro inferior soma a área segura
-         e a reserva do invólucro, como manda a regra das barras
-         inferiores. Só a folha de Acentos resta: subdivisão e
-         fórmula de compasso moram na barra de opções do cartão
-         inferior, sem folha. */
-      .sheet-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.45); }
-      .sheet-backdrop[hidden] { display: none; }
-      .sheet {
-        position: fixed; left: 0; right: 0; bottom: 0; z-index: 41;
-        margin: 0 auto; max-width: 560px;
-        background: var(--surface); border-radius: 28px 28px 0 0;
-        padding: 20px 20px calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-        transform: translateY(103%);
-        transition: transform .32s cubic-bezier(0.32, 1.1, 0.44, 1);
-      }
-      .sheet.open { transform: none; }
-      .sheet[hidden] { display: none; }
-      /* Folhas na MESMA hierarquia da tela: título em degrau médio
-         (abaixo do herói, acima das opções), fechar e nota em micro
-         apagado, opções recuadas em cinza — a escolha vigente se
-         marca em neutro de alto contraste (fundo na cor do texto),
-         nunca em cor cheia: o azul cheio é só do tocar/parar. */
-      .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-      .sheet-title { font-size: 17px; font-weight: 700; margin: 0; }
-      .sheet-x {
-        width: 34px; height: 34px; min-height: 34px; border-radius: 50%;
-        border: none; background: var(--bg); color: var(--text-dim); cursor: pointer; font-family: inherit;
-        display: flex; align-items: center; justify-content: center;
-        transition: transform .12s ease;
-      }
-      .sheet-x:active { transform: scale(0.9); }
-      .sheet-x svg { width: 15px; height: 15px; display: block; }
-      .sheet-note { font-size: 12px; color: var(--text-faint); margin: 12px 2px 0; line-height: 1.4; }
-      /* Acentos: uma barrinha por batida, três segmentos empilhados
-         (a força = quantos segmentos acendem, de baixo pra cima);
-         tocar alterna forte → média → fraca → muda → forte. */
-      .acc-bars { display: flex; gap: 10px; }
-      .acc-bar {
-        flex: 1 1 0; height: 104px; min-height: 104px;
-        border: none; border-radius: 18px; background: var(--bg);
-        padding: 8px; cursor: pointer; font-family: inherit;
-        display: flex; flex-direction: column-reverse; gap: 4px;
-        transition: transform .12s ease;
-      }
-      .acc-bar:active { transform: scale(0.96); }
-      .acc-seg { flex: 1 1 0; border-radius: 9px; background: var(--track-idle); display: block; }
-      .acc-seg.on { background: var(--text); }
+      /* ---------- SEM FOLHAS no metrônomo ----------
+         Nada no metrônomo abre caixa nova (pedido do Jonas):
+         subdivisão e fórmula moram na barra de opções do cartão
+         inferior e os acentos alternam no toque direto nos cartões
+         de batida — tudo muda na visão que já está na tela. */
+      /* Botões −/+ de BPM: segurar repete o passo (ver bindBpmHold
+         no script) — sem seleção de texto, sem chamada de toque
+         longo e sem gesto da página disputando o segurar. */
+      #bpmMinus, #bpmPlus { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
       @media (min-width: 900px) {
         /* Desktop: o metrônomo usa a MESMA grade de duas colunas
@@ -985,8 +969,8 @@
            com as mesmas grid-areas) — nenhum cartão muda de lugar
            ao trocar de modo. Só a escala interna do trio se ajusta:
            número um pouco maior, dial proporcional. */
-        .metro-dial { width: min(252px, 30vw, 32vh); }
-        .metro-bpm-num { font-size: 88px; }
+        .metro-dial { width: min(272px, 30vw, 38vh); }
+        .metro-bpm-num { font-size: 40px; }
       }
 
       @media (max-width: 380px) {
@@ -1162,10 +1146,10 @@
            faixa, batidas e opções empilhadas à direita. Só a
            escala interna do trio e das barras se compacta pra
            altura curta. */
-        .metro-bpm { margin-top: 24px; margin-bottom: 0; }
-        .metro-bpm-num { font-size: 54px; }
-        .metro-bpm-label { font-size: 9.5px; margin-top: 3px; }
-        .metro-dial { width: min(168px, 42vh); }
+        .metro-bpm { height: 40px; min-height: 40px; }
+        .metro-bpm-num { font-size: 30px; }
+        .metro-bpm-label { font-size: 9.5px; }
+        .metro-dial { width: min(184px, 48vh); }
         button.metro-play { height: 38px; min-height: 38px; font-size: 13.5px; gap: 7px; }
         button.metro-play svg { width: 15px; height: 15px; }
         .metro-beats { gap: 8px; }
@@ -1180,18 +1164,6 @@
         .sig-bar-opt { height: 32px; min-height: 32px; font-size: 13.5px; border-radius: 10px; }
         .sig-bar-opt.active { font-size: 15px; }
 
-        /* Folha de Acentos em paisagem: compacta pra caber na
-           altura curta, com respiro lateral nas áreas seguras. */
-        .sheet {
-          padding: 14px max(20px, env(safe-area-inset-right, 0px))
-            calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)))
-            max(20px, env(safe-area-inset-left, 0px));
-          max-height: calc(100vh - 10px);
-          overflow-y: auto;
-        }
-        .sheet-head { margin-bottom: 10px; }
-        .sheet-title { font-size: 17px; }
-        .acc-bar { height: 74px; min-height: 74px; }
       }
     </style>
   </head>
@@ -1287,16 +1259,19 @@
            afinador e a .metro-screen é display: contents, então
            trocar de modo não move cartão nenhum: (1) a coluna do
            visor, com o cabeçalho alinhado (o "k" à esquerda, o
-           DIAPASÃO à direita, nas mesmas proporções do afinador),
-           o BPM herói contido e o dial; (2) a faixa intermediária,
-           com o tocar/parar em pílula na barra segmentada e o
-           stepper fino de BPM na pílula espelho da oitava; (3) a
-           caixa das cordas, com a visualização das batidas/acentos
-           (tocar abre a folha de Acentos); (4) o cartão inferior,
-           com a barra de opções — subdivisão e fórmula de compasso
-           diretas, sem folha e sem controle de volume (o volume é
-           o do próprio aparelho). Nasce escondida; quem mostra é
-           o openMetronome do script (main ganha .metro-mode e as
+           DIAPASÃO à direita e o número de BPM centrado entre os
+           dois, na mesma linha horizontal), e o dial; (2) a faixa
+           intermediária, com o stepper fino de BPM na pílula
+           espelho da oitava À ESQUERDA e o tocar/parar em pílula
+           na barra segmentada À DIREITA (posições invertidas,
+           pedido do Jonas); (3) a caixa das cordas, com a
+           visualização das batidas/acentos (tocar num cartão
+           alterna a força do acento daquela batida, sem abrir
+           nada); (4) o cartão inferior, com a barra de opções —
+           subdivisão e fórmula de compasso diretas, sem folha e
+           sem controle de volume (o volume é o do próprio
+           aparelho). Nasce escondida; quem mostra é o
+           openMetronome do script (main ganha .metro-mode e as
            zonas do afinador — .tuner-zone — somem). -->
       <div class="metro-screen" id="metroScreen" hidden>
         <div class="side-col">
@@ -1318,7 +1293,7 @@
                 <path id="dialArcBot" d="M 51.3 269.7 A 155 155 0 0 0 288.7 269.7" fill="none" />
               </defs>
               <circle class="dial-face" cx="170" cy="170" r="126" />
-              <g id="dialTicks"></g>
+              <circle class="dial-glow" id="dialGlow" cx="170" cy="170" r="126" />
               <path class="dial-arc" id="dialArc" d="" fill="none" />
               <text class="dial-hint"><textPath href="#dialArcTop" xlink:href="#dialArcTop" startOffset="50%" text-anchor="middle">TOQUE PARA MARCAR O TEMPO</textPath></text>
               <text class="dial-hint"><textPath href="#dialArcBot" xlink:href="#dialArcBot" startOffset="50%" text-anchor="middle">GIRE PARA AJUSTAR</textPath></text>
@@ -1328,6 +1303,12 @@
         </div>
 
         <div class="instrument-row">
+          <div class="octave-pill" aria-label="Ajuste fino do andamento">
+            <span class="oct-label">BPM</span>
+            <button type="button" class="oct-btn" id="bpmMinus" aria-label="Diminuir o andamento — segure para repetir">−</button>
+            <span class="oct-val" id="bpmVal">100</span>
+            <button type="button" class="oct-btn" id="bpmPlus" aria-label="Aumentar o andamento — segure para repetir">+</button>
+          </div>
           <div class="segmented" role="group" aria-label="Tocar ou parar o metrônomo">
             <button type="button" class="metro-play" id="metroPlayBtn" aria-label="Tocar">
               <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5 L19 12 L8 18.5 Z" fill="currentColor"/></svg>
@@ -1335,16 +1316,10 @@
               <span id="metroPlayLabel">Tocar</span>
             </button>
           </div>
-          <div class="octave-pill" aria-label="Ajuste fino do andamento">
-            <span class="oct-label">BPM</span>
-            <button type="button" class="oct-btn" id="bpmMinus" aria-label="Diminuir 1 BPM">−</button>
-            <span class="oct-val" id="bpmVal">100</span>
-            <button type="button" class="oct-btn" id="bpmPlus" aria-label="Aumentar 1 BPM">+</button>
-          </div>
         </div>
 
         <div class="strings-viewport">
-          <div class="metro-beats" id="metroBeats" role="group" aria-label="Batidas do compasso — toque para abrir os acentos"></div>
+          <div class="metro-beats" id="metroBeats" role="group" aria-label="Batidas do compasso — toque numa batida para alternar a força do acento"></div>
         </div>
 
         <div class="controls">
@@ -1359,20 +1334,6 @@
         </div>
       </div>
     </main>
-
-    <!-- Folha inferior do metrônomo (só Acentos — subdivisão e
-         fórmula moram na barra de opções do cartão inferior):
-         fica fora do main, ancorada na parte inferior da janela,
-         sobre o fundo escurecido. -->
-    <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
-    <section class="sheet" id="sheetAccents" hidden aria-label="Acentos">
-      <div class="sheet-head">
-        <h2 class="sheet-title">Acentos</h2>
-        <button type="button" class="sheet-x" data-close-sheet aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 L19 19 M19 5 L5 19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></button>
-      </div>
-      <div class="acc-bars" id="accBars"></div>
-      <p class="sheet-note">Toque numa barrinha para alternar a força da batida: forte, média, fraca, muda.</p>
-    </section>
 
     <script>
       "use strict";
@@ -1629,17 +1590,18 @@
          o retorno), troca de instrumento, calibração (botões +/−
          e "padrão 440"), aviso do microfone e TODOS os controles
          do metrônomo (tocar/parar, stepper de BPM, cartões de
-         batida, folha de Acentos, barra de opções de subdivisão
-         e de fórmula de compasso). NENHUM retorno de controle usa
+         batida — que alternam o acento no toque —, barra de opções
+         de subdivisão e de fórmula de compasso). NENHUM retorno de controle usa
          pizzicato/pluck — conferido ponto a ponto: o único som
          de controle do app é este click tech (playUiClick/
          playTick). NÃO entra nos cartões de
          corda/nota (o som deles é a própria nota) nem no arrasto
          do slider do Lá (tom contínuo próprio, que não muda).
          O clique de batida do metrônomo é da MESMA família (ruído
-         em banda + sopro senoidal curto; ver playMetroClick):
-         batida normal discreta, acentuada um pouco mais presente
-         e aguda, subdivisão mais fraca — sem estridência. Tudo
+         em banda + sopro senoidal curto; ver playMetroClick), com
+         os três níveis de acento bem separados em altura, pico e
+         duração — forte, média e fraca se distinguem de ouvido — e
+         a subdivisão ainda mais fraca. Tudo
          passa pelo contexto único do app, com a sessão "ambient"
          aplicada (ensureCtx): no modo silencioso do iPhone, nada
          soa — nem click, nem batida, nem tons.
@@ -3373,9 +3335,9 @@
          flag é só limpa e vale o repouso. Junto, em segundo plano,
          pede a verificação de atualização do service worker. */
       function fullResetApp() {
-        // Metrônomo: para o clique, fecha a folha, sai do modo e
-        // volta aos padrões de fábrica dele (100 BPM, 4/4, sem
-        // subdivisão, acento só na primeira batida).
+        // Metrônomo: para o clique, sai do modo e volta aos
+        // padrões de fábrica dele (100 BPM, 4/4, sem subdivisão,
+        // acento só na primeira batida).
         resetMetronomeToFactory();
         // Invalida qualquer tentativa de microfone ainda pendente:
         // a resposta tardia dela não pode reabrir o afinador depois
@@ -3561,12 +3523,14 @@
          projetado (METRO_CLICK_LEVEL) e o volume quem define é o
          próprio aparelho, pelos botões/sistema.
          O clique é da mesma família do click da interface (ruído em
-         banda + sopro senoidal curto, ver playTick/playTickBody):
-         batida normal discreta (2,6 kHz), acentuada um pouco mais
-         presente e aguda (3,4 kHz + corpo a 1.760 Hz), subdivisão
-         mais fraca (2.050 Hz) — tudo pelo ganho fixo dos cliques,
-         no MESMO contexto do app (sessão "ambient": respeita o
-         modo silencioso do iPhone).
+         banda + sopro senoidal curto, ver playTick/playTickBody),
+         com os TRÊS níveis de acento bem separados pra diferença se
+         ESCUTAR (pedido do Jonas): forte (3,4 kHz, pico cheio +
+         corpo a 1.760 Hz), média (2,8 kHz, ~60% do pico, com um
+         sopro de corpo), fraca (2.150 Hz, ~30% do pico, mais
+         curta) e subdivisão ainda mais fraca (1.900 Hz) — tudo
+         pelo ganho fixo dos cliques, no MESMO contexto do app
+         (sessão "ambient": respeita o modo silencioso do iPhone).
          AGENDAMENTO PRECISO (lookahead, o padrão dos metrônomos
          web): um timer curto (25 ms) agenda os cliques com 120 ms
          de antecedência direto no relógio do AudioContext — o som
@@ -3601,38 +3565,36 @@
       var metroPlayBtn = el("metroPlayBtn");
       var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-      /* ---------- Figuras rítmicas (SVG desenhado na hora) ---------- */
+      /* ---------- Figuras rítmicas (SVG desenhado na hora) ----------
+         Desenho MINIMALISTA e metricamente consistente (pedido do
+         Jonas): uma geometria só pras oito figuras — cabeça cheia
+         elíptica levemente inclinada, haste fina de 1,8 à direita
+         da cabeça, travessões retos de espessura única, bandeirola
+         única e limpa na colcheia isolada e pausa de colcheia
+         reduzida ao essencial (ponto + traço inclinado). Grade de
+         48×40, cabeças sobre a linha de base y=31; o que muda de
+         figura pra figura é só contagem, travessões e pausas. */
       function subdivIcon(idx) {
-        function head(cx, r) { return '<ellipse cx="' + cx + '" cy="30" rx="' + r + '" ry="' + (r * 0.74).toFixed(1) + '" transform="rotate(-18 ' + cx + ' 30)"/>'; }
-        function stem(cx, r, top) { return '<rect x="' + (cx + r - 1.4).toFixed(1) + '" y="' + top + '" width="2.2" height="' + (30 - top) + '"/>'; }
-        function beam(x1, x2, y) { return '<rect x="' + x1 + '" y="' + y + '" width="' + (x2 - x1).toFixed(1) + '" height="4.6"/>'; }
-        function rest(cx) { return '<circle cx="' + (cx + 2) + '" cy="13" r="3.1"/><path d="M' + (cx + 4.5) + ' 10 L' + (cx - 1.5) + ' 30" stroke="currentColor" stroke-width="3.2" fill="none" stroke-linecap="round"/>'; }
-        function three() { return '<text x="24" y="9" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor" stroke="none">3</text>'; }
+        function head(cx, r) { return '<ellipse cx="' + cx + '" cy="31" rx="' + r + '" ry="' + (r * 0.72).toFixed(1) + '" transform="rotate(-16 ' + cx + ' 31)"/>'; }
+        function stem(cx, r, top) { return '<rect x="' + (cx + r - 1.7).toFixed(1) + '" y="' + top + '" width="1.8" height="' + (31 - top) + '"/>'; }
+        function beam(x1, x2, y, h) { return '<rect x="' + x1 + '" y="' + y + '" width="' + (x2 - x1).toFixed(1) + '" height="' + h + '"/>'; }
+        function rest(cx) { return '<circle cx="' + (cx + 1.5) + '" cy="16" r="2.7"/><path d="M' + (cx + 4.6) + ' 12 L' + (cx - 2) + ' 30" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/>'; }
+        function three() { return '<text x="24" y="9.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor" stroke="none">3</text>'; }
         var s = '<svg viewBox="0 0 48 40" aria-hidden="true" fill="currentColor">';
         switch (idx) {
-          case 0: s += head(22, 5.6) + stem(22, 5.6, 7); break;
-          case 1: s += head(13, 5.2) + head(35, 5.2) + stem(13, 5.2, 7) + stem(35, 5.2, 7) + beam(17.8, 39.8, 7); break;
-          case 2: s += rest(12) + head(34, 5.2) + stem(34, 5.2, 7) + '<path d="M38.8 7c4.5 1.8 6 5.4 4.6 10.4-1-4.4-2.4-6.4-4.6-7.4z"/>'; break;
-          case 3: s += head(9, 4.6) + head(24, 4.6) + head(39, 4.6) + stem(9, 4.6, 12) + stem(24, 4.6, 12) + stem(39, 4.6, 12) + beam(12.8, 42.8, 12) + three(); break;
-          case 4: s += rest(8) + head(24, 4.6) + head(39, 4.6) + stem(24, 4.6, 12) + stem(39, 4.6, 12) + beam(27.8, 42.8, 12) + three(); break;
-          case 5: s += head(9, 4.6) + rest(23) + head(39, 4.6) + stem(9, 4.6, 12) + stem(39, 4.6, 12) + beam(12.8, 42.8, 12) + three(); break;
-          case 6: s += head(9, 4.6) + head(24, 4.6) + rest(38) + stem(9, 4.6, 12) + stem(24, 4.6, 12) + beam(12.8, 27.8, 12) + three(); break;
-          case 7: s += head(7, 4.2) + head(18.5, 4.2) + head(30, 4.2) + head(41.5, 4.2) + stem(7, 4.2, 5) + stem(18.5, 4.2, 5) + stem(30, 4.2, 5) + stem(41.5, 4.2, 5) + beam(10.4, 44.9, 5) + beam(10.4, 44.9, 12.5); break;
+          case 0: s += head(24, 5.4) + stem(24, 5.4, 8); break;
+          case 1: s += head(14, 5.4) + head(34, 5.4) + stem(14, 5.4, 9) + stem(34, 5.4, 9) + beam(17.7, 39.5, 9, 4.2); break;
+          case 2: s += rest(12) + head(34, 5.4) + stem(34, 5.4, 9) + '<path d="M39.5 9 C44.3 11 45.8 15.2 44.3 21 C43.2 16.6 41.6 14.2 39.5 12.8 Z"/>'; break;
+          case 3: s += head(10, 4.8) + head(24, 4.8) + head(38, 4.8) + stem(10, 4.8, 13) + stem(24, 4.8, 13) + stem(38, 4.8, 13) + beam(13.1, 42.9, 13, 4) + three(); break;
+          case 4: s += rest(9) + head(24, 4.8) + head(38, 4.8) + stem(24, 4.8, 13) + stem(38, 4.8, 13) + beam(27.1, 42.9, 13, 4) + three(); break;
+          case 5: s += head(10, 4.8) + rest(23) + head(38, 4.8) + stem(10, 4.8, 13) + stem(38, 4.8, 13) + beam(13.1, 42.9, 13, 4) + three(); break;
+          case 6: s += head(10, 4.8) + head(24, 4.8) + rest(37) + stem(10, 4.8, 13) + stem(24, 4.8, 13) + beam(13.1, 28.9, 13, 4) + three(); break;
+          case 7: s += head(8, 4.4) + head(18.7, 4.4) + head(29.3, 4.4) + head(40, 4.4) + stem(8, 4.4, 7) + stem(18.7, 4.4, 7) + stem(29.3, 4.4, 7) + stem(40, 4.4, 7) + beam(10.7, 44.5, 7, 3.4) + beam(10.7, 44.5, 13, 3.4); break;
         }
         return s + '</svg>';
       }
-      /* ---------- Dial: tiques do aro e arco do andamento ---------- */
-      (function buildDialTicks() {
-        var g = el("dialTicks"), html = "";
-        for (var i = 0; i < 120; i++) {
-          var a = i * 3 * Math.PI / 180, major = i % 10 === 0;
-          var r1 = major ? 99 : 104, r2 = 115;
-          html += '<line x1="' + (170 + r1 * Math.cos(a)).toFixed(1) + '" y1="' + (170 + r1 * Math.sin(a)).toFixed(1) +
-                  '" x2="' + (170 + r2 * Math.cos(a)).toFixed(1) + '" y2="' + (170 + r2 * Math.sin(a)).toFixed(1) +
-                  '" class="' + (major ? "tick-major" : "tick") + '"/>';
-        }
-        g.innerHTML = html;
-      })();
+      /* ---------- Dial: arco do andamento (sem tiques — o disco
+         é liso, pedido do Jonas) ---------- */
       function dialPolar(r, deg) {
         var a = deg * Math.PI / 180;
         return [170 + r * Math.cos(a), 170 + r * Math.sin(a)];
@@ -3656,9 +3618,20 @@
         updateDialArc();
       }
 
+      /* ---------- Feedback tátil do andamento (pedido do Jonas):
+         um toque curto de vibração ao marcar o tempo (tap tempo) e
+         um tique a cada BPM cruzado no giro do dial. Onde a
+         plataforma não oferece vibração (o Safari do iPhone não
+         expõe a Vibration API), a chamada é simplesmente ignorada
+         e o gesto segue só com o retorno visual/sonoro. */
+      function haptic(ms) {
+        try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* sem vibração disponível */ }
+      }
+
       /* ---------- Dial: girar (arrastar em círculo) e tap tempo ---------- */
       var tapTimes = [];
       function dialTap() {
+        haptic(15);
         var now = performance.now();
         tapTimes = tapTimes.filter(function (t) { return now - t <= 2200; });
         tapTimes.push(now);
@@ -3675,7 +3648,7 @@
       }
       (function dialGestures() {
         var wrap = el("metroDialWrap");
-        var pid = null, cx = 0, cy = 0, lastA = 0, accum = 0, moved = false, downT = 0, sx = 0, sy = 0;
+        var pid = null, cx = 0, cy = 0, lastA = 0, accum = 0, moved = false, downT = 0, sx = 0, sy = 0, lastInt = null;
         function ang(x, y) { return Math.atan2(y - cy, x - cx); }
         wrap.addEventListener("pointerdown", function (e) {
           if (pid !== null) return;
@@ -3683,6 +3656,7 @@
           var r = wrap.getBoundingClientRect();
           cx = r.left + r.width / 2; cy = r.top + r.height / 2;
           lastA = ang(e.clientX, e.clientY);
+          lastInt = metro.bpm;
           accum = 0; moved = false; downT = performance.now(); sx = e.clientX; sy = e.clientY;
           try { wrap.setPointerCapture(pid); } catch (err) { /* sem captura: o gesto segue pelos eventos da janela */ }
           e.preventDefault();
@@ -3696,7 +3670,12 @@
           lastA = a;
           accum += d;
           if (Math.abs(accum) > 0.09 || Math.hypot(e.clientX - sx, e.clientY - sy) > 14) moved = true;
-          if (moved) setBpm(metro.bpmFloat + d * 57.2958 * 0.45); // ~0,45 BPM por grau girado
+          if (moved) {
+            setBpm(metro.bpmFloat + d * 57.2958 * 0.45); // ~0,45 BPM por grau girado
+            // Feedback tátil do giro: um tique curto a cada BPM
+            // inteiro cruzado — a roda "conta" os passos no dedo.
+            if (metro.bpm !== lastInt) { lastInt = metro.bpm; haptic(7); }
+          }
         });
         function end(e) {
           if (pid === null || e.pointerId !== pid) return;
@@ -3720,13 +3699,16 @@
       function playMetroClick(time, kind) {
         if (!audioCtx) return;
         var ctx = audioCtx, out = getMetroGain(ctx);
-        if (kind === "accent") {
-          playTick(ctx, out, time, 3400, 0.95, 0.055);
-          playTickBody(ctx, out, time, 1760, 0.10, 0.030);
-        } else if (kind === "beat") {
-          playTick(ctx, out, time, 2600, 0.60, 0.045);
-        } else { // subdivisão: mais fraca e mais grave
-          playTick(ctx, out, time, 2050, 0.32, 0.035);
+        if (kind === "accent") { // forte: pico cheio, o mais agudo, com corpo
+          playTick(ctx, out, time, 3400, 1.0, 0.060);
+          playTickBody(ctx, out, time, 1760, 0.16, 0.035);
+        } else if (kind === "beat") { // média: presente, claramente abaixo da forte
+          playTick(ctx, out, time, 2800, 0.62, 0.050);
+          playTickBody(ctx, out, time, 1560, 0.06, 0.025);
+        } else if (kind === "weak") { // fraca: curta, mais grave e bem mais baixa
+          playTick(ctx, out, time, 2150, 0.30, 0.040);
+        } else { // subdivisão: a mais fraca de todas
+          playTick(ctx, out, time, 1900, 0.17, 0.032);
         }
       }
       function metroScheduleStep(beat, subIdx, time) {
@@ -3737,7 +3719,7 @@
           // (level 0): a barrinha da vez continua andando, sem som
           // e sem pulso no número.
           metroQueue.push({ time: time, beat: beat, level: level });
-          if (level > 0 && pat[0]) playMetroClick(time, level >= 3 ? "accent" : "beat");
+          if (level > 0 && pat[0]) playMetroClick(time, level >= 3 ? "accent" : level === 2 ? "beat" : "weak");
         } else if (level > 0 && pat[subIdx]) {
           playMetroClick(time, "sub");
         }
@@ -3756,15 +3738,29 @@
         }
       }
       /* Pulso da batida CONTIDO (hierarquia visual): nada de piscar
-         a tela inteira — o número herói e o arco do dial NÃO pulsam.
-         O estado da batida se lê em dois pontos pequenos: o cartão
-         da batida da vez acende em azul na caixa das cordas e o
-         próprio botão tocar/parar dá um pulso curto de escala
-         (um pouco maior no acento forte). Com movimento reduzido,
-         só o cartão da batida anda. */
+         a tela inteira — o número do cabeçalho e o arco do dial NÃO
+         pulsam. O estado da batida se lê em pontos pequenos: o
+         cartão da batida da vez acende em azul na caixa das cordas,
+         o disco do dial dá uma PISCADINHA LUMINOSA leve a cada
+         tempo marcado (pedido do Jonas — um véu branco que sobe e
+         some sobre a face clara, um pouco mais visível no acento
+         forte) e o próprio botão tocar/parar dá um pulso curto de
+         escala (um pouco maior no acento forte). Com movimento
+         reduzido, só o cartão da batida anda. */
       function metroVisualPulse(beat, level) {
         var cards = el("metroBeats").children;
         for (var i = 0; i < cards.length; i++) cards[i].classList.toggle("now", i === beat);
+        var glow = el("dialGlow");
+        if (glow && glow.animate && !reduceMotion) {
+          try {
+            var glowPeak = level >= 3 ? 0.55 : level > 0 ? 0.32 : 0.15;
+            glow.animate([
+              { opacity: 0 },
+              { opacity: glowPeak, offset: 0.22 },
+              { opacity: 0 }
+            ], { duration: 280, easing: "ease-out" });
+          } catch (e) { /* sem WAAPI: a batida se lê só no cartão */ }
+        }
         if (level <= 0) return;
         if (metroPlayBtn.animate && !reduceMotion) {
           try {
@@ -3827,12 +3823,14 @@
         else metroStart();
       });
 
-      /* ---------- Batidas (caixa das cordas), barra de opções
-         (cartão inferior) e a folha de Acentos ---------- */
+      /* ---------- Batidas (caixa das cordas) e barra de opções
+         (cartão inferior) — tudo direto na tela, sem folha ---------- */
       /* Um cartão por batida dentro da caixa das cordas: número da
          batida + três segmentos (a força do acento = quantos
-         acendem, de baixo pra cima). Tocar em qualquer cartão abre
-         a folha de Acentos — é o gesto das "barrinhas de batida". */
+         acendem, de baixo pra cima). Tocar num cartão alterna a
+         força DAQUELA batida ali mesmo (forte → média → fraca →
+         muda → forte), sem abrir caixa nenhuma — os cartões já
+         estão dispostos na tela (pedido do Jonas). */
       function renderBeats() {
         var wrap = el("metroBeats");
         wrap.innerHTML = "";
@@ -3843,33 +3841,14 @@
             var b = document.createElement("button");
             b.type = "button";
             b.className = "beat-card";
-            b.setAttribute("aria-label", "Batida " + (idx + 1) + ": acento " + ["mudo", "fraco", "médio", "forte"][lvl] + " — toque para abrir os acentos");
+            b.setAttribute("aria-label", "Batida " + (idx + 1) + ": acento " + ["mudo", "fraco", "médio", "forte"][lvl] + " — toque para alternar a força");
             var segs = "";
             for (var sIdx = 0; sIdx < 3; sIdx++) segs += '<span class="beat-seg' + (sIdx < lvl ? " on" : "") + '"></span>';
             b.innerHTML = '<span class="beat-num">' + (idx + 1) + '</span><span class="beat-segs">' + segs + '</span>';
-            b.addEventListener("click", function () { playUiClick(); renderAccBars(); openSheet("sheetAccents"); });
-            wrap.appendChild(b);
-          })(i);
-        }
-      }
-      function renderAccBars() {
-        var wrap = el("accBars");
-        wrap.innerHTML = "";
-        for (var i = 0; i < metro.num; i++) {
-          (function (idx) {
-            var lvl = metro.accents[idx] || 0;
-            var b = document.createElement("button");
-            b.type = "button";
-            b.className = "acc-bar";
-            b.setAttribute("aria-label", "Batida " + (idx + 1) + ": " + ["muda", "fraca", "média", "forte"][lvl] + " — toque para alternar");
-            var segs = "";
-            for (var sIdx = 0; sIdx < 3; sIdx++) segs += '<span class="acc-seg' + (sIdx < lvl ? " on" : "") + '"></span>';
-            b.innerHTML = segs;
             b.addEventListener("click", function () {
               var cur = metro.accents[idx] || 0;
               metro.accents[idx] = cur === 0 ? 3 : cur - 1; // forte → média → fraca → muda → forte
               playUiClick();
-              renderAccBars();
               renderBeats();
             });
             wrap.appendChild(b);
@@ -3903,7 +3882,6 @@
         metro.accents.length = n;
         if (metroBeatIdx >= n) metroBeatIdx = 0;
         renderSigBar();
-        renderAccBars();
         renderBeats();
       }
       /* Fórmula de compasso DIRETA na barra de opções: numerador
@@ -3934,41 +3912,52 @@
           dens.appendChild(b);
         });
       }
-      var sheetBackdrop = el("sheetBackdrop");
-      var SHEET_IDS = ["sheetAccents"]; // só Acentos é folha; subdivisão e fórmula moram na barra de opções
-      function openSheet(id) {
-        closeSheets();
-        sheetBackdrop.hidden = false;
-        var sh = el(id);
-        sh.hidden = false;
-        // Dois quadros: o primeiro pinta a folha fora da tela
-        // (translateY), o segundo liga a transição de subida.
-        if (window.requestAnimationFrame) {
-          requestAnimationFrame(function () {
-            requestAnimationFrame(function () { sh.classList.add("open"); });
-          });
-        } else {
-          sh.classList.add("open");
+      /* ---------- Stepper fino de BPM (faixa intermediária) ----------
+         A pílula espelho da oitava, agora À ESQUERDA da faixa: −/+
+         de 1 em 1 BPM, com o valor no meio — o ajuste fino ao lado
+         do dial (girar) e do tap tempo (tocar no dial). SEGURAR
+         repete o passo (pedido do Jonas): o toque dá o primeiro
+         passo na hora; segurando, depois de uma pausa curta o
+         passo repete em ritmo constante e acelera se continuar
+         segurando — soltar, deslizar pra fora ou cancelar para na
+         hora. O clique que o navegador dispara depois do toque já
+         foi atendido pelo pointerdown e é ignorado; o clique de
+         TECLADO (sem pointerdown antes) continua valendo. O
+         retorno do toque é o click tech discreto, como em todos os
+         controles. */
+      function bindBpmHold(btn, dir) {
+        var delayT = null, repT = null, pointerUsed = false;
+        function step() { setBpm(metro.bpm + dir); }
+        function stop() {
+          if (delayT) { clearTimeout(delayT); delayT = null; }
+          if (repT) { clearInterval(repT); repT = null; }
         }
-      }
-      function closeSheets() {
-        sheetBackdrop.hidden = true;
-        SHEET_IDS.forEach(function (id) {
-          var sh = el(id);
-          if (sh) { sh.classList.remove("open"); sh.hidden = true; }
+        btn.addEventListener("pointerdown", function (e) {
+          pointerUsed = true;
+          playUiClick();
+          step();
+          stop();
+          delayT = setTimeout(function () {
+            repT = setInterval(step, 60);
+            delayT = setTimeout(function () {
+              if (repT) { clearInterval(repT); repT = setInterval(step, 28); }
+            }, 1000);
+          }, 380);
+          if (e.cancelable) e.preventDefault();
+        });
+        btn.addEventListener("pointerup", stop);
+        btn.addEventListener("pointercancel", stop);
+        btn.addEventListener("pointerleave", stop);
+        window.addEventListener("pointerup", stop);
+        btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+        btn.addEventListener("click", function () {
+          if (pointerUsed) { pointerUsed = false; return; }
+          playUiClick();
+          step();
         });
       }
-      sheetBackdrop.addEventListener("click", function () { closeSheets(); });
-      document.querySelectorAll("[data-close-sheet]").forEach(function (b) {
-        b.addEventListener("click", function () { playUiClick(); closeSheets(); });
-      });
-      /* ---------- Stepper fino de BPM (faixa intermediária) ----------
-         A pílula espelho da oitava: −/+ de 1 em 1 BPM, com o valor
-         no meio — o ajuste fino ao lado do dial (girar) e do tap
-         tempo (tocar no dial). O retorno do toque é o click tech
-         discreto, como em todos os controles. */
-      el("bpmMinus").addEventListener("click", function () { playUiClick(); setBpm(metro.bpm - 1); });
-      el("bpmPlus").addEventListener("click", function () { playUiClick(); setBpm(metro.bpm + 1); });
+      bindBpmHold(el("bpmMinus"), -1);
+      bindBpmHold(el("bpmPlus"), 1);
 
       /* ---------- Troca de modo: entrar e sair do metrônomo ---------- */
       function renderMetroAll() {
@@ -3976,17 +3965,15 @@
         el("bpmVal").textContent = metro.bpm;
         updateDialArc();
         renderBeats();
-        renderAccBars();
         renderSubBar();
         renderSigBar();
       }
-      /* Abrir o metrônomo: o clique para (se tocava), as folhas
-         fecham e a escuta do afinador PAUSA com a captura mantida
-         viva (stopListeningForLeave) — nenhum pedido novo na volta. */
+      /* Abrir o metrônomo: o clique para (se tocava) e a escuta do
+         afinador PAUSA com a captura mantida viva
+         (stopListeningForLeave) — nenhum pedido novo na volta. */
       function openMetronome() {
         if (metroOpen) return;
         metroStop();
-        closeSheets();
         stopListeningForLeave();
         metroOpen = true;
         metroMain.classList.add("metro-mode");
@@ -4002,7 +3989,6 @@
       function exitMetronome(toTuner) {
         if (!metroOpen) return;
         metroStop();
-        closeSheets();
         metroOpen = false;
         metroMain.classList.remove("metro-mode");
         metroScreen.hidden = true;
@@ -4015,11 +4001,10 @@
       }
       /* Padrões de fábrica do metrônomo — usados na montagem e na
          reinicialização completa (fullResetApp): para o clique,
-         fecha a folha, sai do modo e repõe 100 BPM, 4/4, sem
-         subdivisão e acento só na primeira batida. */
+         sai do modo e repõe 100 BPM, 4/4, sem subdivisão e acento
+         só na primeira batida. */
       function resetMetronomeToFactory() {
         metroStop();
-        closeSheets();
         if (metroOpen) {
           metroOpen = false;
           metroMain.classList.remove("metro-mode");
