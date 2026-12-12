@@ -799,8 +799,9 @@
          (pílula espelho da oitava) e o tocar/parar à direita
          (pílula na barra segmentada) — posições invertidas a
          pedido do Jonas; a CAIXA DAS CORDAS recebe a visualização
-         das batidas/acentos (um cartão por batida; tocar no cartão
-         alterna a força do acento dele, sem abrir nada); o CARTÃO
+         das batidas/acentos (um cartão por batida; tocar num
+         segmento seleciona a força do acento dele, sem abrir
+         nada); o CARTÃO
          INFERIOR recebe a barra de opções — subdivisão e fórmula
          de compasso diretas, à vista e a um toque (sem folha).
          SEM VOLUME (pedido do Jonas): não há controle de volume —
@@ -927,10 +928,13 @@
          24px/10px no compacto de paisagem), cada um
          com o número da batida e três segmentos empilhados — a
          força do acento é quantos segmentos acendem, de baixo pra
-         cima. Tocar num cartão alterna a força daquela batida ali
-         mesmo (forte → média → fraca → muda → forte), sem abrir
-         caixa nenhuma. A batida da vez acende os segmentos em
-         azul — o pulso contido da hierarquia. */
+         cima. Tocar num segmento SELECIONA a força daquela batida
+         na hora: a faixa tocada (de baixo pra cima: fraca, média,
+         forte) vira o nível do acento; tocar de novo na faixa do
+         nível vigente desce um degrau, até o mudo; tocar na faixa
+         do número alterna no ciclo (forte → média → fraca → muda
+         → forte). Sem abrir caixa nenhuma. A batida da vez acende
+         os segmentos em azul — o pulso contido da hierarquia. */
       .metro-beats { display: grid; gap: 11px; flex: 1 1 auto; width: 100%; min-height: 0; }
       .beat-card {
         border-radius: 30px; border: none;
@@ -944,9 +948,10 @@
       /* TOQUE NO RETÂNGULO INTEIRO (pedido do Jonas): número e
          segmentos são pointer-events: none — quem recebe o toque
          é sempre o cartão (o botão) inteiro, inclusive por cima
-         das barrinhas, então tocar em qualquer ponto do retângulo
-         alterna o nível daquele tempo, sem mirar fora dos
-         segmentos. */
+         das barrinhas, sem mirar fora dos segmentos. A POSIÇÃO do
+         toque dentro da pilha de segmentos é que decide o nível
+         selecionado (ver a seleção direta em renderBeats): a
+         faixa tocada vira o acento daquele tempo na hora. */
       .beat-num { font-size: 13px; font-weight: 700; color: var(--text-faint); text-align: center; font-variant-numeric: tabular-nums; line-height: 1; pointer-events: none; }
       .beat-segs { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column-reverse; gap: 4px; pointer-events: none; }
       .beat-seg { flex: 1 1 0; border-radius: 14px; background: var(--track-idle); display: block; transition: background .12s ease; pointer-events: none; }
@@ -1308,8 +1313,8 @@
            espelho da oitava À ESQUERDA e o tocar/parar em pílula
            na barra segmentada À DIREITA (posições invertidas,
            pedido do Jonas); (3) a caixa das cordas, com a
-           visualização das batidas/acentos (tocar num cartão
-           alterna a força do acento daquela batida, sem abrir
+           visualização das batidas/acentos (tocar num segmento
+           seleciona a força do acento daquela batida, sem abrir
            nada); (4) o cartão inferior, com a barra de opções —
            subdivisão e fórmula de compasso diretas, sem folha e
            sem controle de volume (o volume é o do próprio
@@ -1368,7 +1373,7 @@
         </div>
 
         <div class="strings-viewport">
-          <div class="metro-beats" id="metroBeats" role="group" aria-label="Batidas do compasso — toque numa batida para alternar a força do acento"></div>
+          <div class="metro-beats" id="metroBeats" role="group" aria-label="Batidas do compasso — toque num segmento de uma batida para selecionar a força do acento dela"></div>
         </div>
 
         <div class="controls">
@@ -1646,7 +1651,7 @@
          o retorno), troca de instrumento, calibração (botões +/−
          e "padrão 440"), aviso do microfone e TODOS os controles
          do metrônomo (tocar/parar, stepper de BPM, cartões de
-         batida — que alternam o acento no toque —, barra de opções
+         batida — que selecionam o acento no toque —, barra de opções
          de subdivisão e de fórmula de compasso). NENHUM retorno de controle usa
          pizzicato/pluck — conferido ponto a ponto: o único som
          de controle do app é este click tech (playUiClick/
@@ -4388,10 +4393,11 @@
          (cartão inferior) — tudo direto na tela, sem folha ---------- */
       /* Um cartão por batida dentro da caixa das cordas: número da
          batida + três segmentos (a força do acento = quantos
-         acendem, de baixo pra cima). Tocar num cartão alterna a
-         força DAQUELA batida ali mesmo (forte → média → fraca →
-         muda → forte), sem abrir caixa nenhuma — os cartões já
-         estão dispostos na tela (pedido do Jonas). */
+         acendem, de baixo pra cima). Tocar num SEGMENTO seleciona
+         a força DAQUELA batida na hora — a faixa tocada é o nível
+         escolhido (ver a seleção direta no handler de clique) —,
+         sem abrir caixa nenhuma: os cartões já estão dispostos na
+         tela (pedido do Jonas). */
       function renderBeats() {
         var wrap = el("metroBeats");
         wrap.innerHTML = "";
@@ -4402,13 +4408,41 @@
             var b = document.createElement("button");
             b.type = "button";
             b.className = "beat-card";
-            b.setAttribute("aria-label", "Batida " + (idx + 1) + ": acento " + ["mudo", "fraco", "médio", "forte"][lvl] + " — toque para alternar a força");
+            b.setAttribute("aria-label", "Batida " + (idx + 1) + ": acento " + ["mudo", "fraco", "médio", "forte"][lvl] + " — toque num segmento para selecionar a força do acento");
             var segs = "";
             for (var sIdx = 0; sIdx < 3; sIdx++) segs += '<span class="beat-seg' + (sIdx < lvl ? " on" : "") + '"></span>';
             b.innerHTML = '<span class="beat-num">' + (idx + 1) + '</span><span class="beat-segs">' + segs + '</span>';
-            b.addEventListener("click", function () {
+            b.addEventListener("click", function (ev) {
               var cur = metro.accents[idx] || 0;
-              metro.accents[idx] = cur === 0 ? 3 : cur - 1; // forte → média → fraca → muda → forte
+              var next = null;
+              /* SELEÇÃO DIRETA DO ACENTO TOCADO (pedido do Jonas,
+                 correção refeita): o toque cai sobre um dos três
+                 segmentos empilhados do cartão — a faixa tocada É
+                 o nível escolhido, contado de baixo pra cima
+                 (faixa de baixo = fraca, do meio = média, de cima
+                 = forte), e o acento daquela batida vira esse nível
+                 na hora. Tocar de novo na faixa do nível vigente
+                 desce um degrau (forte → média → fraca → muda),
+                 que é o caminho pra silenciar a batida. Fora dos
+                 segmentos (a faixa do número, ou clique de teclado,
+                 sem posição), vale o ciclo antigo: forte → média →
+                 fraca → muda → forte. Antes, TODO toque só descia
+                 um degrau no ciclo: quem tocava no segmento de cima
+                 querendo "forte" via o acento descer (ou apagar) —
+                 a seleção não seguia o toque, e era isso que o
+                 Jonas relatava como "não funciona". */
+              var segsEl = b.querySelector(".beat-segs");
+              if (segsEl && ev && typeof ev.clientY === "number" && ev.clientY > 0) {
+                var r = segsEl.getBoundingClientRect();
+                if (r.height > 0 && ev.clientY >= r.top && ev.clientY <= r.bottom) {
+                  var band = Math.floor((r.bottom - ev.clientY) / (r.height / 3)) + 1;
+                  if (band < 1) band = 1;
+                  if (band > 3) band = 3;
+                  next = band === cur ? band - 1 : band;
+                }
+              }
+              if (next === null) next = cur === 0 ? 3 : cur - 1;
+              metro.accents[idx] = next;
               playUiClick();
               renderBeats();
             });
