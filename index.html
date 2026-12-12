@@ -1506,7 +1506,12 @@
       function startTone(freq, key) {
         cancelPendingExitSuspend(); // som novo dentro da janela da saída: o contexto não dorme
         toneSwitching = true;
-        stopTone();
+        // Troca direta de um tom pra outro (v59): o tom antigo sai
+        // no fade CURTO (120 ms, stopTone(true)) — no fade normal
+        // de 250 ms os dois tons se sobrepunham por um quarto de
+        // segundo, que era o embaralhado/chiado ao passar de uma
+        // corda pra outra com o som aberto.
+        stopTone(true);
         toneSwitching = false;
         var ctx = ensureCtx();
         var t = ctx.currentTime;
@@ -1549,7 +1554,7 @@
         filter.connect(master);
         master.connect(comp);
         comp.connect(ctx.destination);
-        toneNodes = { oscs: oscs, mults: mults, gain: master, filter: filter };
+        toneNodes = { oscs: oscs, mults: mults, gain: master, filter: filter, comp: comp };
         playingKey = key;
         freqHistory = [];
         refreshPlayingUI();
@@ -1669,15 +1674,27 @@
         if (!toneNodes) { playingKey = null; refreshPlayingUI(); reacquireMicAfterTone(); return; }
         var nodes = toneNodes; toneNodes = null; playingKey = null;
         var t = audioCtx.currentTime;
-        // Fade normal de 250 ms; na saída pra tela de escolha
-        // (fast), um fade curto de 120 ms — termina bem antes do
-        // suspend agendado da saída (250 ms), sem corte seco.
+        // Fade normal de 250 ms; com fast, um fade curto de 120 ms —
+        // usado na saída pra tela de escolha (termina bem antes do
+        // suspend agendado da saída, 250 ms, sem corte seco) e na
+        // troca direta de um tom pra outro (ver startTone).
         var fade = fast ? 0.12 : 0.25;
         try {
           nodes.gain.gain.cancelScheduledValues(t);
           nodes.gain.gain.setValueAtTime(nodes.gain.gain.value, t);
           nodes.gain.gain.linearRampToValueAtTime(0, t + fade);
           nodes.oscs.forEach(function (o) { o.stop(t + fade + 0.05); });
+          // Limpeza da cadeia já silenciosa (v59): depois do fade,
+          // desconectar ganho/filtro/compressor — cada startTone
+          // cria filtro e compressor novos e, sem desligar os
+          // antigos, cadeias mudas se acumulavam no contexto a
+          // cada troca de tom.
+          var dead = nodes;
+          setTimeout(function () {
+            try { dead.gain.disconnect(); } catch (e) { /* já desligado */ }
+            try { if (dead.filter) dead.filter.disconnect(); } catch (e) { /* já desligado */ }
+            try { if (dead.comp) dead.comp.disconnect(); } catch (e) { /* já desligado */ }
+          }, (fade + 0.1) * 1000);
         } catch (e) { /* contexto já fechado */ }
         refreshPlayingUI();
         if (listening) setDisplayIdle("Escutando… toque uma corda");
@@ -1825,18 +1842,28 @@
         });
       }
 
-      /* Segmented control */
-      document.querySelectorAll(".segmented button").forEach(function (b) {
+      /* Segmented control — SÓ os botões de instrumento (data-inst).
+         O botão tocar/parar do metrônomo mora numa .segmented
+         própria e NÃO é instrumento: sem o recorte [data-inst], o
+         clique nele também disparava este handler — um click da
+         interface EXTRA por cima da passagem do metrônomo e um
+         stopTone indevido a cada Tocar/Parar (v59). */
+      document.querySelectorAll(".segmented button[data-inst]").forEach(function (b) {
         b.addEventListener("click", function () {
-          playUiClick();
-          document.querySelectorAll(".segmented button").forEach(function (x) { x.classList.remove("active"); });
+          var wasSounding = !!toneNodes;
+          document.querySelectorAll(".segmented button[data-inst]").forEach(function (x) { x.classList.remove("active"); });
           b.classList.add("active");
           currentInstrument = b.dataset.inst;
-          if (playingKey && playingKey.indexOf("midi:") === 0) stopTone();
+          if (playingKey && playingKey.indexOf("midi:") === 0) stopTone(true);
           octaveShift = 0;
           octVal.textContent = "0";
           renderStrings(0);
           savePrefs();
+          // Click sequenciado como nas trocas de tela (v59): com
+          // um tom soando, o tom sai no fade curto e o click só
+          // soa depois dele (~150 ms), nunca por cima do tom.
+          if (wasSounding) setTimeout(playUiClick, 150);
+          else playUiClick();
         });
       });
 
@@ -2007,6 +2034,12 @@
           nodes.gain.gain.setValueAtTime(nodes.gain.gain.value, t);
           nodes.gain.gain.linearRampToValueAtTime(0, t + 0.08);
           nodes.oscs.forEach(function (entry) { entry.o.stop(t + 0.12); });
+          // Cadeia silenciosa desconectada depois do fade (v59),
+          // como no stopTone: sem acúmulo de nós a cada arrasto.
+          var deadDrag = nodes;
+          setTimeout(function () {
+            try { deadDrag.gain.disconnect(); } catch (e) { /* já desligado */ }
+          }, 220);
         } catch (e) { /* contexto já fechado */ }
       }
       window.addEventListener("pointerup", stopDragTone);
@@ -2466,11 +2499,12 @@
           try { var p = audioCtx.suspend(); if (p && p.catch) p.catch(function () { /* segue como está */ }); } catch (e) { /* sem contexto */ }
         }
       }
-      /* ===== SAÍDA DE ÁUDIO SEQUENCIADA (volta à tela de escolha) =====
+      /* ===== SAÍDA DE ÁUDIO SEQUENCIADA (todas as trocas de tela) =====
          Suspender o contexto NO MESMO INSTANTE em que o fade do tom
          começa cortava o fade no meio — e o corte seco era o chiado
-         que o Jonas ouvia ao tocar no "k" com um tom soando. Na
-         saída pra tela de escolha, então, o suspend é AGENDADO pra
+         que o Jonas ouvia ao tocar no "k" com um tom soando. Em
+         qualquer troca de tela (volta à escolha, abertura do
+         metrônomo, saída da vista), então, o suspend é AGENDADO pra
          ~250 ms depois do início da saída (scheduleExitSuspend):
          tempo de o fade curto do tom (120 ms, ver stopTone(true))
          terminar e de os cliques do metrônomo já agendados na
@@ -3248,7 +3282,9 @@
       document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "hidden" || document.hidden) {
           metroStop(); // o clique do metrônomo não atravessa a saída da vista
-          stopListeningForLeave();
+          // Suspend adiado (v59): um tom soando sai no fade curto
+          // antes de o contexto dormir — nunca cortado no meio.
+          stopListeningForLeave(true);
         } else if (document.visibilityState === "visible") {
           // AUTOCURA (v37): "escutando" com trilhas mortas volta à espera.
           if (healStaleListeningState()) return;
@@ -3938,6 +3974,17 @@
           var p = ctx.resume();
           if (p && p.catch) p.catch(function () { /* retoma no próximo toque */ });
         }
+        // Repõe o ganho dos cliques que um metroStop anterior
+        // zerou pra silenciar os cliques já agendados (ver
+        // metroStop): rampa curta de volta ao nível fixo,
+        // concluída antes do primeiro clique (agendado a +80 ms).
+        var mGain = getMetroGain(ctx);
+        try {
+          var mt = ctx.currentTime;
+          mGain.gain.cancelScheduledValues(mt);
+          mGain.gain.setValueAtTime(mGain.gain.value, mt);
+          mGain.gain.linearRampToValueAtTime(METRO_CLICK_LEVEL, mt + 0.03);
+        } catch (e) { /* ganho fica onde está */ }
         metro.playing = true;
         metroBeatIdx = 0;
         metroSubIdx = 0;
@@ -3954,6 +4001,23 @@
         if (metroTimer) { clearInterval(metroTimer); metroTimer = null; }
         metro.playing = false;
         metroQueue = [];
+        // SILENCIA os cliques JÁ AGENDADOS na janela de lookahead
+        // (0,12 s — v59): eles já viraram nós de áudio quando o
+        // timer para, então o clearInterval não os alcança — sem
+        // isto, seguiam soando por cima do próximo som (o click
+        // da interface na troca de tela, o tom do afinador), que
+        // era a sobreposição/chiado das passagens com o metrônomo
+        // tocando. O ganho dos cliques desce a zero em rampa de
+        // 50 ms (sem corte seco) e o metroStart o repõe ao nível
+        // fixo na próxima partida.
+        if (audioCtx && metroGainCache && metroGainCache.ctx === audioCtx) {
+          try {
+            var mg = metroGainCache.node, gt = audioCtx.currentTime;
+            mg.gain.cancelScheduledValues(gt);
+            mg.gain.setValueAtTime(mg.gain.value, gt);
+            mg.gain.linearRampToValueAtTime(0, gt + 0.05);
+          } catch (e) { /* contexto fechando: nada a silenciar */ }
+        }
         if (metroPlayBtn) {
           metroPlayBtn.classList.remove("playing");
           metroPlayBtn.setAttribute("aria-label", "Tocar");
@@ -3967,7 +4031,12 @@
         }
       }
       metroPlayBtn.addEventListener("click", function () {
-        if (metro.playing) { metroStop(); playUiClick(); }
+        if (metro.playing) {
+          metroStop();
+          // O click espera os cliques já agendados se calarem
+          // (o ganho deles zera em 50 ms — ver metroStop, v59).
+          setTimeout(playUiClick, 120);
+        }
         else metroStart();
       });
 
@@ -4118,11 +4187,16 @@
       }
       /* Abrir o metrônomo: o clique para (se tocava) e a escuta do
          afinador PAUSA com a captura mantida viva
-         (stopListeningForLeave) — nenhum pedido novo na volta. */
+         (stopListeningForLeave) — nenhum pedido novo na volta.
+         A pausa é SEQUENCIADA (v59, stopListeningForLeave(true)):
+         um tom soando sai no fade curto de 120 ms e o suspend do
+         contexto é agendado pra 250 ms — antes, a abertura do
+         metrônomo suspendia no mesmo instante e cortava o fade
+         do tom no meio, o mesmo chiado da saída pelo "k". */
       function openMetronome() {
         if (metroOpen) return;
         metroStop();
-        stopListeningForLeave();
+        stopListeningForLeave(true);
         metroOpen = true;
         metroMain.classList.add("metro-mode");
         metroScreen.hidden = false;
@@ -4198,7 +4272,16 @@
       // O diapasão do metrônomo: volta ao afinador.
       var metroForkBtn = el("metroForkBtn");
       metroForkBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
-      metroForkBtn.addEventListener("click", function () { playUiClick(); exitMetronome(true); });
+      metroForkBtn.addEventListener("click", function () {
+        // Passagem sequenciada (v59): com o metrônomo tocando, os
+        // cliques agendados se calam no metroStop (dentro de
+        // exitMetronome) e o click da interface só soa depois
+        // (~150 ms) — nunca empilhado sobre a última batida.
+        var wasPlaying = metro.playing;
+        exitMetronome(true);
+        if (wasPlaying) setTimeout(playUiClick, 150);
+        else playUiClick();
+      });
       // Montagem da tela: desenha batidas, barra de opções e dial no padrão.
       renderMetroAll();
 
@@ -4308,11 +4391,26 @@
       // não pode religar a escuta no meio do gesto que a pausa.
       var modeMetroBtn = el("modeMetroBtn");
       modeMetroBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
-      modeMetroBtn.addEventListener("click", function () { playUiClick(); openMetronome(); });
+      modeMetroBtn.addEventListener("click", function () {
+        // Passagem sequenciada (v59): com um tom soando, ele sai
+        // no fade curto dentro de openMetronome e o click só soa
+        // depois (~150 ms) — nunca por cima do tom.
+        var wasSounding = !!toneNodes;
+        openMetronome();
+        if (wasSounding) setTimeout(playUiClick, 150);
+        else playUiClick();
+      });
       // Cartão do metrônomo na tela de escolha: abre o metrônomo.
       var waitMetroBtn = el("waitMetroBtn");
       waitMetroBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
-      waitMetroBtn.addEventListener("click", function (e) { e.stopPropagation(); e.preventDefault(); playUiClick(); openMetronome(); });
+      waitMetroBtn.addEventListener("click", function (e) {
+        e.stopPropagation(); e.preventDefault();
+        // Mesma passagem sequenciada do botão do canto (v59).
+        var wasSounding = !!toneNodes;
+        openMetronome();
+        if (wasSounding) setTimeout(playUiClick, 150);
+        else playUiClick();
+      });
       /* (O mecanismo de altura standalone da v39 — classe "standalone"
          e variável --app-h medidas por window.innerHeight — foi
          REMOVIDO na v41: o main agora é position: fixed com
