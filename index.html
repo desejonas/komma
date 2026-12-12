@@ -697,6 +697,13 @@
           align-items: stretch;
         }
         .side-col { grid-area: side; align-self: stretch; }
+        /* Desktop SEM tela cheia (pedido do Jonas, v37): o botão de
+           ampliar some só aqui — no celular ele permanece como está.
+           Sem ele, o botão do metrônomo fica sozinho no canto superior
+           direito do visor, na posição do canto (top/right 12px), sem
+           nenhum deslocamento por um vizinho que não existe mais. */
+        .fs-btn { display: none; }
+        .mode-btn { top: 12px; right: 12px; }
         .display {
           padding: 28px 26px 22px;
         }
@@ -915,29 +922,24 @@
         wrap.innerHTML = html;
       })();
 
-      /* ================= Preferências salvas no aparelho =================
-         Instrumento, oitava e calibração ficam guardados neste aparelho e
-         voltam sozinhos na próxima abertura. Se o armazenamento estiver
-         indisponível (modo privado, iframe sem permissão), o afinador
-         simplesmente abre nos padrões — nada quebra. */
-      var PREFS_KEY = "afinador:prefs";
-      function savePrefs() {
-        try {
-          localStorage.setItem(PREFS_KEY, JSON.stringify({
-            inst: currentInstrument, oct: octaveShift, a4: a4
-          }));
-        } catch (e) { /* armazenamento indisponível: segue sem salvar */ }
-      }
+      /* ================= Sem preferências restauradas (v37) =================
+         Correção ampliada do Jonas, no lugar do pedido só da oitava:
+         ao ABRIR ou ATUALIZAR, TODAS as opções nascem do padrão de
+         fábrica — oitava 0, Lá de referência em 440 Hz, instrumento
+         Violino e a página na tela de escolha, como numa primeira
+         visita. NENHUMA preferência é lida na carga: o que versões
+         antigas gravaram neste aparelho fica intocado no armazenamento
+         e simplesmente nunca é aplicado. Dentro da sessão os controles
+         funcionam normalmente; foi atualizar, volta tudo ao padrão.
+         Por isso savePrefs é intencionalmente um no-op (nada é gravado,
+         já que nada seria lido) e loadPrefs só reafirma os padrões —
+         as duas funções seguem existindo porque os controles as chamam
+         nos pontos de sempre, sem nenhum efeito colateral. */
+      function savePrefs() { /* sem persistência: ver o bloco acima */ }
       function loadPrefs() {
-        try {
-          var raw = localStorage.getItem(PREFS_KEY);
-          if (!raw) return;
-          var p = JSON.parse(raw);
-          if (!p) return;
-          if (p.inst && INSTRUMENTS[p.inst]) currentInstrument = p.inst;
-          if (typeof p.oct === "number") octaveShift = Math.max(-4, Math.min(4, Math.round(p.oct)));
-          if (typeof p.a4 === "number") a4 = Math.min(466, Math.max(392, Math.round(p.a4 * 2) / 2));
-        } catch (e) { /* armazenamento indisponível: abre nos padrões */ }
+        currentInstrument = "violin";
+        octaveShift = 0;
+        a4 = 440;
       }
 
       /* ================= Música: conversões ================= */
@@ -1846,7 +1848,7 @@
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
         if (micInFlight) return;
         micInFlight = true;
-        navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+        requestMicWithRetry({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
           .then(function (stream) {
             micInFlight = false;
             if (document.visibilityState === "hidden" || document.hidden) {
@@ -1874,6 +1876,146 @@
         if (!micStream) return false;
         var tracks = micStream.getAudioTracks();
         return tracks.length > 0 && tracks[0].readyState === "live";
+      }
+
+      /* ===== Blindagem do microfone contra o caso ATUALIZAR (v37) =====
+         No iPhone, depois de atualizar a página o microfone não pegava
+         (fechar e abrir funcionava): logo após um reload, a captura da
+         página anterior ainda está sendo desfeita pelo sistema, e a
+         página restaurada do cache (bfcache) pode voltar com objetos
+         de áudio mortos mas flags dizendo "escutando". Três defesas,
+         sem mudar nada visual:
+         (a) retentativa automática em erros transitórios,
+         (b) reset completo em restauração do bfcache (persisted),
+         (c) autocura quando o estado diz "escutando" mas as trilhas
+         morreram. Negação real de permissão nunca entra na retentativa. */
+      function isPermissionDeniedError(err) {
+        return !!(err && (err.name === "NotAllowedError" || err.name === "SecurityError"));
+      }
+      function isTransientMicError(err) {
+        if (!err || isPermissionDeniedError(err)) return false;
+        var n = err.name || "";
+        return n === "NotReadableError" || n === "AbortError" ||
+               n === "TrackStartError" || n === "InvalidStateError" ||
+               n === "UnknownError" || n === "OperationError";
+      }
+      var MIC_RETRY_DELAYS = [300, 800, 1500]; // até 3 retentativas, pausas crescentes
+      /* Pede o microfone com retentativa automática SÓ em erros
+         transitórios (dispositivo ocupado / em desmontagem, típico
+         logo após um reload). A PRIMEIRA chamada sai de forma síncrona
+         quando esta função é invocada — dentro do gesto do usuário,
+         como o caminho sempre exigiu; só as retentativas são
+         assíncronas (setTimeout), ainda dentro da mesma tentativa do
+         toque: quem chamou só vê sucesso ou a falha final, depois da
+         última pausa. NotAllowedError/SecurityError rejeitam na hora,
+         sem nenhuma retentativa. */
+      function requestMicWithRetry(constraints) {
+        var retryIndex = 0;
+        function tryOnce() {
+          return navigator.mediaDevices.getUserMedia(constraints).catch(function (err) {
+            if (!isTransientMicError(err)) throw err;
+            if (retryIndex >= MIC_RETRY_DELAYS.length) throw err;
+            var delay = MIC_RETRY_DELAYS[retryIndex];
+            retryIndex++;
+            return new Promise(function (resolve) { setTimeout(resolve, delay); }).then(tryOnce);
+          });
+        }
+        return tryOnce();
+      }
+      /* Desmonta só o grafo do microfone (fonte/ganho/analisador) e
+         para as trilhas, sem tocar no contexto nem nos tons. */
+      function teardownMicGraph() {
+        if (micSource) { try { micSource.disconnect(); } catch (e) { /* já desligado */ } micSource = null; }
+        if (micGain) { try { micGain.disconnect(); } catch (e) { /* já desligado */ } micGain = null; }
+        if (analyser) { try { analyser.disconnect(); } catch (e) { /* já desligado */ } analyser = null; }
+        if (micStream) {
+          try { micStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { /* já parada */ } }); } catch (e) { /* sem trilhas */ }
+          micStream = null;
+        }
+      }
+      /* (b) RESET COMPLETO para restauração do bfcache: a página
+         voltou congelada (pageshow persisted) — trilhas paradas,
+         contexto de áudio FECHADO (não só suspenso), nós de tom e de
+         arrasto descartados e TODAS as flags do microfone limpas.
+         O próximo toque é uma partida fria de verdade, igual a
+         fechar e abrir: contexto novo, pedido novo. */
+      function resetMicStateForBfcache() {
+        micAttemptSeq++; // invalida qualquer tentativa pendente da vida anterior da página
+        clearTimeout(micWatchdogTimer);
+        listening = false;
+        loopActive = false;
+        if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
+        teardownMicGraph();
+        // Tons e pizzicato viviam no contexto que vai fechar: descarta
+        // os nós sem tentar rampas num contexto morto.
+        toneNodes = null;
+        playingKey = null;
+        dragTone = null;
+        if (dragIdleTimer) { clearTimeout(dragIdleTimer); dragIdleTimer = null; }
+        pizzBus = null;
+        if (audioCtx) {
+          var oldCtx = audioCtx;
+          audioCtx = null;
+          try { oldCtx.onstatechange = null; } catch (e) { /* sem handler */ }
+          try { var cp = oldCtx.close(); if (cp && cp.catch) cp.catch(function () { /* já fechado */ }); } catch (e) { /* já fechado */ }
+        }
+        micRequested = false;
+        micInFlight = false;
+        micAttemptPending = false;
+        micDenied = false;
+        micEverGranted = false;
+        micReleasedForTone = false;
+        micPausedByLeave = false;
+        toneSwitching = false;
+        micNeedsTap = true;
+        freqHistory = [];
+        noteShown = false;
+        try { refreshPlayingUI(); } catch (e) { /* grade ainda montando */ }
+        setMicStatus("off");
+        setWaitingInvite();
+      }
+      /* (c) AUTOCURA: se o estado diz "escutando" mas não há stream,
+         não há trilhas, ou TODAS as trilhas estão encerradas
+         (readyState "ended") ou silenciadas (muted), o estado é
+         mentira — volta honestamente à espera, desmontando o que
+         restou, para o próximo toque armar do zero. Retorna true se
+         curou (havia estado velho). Checada ao voltar pra página
+         (pageshow / visibilitychange para visível). */
+      function healStaleListeningState() {
+        if (!listening) return false;
+        var stale = false;
+        if (!micStream) {
+          stale = true;
+        } else {
+          var tracks = [];
+          try { tracks = micStream.getTracks(); } catch (e) { stale = true; }
+          if (!stale) {
+            if (!tracks || tracks.length === 0) stale = true;
+            else {
+              var allDead = true;
+              for (var i = 0; i < tracks.length; i++) {
+                if (tracks[i].readyState !== "ended" && !tracks[i].muted) { allDead = false; break; }
+              }
+              if (allDead) stale = true;
+            }
+          }
+        }
+        if (!stale) return false;
+        listening = false;
+        loopActive = false;
+        if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
+        teardownMicGraph();
+        micInFlight = false;
+        micAttemptPending = false;
+        clearTimeout(micWatchdogTimer);
+        micReleasedForTone = false;
+        micPausedByLeave = false;
+        micNeedsTap = true;
+        freqHistory = [];
+        noteShown = false;
+        setMicStatus("off");
+        setWaitingInvite();
+        return true;
       }
 
       function attachStream(stream) {
@@ -2034,10 +2176,10 @@
         }, 4000);
         // O PEDIDO, enfim — a primeira operação de áudio do gesto,
         // síncrona a partir do toque, sem nenhum await, criação de
-        // contexto ou resume antes dele neste caminho. No experimento
-        // diagnóstico em curso, o pedido é { audio: true }, sem
-        // nenhuma constraint de processamento.
-        navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+        // contexto ou resume antes dele neste caminho (a primeira
+        // chamada dentro de requestMicWithRetry sai síncrona; só as
+        // retentativas de erros transitórios são assíncronas).
+        requestMicWithRetry({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
           .then(function (stream) {
             if (attempt !== micAttemptSeq) {
               // Resposta tardia de uma tentativa antiga, substituída por
@@ -2105,6 +2247,8 @@
         if (document.visibilityState === "hidden" || document.hidden) {
           stopListeningForLeave();
         } else if (document.visibilityState === "visible") {
+          // AUTOCURA (v37): "escutando" com trilhas mortas volta à espera.
+          if (healStaleListeningState()) return;
           if (micPausedByLeave) {
             // Voltou para a tela: NÃO religa sozinho — fica aguardando
             // um novo toque dentro da página (pointerdown abaixo).
@@ -2115,7 +2259,14 @@
       });
       // Fechar ou deixar a página/espaço também desliga o microfone na hora.
       window.addEventListener("pagehide", stopListeningForLeave);
-      window.addEventListener("pageshow", function () {
+      window.addEventListener("pageshow", function (e) {
+        // BFCACHE (v37): a página voltou CONGELADA de uma
+        // atualização/restauração (persisted) — reset completo do
+        // microfone e do contexto de áudio, para o próximo toque ser
+        // uma partida fria, como fechar e abrir.
+        if (e && e.persisted) { resetMicStateForBfcache(); return; }
+        // AUTOCURA (v37): idem à checagem do visibilitychange.
+        if (healStaleListeningState()) return;
         // Idem: voltar à página não pede o microfone; só um toque pede.
         if (micPausedByLeave && document.visibilityState === "visible") { micNeedsTap = true; setWaitingInvite(); }
       });
@@ -2344,7 +2495,7 @@
       // análise é montado sobre o stream (attachStream), a interface
       // do afinador abre e o loop de detecção começa.
       el("waitTunerBtn").addEventListener("click", function () {
-        navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+        requestMicWithRetry({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
           .then(function (stream) {
             // O stream chegou: a partir daqui, o fluxo é o de sempre.
             micRequested = true;
@@ -2401,8 +2552,9 @@
       var waitMetroBtn = el("waitMetroBtn");
       waitMetroBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
       waitMetroBtn.addEventListener("click", function (e) { e.stopPropagation(); e.preventDefault(); });
-      // Restaura as preferências da última vez (instrumento, oitava, Lá de
-      // referência) antes de desenhar qualquer coisa.
+      // Aplica os padrões de fábrica (instrumento Violino, oitava 0, Lá
+      // 440 Hz) antes de desenhar qualquer coisa — nenhuma preferência
+      // de sessão anterior é restaurada (ver loadPrefs).
       loadPrefs();
       document.querySelectorAll(".segmented button").forEach(function (b) {
         b.classList.toggle("active", b.dataset.inst === currentInstrument);
