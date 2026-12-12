@@ -2054,6 +2054,53 @@
           micStream = null;
         }
       }
+      /* Fecha o contexto de áudio por inteiro (não só suspende) e
+         descarta os nós que viviam nele (tom, arrasto, barramento
+         do pizzicato): é o fechamento que os caminhos de partida
+         fria já faziam (reset do bfcache e entrega na saída da
+         página). Um contexto apenas SUSPENSO que já hospedou uma
+         fonte de stream mantém a sessão de captura do WebKit
+         associada à página — e o getUserMedia seguinte, no MESMO
+         documento, rejeita com InvalidStateError (o ciclo
+         parar→pedir de novo quebrado: primeiro toque no diapasão
+         ligava, voltar à escolha e tocar de novo, não). Fechado o
+         contexto, a captura é liberada por completo e o próximo
+         pedido é uma partida fria, sem trocar de documento. O
+         contexto novo nasce no próximo toque, via ensureCtx. */
+      function closeAudioContext() {
+        toneNodes = null;
+        playingKey = null;
+        dragTone = null;
+        pizzBus = null;
+        if (dragIdleTimer) { clearTimeout(dragIdleTimer); dragIdleTimer = null; }
+        if (audioCtx) {
+          var oldCtx = audioCtx;
+          audioCtx = null;
+          try { oldCtx.onstatechange = null; } catch (e) { /* sem handler */ }
+          try { var cp = oldCtx.close(); if (cp && cp.catch) cp.catch(function () { /* já fechado */ }); } catch (e) { /* já fechado */ }
+        }
+      }
+      /* PARADA COMPLETA DA ESCUTA (correção do ciclo parar→pedir
+         de novo na mesma página): TODA parada da escuta passa por
+         aqui e libera a captura do mesmo jeito, por inteiro —
+         invalida qualquer tentativa pendente (micAttemptSeq),
+         apaga o vigia, para o loop de análise, desmonta o grafo e
+         para TODAS as trilhas (teardownMicGraph) e devolve as
+         flags do pedido ao repouso. Quem chama decide o resto do
+         seu caminho (a tela de espera, o micPausedByLeave) e fecha
+         o contexto com closeAudioContext quando nenhum tom
+         precisa dele vivo. */
+      function releaseCaptureFully() {
+        micAttemptSeq++; // invalida qualquer tentativa pendente: a resposta tardia dela não muda o estado
+        clearTimeout(micWatchdogTimer);
+        listening = false;
+        loopActive = false;
+        if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
+        teardownMicGraph();
+        micInFlight = false;
+        micAttemptPending = false;
+        micReleasedForTone = false;
+      }
       /* (b) RESET COMPLETO para restauração do bfcache: a página
          voltou congelada (pageshow persisted) — trilhas paradas,
          contexto de áudio FECHADO (não só suspenso), nós de tom e de
@@ -2173,32 +2220,37 @@
 
       function onTrackEnded() {
         // O sistema encerrou a trilha (ex.: outro app tomou o microfone).
-        // Nada de pedido automático: um toque no aviso reativa a escuta.
-        listening = false;
+        // A parada aqui também é a COMPLETA, como em qualquer outra
+        // (releaseCaptureFully): o grafo desmonta, as demais trilhas
+        // param, as flags voltam ao repouso e — sem tom tocando — o
+        // contexto fecha, pra não sobrar stream nem nó pendurado
+        // segurando a captura pra próxima tentativa. Nada de pedido
+        // automático: um toque no aviso reativa a escuta.
+        releaseCaptureFully();
+        if (!toneNodes) closeAudioContext();
         micNeedsTap = true;
         setMicStatus("retry", "A escuta foi interrompida — toque aqui para reativar o microfone.", "track ended");
       }
 
       /* Desliga o microfone de verdade ao sair da tela do espaço:
-         para todas as trilhas (o indicador de uso do microfone apaga),
-         desconecta a fonte, cancela o loop de análise e para qualquer tom. */
+         a parada COMPLETA de sempre (releaseCaptureFully): para
+         todas as trilhas (o indicador de uso do microfone apaga),
+         desconecta o grafo, cancela o loop de análise, para
+         qualquer tom e FECHA o contexto de áudio — não só suspende,
+         como era antes (ver closeAudioContext: o contexto suspenso
+         que hospedou o stream segurava a sessão de captura do
+         WebKit, e o pedido seguinte na mesma página voltava
+         InvalidStateError — era o ciclo quebrado do botão do
+         metrônomo do canto, que volta à tela de escolha por este
+         mesmo caminho, via returnToChoice). */
       function stopListeningForLeave() {
         if (!listening && !micStream && !micPausedByLeave) return;
         if (listening || micStream) micPausedByLeave = true;
-        listening = false;
-        loopActive = false;
-        if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
-        if (micSource) { try { micSource.disconnect(); } catch (e) { /* já desligado */ } micSource = null; }
-        if (micGain) { try { micGain.disconnect(); } catch (e) { /* já desligado */ } micGain = null; }
-        if (analyser) { try { analyser.disconnect(); } catch (e) { /* já desligado */ } analyser = null; }
-        if (micStream) {
-          try { micStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { /* já parada */ } }); } catch (e) { /* sem trilhas */ }
-          micStream = null;
-        }
-        freqHistory = [];
         if (toneNodes) stopTone();
+        releaseCaptureFully();
+        closeAudioContext();
+        freqHistory = [];
         if (micPausedByLeave) setWaitingInvite();
-        if (audioCtx && audioCtx.state === "running") { try { audioCtx.suspend(); } catch (e) { /* contexto já suspenso */ } }
       }
 
       /* ===== ENTREGA LIMPA NA SAÍDA DA PÁGINA (v40) =====
@@ -2601,13 +2653,16 @@
         // CAPTURA ENCERRADA POR INTEIRO: o loop de análise para,
         // todas as trilhas param e o grafo (fonte, ganho e
         // analisador) desmonta — a mesma desmontagem do stop
-        // completo (stopListeningForLeave/teardownMicGraph); o
-        // contexto de áudio suspende, como na saída de tela comum.
+        // completo (stopListeningForLeave/teardownMicGraph) — e o
+        // contexto de áudio FECHA, como em toda parada completa:
+        // suspenso, ele seguraria a sessão de captura do WebKit e
+        // o toque seguinte no diapasão, no mesmo documento,
+        // voltaria InvalidStateError.
         listening = false;
         loopActive = false;
         if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
         teardownMicGraph();
-        if (audioCtx && audioCtx.state === "running") { try { audioCtx.suspend(); } catch (e) { /* contexto já suspenso */ } }
+        closeAudioContext();
         // Flags do microfone de volta ao repouso inicial: o próximo
         // toque no diapasão pede o microfone de novo, do zero, no
         // mesmo documento.
