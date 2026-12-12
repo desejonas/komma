@@ -1896,16 +1896,19 @@
          O InvalidStateError ganha texto PRÓPRIO e honesto: ele não é
          uma falha passageira — é o WebKit dizendo que a máquina de
          captura desta aba/janela ficou travada (a captura anterior
-         não foi liberada), e NENHUMA nova tentativa no mesmo
-         documento a destrava. Por isso a faixa NÃO promete "tentar
-         de novo" nesse caso: ela diz, em português claro, que o
-         navegador travou o microfone desta aba/janela e que a saída
-         é fechar e abrir de novo — a aba no Safari, o app na tela
-         de início — mantendo o nome do erro em texto pequeno (o
-         detail de setMicStatus), como nos demais casos. Todos os
-         outros erros seguem com o texto neutro de sempre, de nova
-         tentativa. Usada pelos dois caminhos de pedido (o toque no
-         diapasão e o startListening dos demais toques). */
+         ainda não foi liberada pelo sistema). Desde a v47, antes de
+         esta faixa aparecer, o app já repetiu o pedido SOZINHO, com
+         liberação completa e esperas crescentes (ver
+         requestMicWithRetry): a faixa só surge quando TODAS as
+         tentativas falham. E ela NÃO promete "tentar de novo" nesse
+         caso: diz, em português claro, que o navegador travou o
+         microfone desta aba/janela e que a saída é fechar e abrir
+         de novo — a aba no Safari, o app na tela de início —
+         mantendo o nome do erro em texto pequeno (o detail de
+         setMicStatus), como nos demais casos. Todos os outros erros
+         seguem com o texto neutro de sempre, de nova tentativa.
+         Usada pelos dois caminhos de pedido (o toque no diapasão e
+         o startListening dos demais toques). */
       function setMicFailureStatus(err) {
         var name = err && err.name ? err.name : "";
         micNeedsTap = true;
@@ -1978,6 +1981,16 @@
               micPausedByLeave = true;
               listening = false;
               return;
+            }
+            // A repetição automática do pedido (InvalidStateError,
+            // v47) pode ter FECHADO o contexto na liberação completa
+            // entre tentativas: garante um contexto vivo antes de
+            // montar o grafo sobre o stream, como nos demais
+            // caminhos de chegada do stream.
+            ensureCtx();
+            if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
+              var rp = audioCtx.resume();
+              if (rp && rp.catch) rp.catch(function () { /* retoma no próximo toque */ });
             }
             attachStream(stream);
             listening = true;
@@ -2055,6 +2068,31 @@
           return navigator.mediaDevices.getUserMedia(MIC_CONSTRAINTS_PLAIN);
         });
       }
+      /* ===== LIBERAÇÃO COMPLETA ANTES DE REPETIR O PEDIDO (v47) =====
+         Os mesmos passos de releaseCaptureFully — para o loop de
+         análise, desmonta o grafo e TODAS as trilhas
+         (teardownMicGraph), devolve as flags do pedido ao repouso,
+         limpa a flag de microfone solto pelo tom — MAIS o fechamento
+         do contexto de áudio (closeAudioContext), como em toda
+         parada completa. Duas diferenças deliberadas em relação a
+         releaseCaptureFully: NÃO invalida a sequência da tentativa
+         (micAttemptSeq fica intacto — a repetição pertence à MESMA
+         tentativa de quem chamou; invalidar faria o startListening
+         descartar o stream da repetição bem-sucedida como "resposta
+         tardia") e NÃO apaga o vigia de demora (ele é da tentativa
+         de quem chamou e só mexe no texto do aviso). Ao fim, as
+         flags de pedido voltam a marcadas: há, sim, um pedido em
+         voo — o da repetição que vem a seguir. */
+      function releaseCaptureForMicRetry() {
+        listening = false;
+        loopActive = false;
+        if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
+        teardownMicGraph();
+        micReleasedForTone = false;
+        closeAudioContext();
+        micInFlight = true;
+        micAttemptPending = true;
+      }
       /* Pede o microfone com retentativa automática SÓ em erros
          transitórios (dispositivo ocupado / em desmontagem, típico
          logo após um reload). Cada tentativa é a escada inteira
@@ -2062,12 +2100,41 @@
          assíncronas (setTimeout), ainda dentro da mesma tentativa
          do toque: quem chamou só vê sucesso ou a falha final,
          depois da última pausa. NotAllowedError/SecurityError
-         rejeitam na hora, sem degradação nem retentativa. */
+         rejeitam na hora, sem degradação nem retentativa.
+         InvalidStateError tem tratamento PRÓPRIO (v47): a hipótese
+         que restou, consistente com todos os testes, é que a parada
+         das trilhas é síncrona no código, mas o WebKit/iOS libera a
+         captura de forma ASSÍNCRONA — o pedido novo chega enquanto
+         a captura anterior ainda está sendo desfeita no sistema e
+         é rejeitado. Então, nesse erro, o app repete o pedido
+         SOZINHO, sem toque nenhum do usuário: até duas repetições,
+         com esperas crescentes (~350 ms e depois ~900 ms), CADA UMA
+         precedida da liberação completa (releaseCaptureForMicRetry:
+         trilhas, grafo, flags e o contexto FECHADO), dando ao
+         sistema o tempo de terminar de soltar a captura anterior.
+         A faixa de aviso só aparece se TODAS as tentativas
+         falharem — a rejeição só chega a quem chamou depois da
+         última repetição. A escuta NÃO fica permanente por causa
+         disto: sair do afinador continua desligando o microfone de
+         verdade, como sempre (stopListeningForLeave). */
+      var MIC_INVALID_STATE_DELAYS = [350, 900]; // repetições do InvalidStateError, esperas crescentes
       function requestMicWithRetry() {
         var retryIndex = 0;
+        var invalidStateRetries = 0;
         function tryOnce() {
           return requestMicOnceWithFallback().catch(function (err) {
             if (!isTransientMicError(err)) throw err;
+            if (err.name === "InvalidStateError") {
+              if (invalidStateRetries >= MIC_INVALID_STATE_DELAYS.length) throw err;
+              var isDelay = MIC_INVALID_STATE_DELAYS[invalidStateRetries];
+              invalidStateRetries++;
+              // Liberação completa ANTES da espera e da repetição:
+              // trilhas paradas, grafo desmontado, flags no repouso
+              // e contexto fechado — a captura anterior termina de
+              // ser desfeita pelo sistema durante a espera.
+              releaseCaptureForMicRetry();
+              return new Promise(function (resolve) { setTimeout(resolve, isDelay); }).then(tryOnce);
+            }
             if (retryIndex >= MIC_RETRY_DELAYS.length) throw err;
             var delay = MIC_RETRY_DELAYS[retryIndex];
             retryIndex++;
