@@ -658,20 +658,20 @@
       .card-value { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--blue); }
       .card-value span { color: var(--text-dim); font-weight: 400; font-size: 12px; }
       .card-head-right { display: flex; align-items: baseline; gap: 10px; }
-      /* Cartão do Lá: AS DUAS FILEIRAS COM OS MESMOS LIMITES
-         LATERAIS — OS DAS CAIXAS DOS BOTÕES (alinhamento fino
-         pedido pelo Jonas): a borda esquerda do título coincide
-         com a borda esquerda do BOTÃO de menos (a caixa inteira
-         de 44px do botão, NÃO o traço do glifo −), e a borda
-         direita do "440 Hz" coincide com a borda direita do
-         BOTÃO de mais. Pra isso a fileira do cabeçalho NÃO ganha
-         recuo nenhum: ela usa exatamente a mesma largura da
-         fileira do slider (a largura interna do cartão, sem
-         padding extra) — as duas fileiras nascem e morrem nos
-         mesmos limites laterais. (Uma versão anterior recuava o
-         cabeçalho 16px de cada lado pra alinhar aos TRAÇOS dos
-         glifos −/+; o Jonas corrigiu: o alinhamento é aos
-         limites dos botões.) */
+      /* Cartão do Lá: o cabeçalho ALINHA AOS TRAÇOS DOS GLIFOS
+         −/+ (decisão do Jonas, 2026-12-12 — revoga a regra das
+         caixas da v55): os botões redondos do slider são da MESMA
+         cor do cartão (--surface), então sobre ele eles são
+         invisíveis — o olho só vê os GLIFOS −/+, que moram 13px
+         pra dentro das caixas (botão de 44px, glifo SVG de 18px:
+         (44−18)/2 = 13). Por isso o cabeçalho do cartão do Lá
+         recua 13px de cada lado: a borda do título cai sobre a
+         borda do traço do − e a borda do "440 Hz" sobre a borda
+         do traço do +. Na media query compacta (paisagem), onde
+         o botão do slider tem 36px, o recuo é 9px ((36−18)/2).
+         Escopo: SÓ o cabeçalho do cartão do Lá — o .card-head
+         dos outros cartões não muda. */
+      .a4-card .card-head { padding-left: 13px; padding-right: 13px; }
       .slider-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
       .slider-row input[type="range"] { flex: 1; margin: 0; }
       .round-btn {
@@ -790,7 +790,7 @@
          Quem some no modo metrônomo são só as zonas do afinador
          (.tuner-zone), nunca as classes estruturais compartilhadas.
          Distribuição dentro das caixas existentes: o VISOR recebe
-         o número de BPM na linha do cabeçalho e o dial; a FAIXA
+         o dial, com o número de BPM no centro do disco; a FAIXA
          INTERMEDIÁRIA recebe o stepper fino de BPM à esquerda
          (pílula espelho da oitava) e o tocar/parar à direita
          (pílula na barra segmentada) — posições invertidas a
@@ -811,12 +811,11 @@
       .metro-screen[hidden] { display: none; }
       /* HIERARQUIA VISUAL DO METRÔNOMO (pedido do Jonas, escala
          contida e elegante): nenhum elemento domina a tela. O
-         número de BPM mora na LINHA DO CABEÇALHO do visor,
-         centrado entre os botões-gêmeos (o "k" à esquerda, o
-         diapasão à direita), na mesma linha horizontal deles e em
-         escala de cabeçalho — leitura imediata sem virar herói
-         gigante, e o visor inteiro sobra pro dial, cujas letras do
-         aro ganham ar e não se sobrepõem. MÉDIO (o tocar/parar, a
+         número de BPM mora no CENTRO DO DIAL (pedido do Jonas,
+         2026-12-12): grande e em tinta escura forte sobre o disco
+         claro, alinhado ao centro exato da "bola branca" — o
+         cabeçalho do visor fica só com os botões-gêmeos (o "k" à
+         esquerda, o diapasão à direita). MÉDIO (o tocar/parar, a
          ação primária e o ÚNICO controle em cor cheia, uma pílula
          proporcional à faixa onde mora), BAIXO (o dial, superfície
          de manipulação presente mas contida) e MICRO (subdivisão
@@ -828,32 +827,39 @@
          (na caixa das cordas) e num pulso curto do próprio
          tocar/parar (ver metroVisualPulse). */
       /* O visor do metrônomo respira menos no topo (10px em vez de
-         20px): assim a linha do número cai exatamente sobre a
-         linha dos botões-gêmeos absolutos (topo 10px, caixa de
-         44×44) — os três alinhados na horizontal. */
+         20px): sem a fileira do número (ele mora no centro do
+         dial), o dial flexível ocupa todo o espaço do visor e os
+         botões-gêmeos absolutos (topo 10px, caixa de 44×44) ficam
+         sozinhos no cabeçalho. */
       .metro-display { padding-top: 10px; }
-      /* O número do andamento na linha do cabeçalho: caixa de 44px
-         (a altura dos botões-gêmeos), só o número, centrado, com
-         respiro lateral de 56px pra nunca encostar nos botões dos
-         cantos. A tipografia pesada do app
-         (Bricolage Grotesque 800) em escala de cabeçalho (36px). */
-      .metro-bpm {
-        height: 44px; min-height: 44px; flex: 0 0 auto;
-        display: flex; align-items: center; justify-content: center;
-        margin: 0; padding: 0 56px;
-      }
-      .metro-bpm-num {
+      /* O número do andamento no CENTRO EXATO DO DISCO do dial
+         (texto SVG em 170,170 com baseline central): a tipografia
+         pesada do app (Bricolage Grotesque 800) em ~64 unidades
+         do viewBox — bem maior que os 36px da antiga linha do
+         cabeçalho — em tinta escura FORTE sobre o disco claro
+         (mais presente que as frases do aro, que usam --dial-ink
+         translúcido), números tabulares. pointer-events: none (o
+         gesto é do wrap do dial) e o número NÃO pisca com o glow:
+         o véu luminoso é um círculo próprio, desenhado ABAIXO do
+         texto. transform-box: fill-box centra a origem do pulso
+         de escala do tap tempo no próprio número. */
+      .dial-bpm {
         font-family: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        font-size: 36px; font-weight: 800; line-height: 1; letter-spacing: -0.02em;
+        font-size: 64px; font-weight: 800; letter-spacing: -0.02em;
         font-variant-numeric: tabular-nums;
+        fill: #17171d;
+        pointer-events: none;
+        transform-box: fill-box; transform-origin: center;
       }
       /* O dial ocupa o espaço flexível do visor, centrado: um
          DISCO CLARO e liso (branco/cinza claro, --dial-face —
          pedido do Jonas), SEM os tracinhos de relógio em volta,
          com o arco do andamento em azul no aro e as duas frases do
          aro em tinta escura própria do disco (--dial-ink). A cada
-         batida marcada, o disco dá uma piscadinha luminosa leve
-         (o círculo .dial-glow sobre a face, ver metroVisualPulse).
+         batida marcada, o disco pisca FORTE, quase como uma
+         lanterna no ritmo do tempo (pedido do Jonas, 2026-12-12 —
+         o círculo .dial-glow sobre a face, com pico de opacidade
+         proporcional ao nível do acento; ver metroVisualPulse).
          O gesto é dele (girar = arrastar em círculo, com feedback
          tátil a cada BPM cruzado; tocar = tap tempo, também com
          feedback tátil): touch-action none pra o arrasto circular
@@ -901,7 +907,7 @@
          azul — o pulso contido da hierarquia. */
       .metro-beats { display: grid; gap: 11px; flex: 1 1 auto; width: 100%; min-height: 0; }
       .beat-card {
-        border-radius: 22px; border: none;
+        border-radius: 26px; border: none;
         background: var(--surface);
         color: var(--text); cursor: pointer; font-family: inherit;
         padding: 12px 8px 10px; min-height: 0; min-width: 0;
@@ -911,7 +917,7 @@
       .beat-card:active { transform: scale(0.96); }
       .beat-num { font-size: 13px; font-weight: 700; color: var(--text-faint); text-align: center; font-variant-numeric: tabular-nums; line-height: 1; }
       .beat-segs { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column-reverse; gap: 4px; }
-      .beat-seg { flex: 1 1 0; border-radius: 8px; background: var(--track-idle); display: block; transition: background .12s ease; }
+      .beat-seg { flex: 1 1 0; border-radius: 11px; background: var(--track-idle); display: block; transition: background .12s ease; }
       /* Segmento ACESO (nível do acento): azul do app nos DOIS
          temas (pedido do Jonas) — o preenchimento em --text
          pesava demais, principalmente no tema claro, onde virava
@@ -926,7 +932,7 @@
          inferior (o mesmo .card do Lá no afinador, mesma posição):
          duas fileiras compactas, à vista e a um toque, sem folha.
          Fileira 1: as 8 figuras da subdivisão. Fileira 2: a
-         fórmula — numerador 1–7, a barra da fração, denominador
+         fórmula — numerador 1–8, a barra da fração, denominador
          2/4/8/16. Tudo recuado em cinza sobre a caixa do fundo; a
          escolha vigente se marca em azul cheio #1877F2 com o
          conteúdo (figura, número) em branco — o MESMO padrão de
@@ -947,7 +953,7 @@
       .sub-bar-cell.active { background: var(--blue); color: #fff; }
       .sig-bar { display: flex; align-items: stretch; gap: 6px; }
       .sig-group { display: flex; gap: 4px; min-width: 0; }
-      .sig-group.nums { flex: 7 1 0; }
+      .sig-group.nums { flex: 8 1 0; }
       .sig-group.dens { flex: 4 1 0; }
       .sig-bar-opt {
         flex: 1 1 0; border: none; background: var(--bg); color: var(--text-faint);
@@ -973,10 +979,9 @@
         /* Desktop: o metrônomo usa a MESMA grade de duas colunas
            do afinador (os blocos dele têm as classes estruturais
            com as mesmas grid-areas) — nenhum cartão muda de lugar
-           ao trocar de modo. Só a escala interna do trio se ajusta:
-           número um pouco maior, dial proporcional. */
+           ao trocar de modo. Só a escala interna se ajusta: o dial
+           fica proporcionalmente maior. */
         .metro-dial { width: min(272px, 30vw, 38vh); }
-        .metro-bpm-num { font-size: 40px; }
       }
 
       @media (max-width: 380px) {
@@ -1128,6 +1133,9 @@
         .card-value { font-size: 14px; }
         .slider-row { margin-top: 4px; gap: 10px; }
         .slider-row .round-btn { width: 36px; height: 36px; min-height: 36px; }
+        /* Botão de 36px na paisagem: o recuo do cabeçalho do Lá
+           acompanha — 9px, alinhando aos traços dos glifos. */
+        .a4-card .card-head { padding-left: 9px; padding-right: 9px; }
         .slider-row input[type="range"] { height: 24px; }
         .slider-row input[type="range"]::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -8px; }
         .slider-row input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
@@ -1152,16 +1160,14 @@
            faixa, batidas e opções empilhadas à direita. Só a
            escala interna do trio e das barras se compacta pra
            altura curta. */
-        .metro-bpm { height: 40px; min-height: 40px; }
-        .metro-bpm-num { font-size: 30px; }
         .metro-dial { width: min(184px, 48vh); }
         button.metro-play { height: 38px; min-height: 38px; font-size: 13.5px; gap: 7px; }
         button.metro-play svg { width: 15px; height: 15px; }
         .metro-beats { gap: 8px; }
-        .beat-card { padding: 6px 5px 5px; gap: 5px; border-radius: 16px; }
+        .beat-card { padding: 6px 5px 5px; gap: 5px; border-radius: 20px; }
         .beat-num { font-size: 11px; }
         .beat-segs { gap: 3px; }
-        .beat-seg { border-radius: 6px; }
+        .beat-seg { border-radius: 8px; }
         .metro-options { padding: 8px 10px; gap: 6px; border-radius: 20px; }
         .sub-bar { gap: 5px; }
         .sub-bar-cell { height: 32px; min-height: 32px; border-radius: 10px; }
@@ -1263,9 +1269,9 @@
            blocos usam as mesmas classes estruturais das zonas do
            afinador e a .metro-screen é display: contents, então
            trocar de modo não move cartão nenhum: (1) a coluna do
-           visor, com o cabeçalho alinhado (o "k" à esquerda, o
-           DIAPASÃO à direita e o número de BPM centrado entre os
-           dois, na mesma linha horizontal), e o dial; (2) a faixa
+           visor, com o cabeçalho só com os botões-gêmeos (o "k" à
+           esquerda, o DIAPASÃO à direita) e o dial, com o número
+           de BPM no centro exato do disco; (2) a faixa
            intermediária, com o stepper fino de BPM na pílula
            espelho da oitava À ESQUERDA e o tocar/parar em pílula
            na barra segmentada À DIREITA (posições invertidas,
@@ -1287,9 +1293,6 @@
           <button type="button" class="mode-btn" id="metroForkBtn" aria-label="Afinador">
             <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 12.5 L20 41.5 Q20 44 22.5 44 L25.5 44 Q28 44 28 46.5 L28 50.5 Q28 53 30.5 53 L33.5 53 Q36 53 36 50.5 L36 46.5 Q36 44 38.5 44 L41.5 44 Q44 44 44 41.5 L44 12.5 Q44 10 41.5 10 L38.5 10 Q36 10 36 12.5 L36 33.5 Q36 36 33.5 36 L30.5 36 Q28 36 28 33.5 L28 12.5 Q28 10 25.5 10 L22.5 10 Q20 10 20 12.5 Z" fill="currentColor"/></svg>
           </button>
-          <div class="metro-bpm">
-            <div class="metro-bpm-num" id="bpmNum">100</div>
-          </div>
           <div class="metro-dial-wrap" id="metroDialWrap">
             <svg class="metro-dial" id="metroDial" viewBox="0 0 340 340" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true">
               <defs>
@@ -1301,6 +1304,7 @@
               <path class="dial-arc" id="dialArc" d="" fill="none" />
               <text class="dial-hint"><textPath href="#dialArcTop" xlink:href="#dialArcTop" startOffset="50%" text-anchor="middle">TOQUE PARA MARCAR O TEMPO</textPath></text>
               <text class="dial-hint"><textPath href="#dialArcBot" xlink:href="#dialArcBot" startOffset="50%" text-anchor="middle">GIRE PARA AJUSTAR</textPath></text>
+              <text class="dial-bpm" id="bpmNum" x="170" y="170" text-anchor="middle" dominant-baseline="central">100</text>
             </svg>
           </div>
         </section>
@@ -3742,18 +3746,23 @@
            travessão cobre o grupo inteiro, inclusive sobre as
            pausas, como se grava de verdade — haste e cabeça só
            onde há nota;
-         - pausa de colcheia na forma do glifo: cabeça elíptica
-           inclinada no alto + haste afunilada em diagonal até a
-           linha de base (sob o travessão, desce 2,2 pra não tocar
-           nele);
+         - pausa de colcheia na SILHUETA CLÁSSICA das fontes de
+           notação (𝄾): cabeça redonda cheia no alto e haste que
+           desce em diagonal suave, afinando até a linha de base
+           (sob o travessão, o glifo desce 2,2 pra não tocar nele);
          - bandeirola da colcheia isolada em curva suave: sai do
            topo da haste, abre pra direita e volta afinando até
-           encostar na haste.
+           encostar na haste;
+         - CENTRALIZAÇÃO ÓPTICA (pedido do Jonas, 2026-12-12): a
+           massa visual de cada figura fica centrada nos dois
+           eixos da célula 48×40 — offsets por figura conferidos
+           um a um (inclusive o "3" das tercinas sobre o centro
+           exato do grupo, x=24).
          Grade de 48×40 (a mesma de antes — tamanho dos botões e
          comportamento intactos), traço minimalista na linguagem
          dos demais símbolos do app. */
       function subdivIcon(idx) {
-        var CY = 30;              // linha de base óptica de todas as cabeças
+        var CY = 29;              // linha de base óptica de todas as cabeças (a massa do conjunto centrada na célula de 40)
         var HRX = 4.6, HRY = 3.3; // cabeça cheia única: elipse inclinada a −20°
         var SW = 1.3;             // espessura única da haste
         var BT = 3.3;             // espessura única do travessão
@@ -3790,15 +3799,24 @@
           items.forEach(function (it) { out += it.rest ? rest(it.cx, 2.2) : head(it.cx); });
           return out;
         }
-        /* Pausa de colcheia: cabeça elíptica inclinada no alto e
-           haste afunilada descendo em diagonal até a linha de base
-           das cabeças. dy desce o glifo quando ele mora sob um
+        /* Pausa de colcheia REDESENHADA (pedido do Jonas,
+           2026-12-12 — a forma anterior saía como um rabisco
+           inclinado): a silhueta clássica do glifo 𝄾 das fontes
+           de notação — cabeça REDONDA cheia no alto (elipse
+           quase circular, proporcional às cabeças de nota) e
+           haste que nasce sob a cabeça e desce em diagonal suave
+           pra esquerda, afinando até pousar na linha de base das
+           cabeças, na mesma linguagem chapada das outras
+           figuras. dy desce o glifo quando ele mora sob um
            travessão (grupo de tercina), pra cabeça da pausa não
            encostar no travessão. */
         function rest(cx, dy) {
           dy = dy || 0;
-          return '<ellipse cx="' + f1(cx + 0.2) + '" cy="' + f1(15.8 + dy) + '" rx="2.8" ry="2.05" transform="rotate(-22 ' + f1(cx + 0.2) + ' ' + f1(15.8 + dy) + ')"/>' +
-            '<path d="M' + f1(cx + 0.8) + ' ' + f1(13.6 + dy) + ' L' + f1(cx + 3.1) + ' ' + f1(14.5 + dy) + ' L' + f1(cx - 0.7) + ' ' + CY + ' L' + f1(cx - 3) + ' ' + CY + ' Z"/>';
+          return '<ellipse cx="' + f1(cx + 1.1) + '" cy="' + f1(14.6 + dy) + '" rx="2.95" ry="2.35" transform="rotate(-20 ' + f1(cx + 1.1) + ' ' + f1(14.6 + dy) + ')"/>' +
+            '<path d="M' + f1(cx + 2.7) + ' ' + f1(13.0 + dy) +
+            ' C' + f1(cx + 1.5) + ' ' + f1(18.6 + dy) + ' ' + f1(cx - 0.3) + ' ' + f1(24.2 + dy) + ' ' + f1(cx - 2.8) + ' ' + CY +
+            ' L' + f1(cx - 0.7) + ' ' + CY +
+            ' C' + f1(cx + 0.9) + ' ' + f1(24.6 + dy) + ' ' + f1(cx + 2.5) + ' ' + f1(18.8 + dy) + ' ' + f1(cx + 3.6) + ' ' + f1(14.0 + dy) + ' Z"/>';
         }
         /* Bandeirola da colcheia isolada: curva suave a partir do
            topo da haste, abrindo pra direita e voltando afinada
@@ -3807,19 +3825,19 @@
           var sx = stemX(cx) + SW, top = 11.5;
           return '<path d="M' + f1(sx) + ' ' + top + ' C' + f1(sx + 5.4) + ' ' + f1(top + 1.6) + ' ' + f1(sx + 7) + ' ' + f1(top + 6.2) + ' ' + f1(sx + 4.7) + ' ' + f1(top + 12.6) + ' C' + f1(sx + 3.7) + ' ' + f1(top + 9.2) + ' ' + f1(sx + 1.9) + ' ' + f1(top + 7.6) + ' ' + f1(sx) + ' ' + f1(top + 6.4) + ' Z"/>';
         }
-        function three() { return '<text x="28" y="8.2" text-anchor="middle" font-size="8.6" font-weight="700" fill="currentColor" stroke="none">3</text>'; }
+        function three() { return '<text x="24" y="8.2" text-anchor="middle" font-size="8.6" font-weight="700" fill="currentColor" stroke="none">3</text>'; }
         function N(cx) { return { cx: cx, rest: false }; }
         function R(cx) { return { cx: cx, rest: true }; }
         var s = '<svg viewBox="0 0 48 40" aria-hidden="true" fill="currentColor">';
         switch (idx) {
-          case 0: s += stem(23.6, 11.5) + head(23.6); break;
+          case 0: s += stem(24, 11.5) + head(24); break;
           case 1: s += beamed([N(14.5), N(33.5)], 12, false); break;
-          case 2: s += rest(12.5, 0) + stem(31.5, 11.5) + flag(31.5) + head(31.5); break;
+          case 2: s += rest(10.5, 0) + stem(29, 11.5) + flag(29) + head(29); break;
           case 3: s += beamed([N(10.3), N(24), N(37.7)], 12.4, false) + three(); break;
           case 4: s += beamed([R(10.3), N(24), N(37.7)], 12.4, false) + three(); break;
           case 5: s += beamed([N(10.3), R(24), N(37.7)], 12.4, false) + three(); break;
           case 6: s += beamed([N(10.3), N(24), R(37.7)], 12.4, false) + three(); break;
-          case 7: s += beamed([N(9.4), N(19), N(28.6), N(38.2)], 10.8, true); break;
+          case 7: s += beamed([N(9.6), N(19.2), N(28.8), N(38.4)], 10.8, true); break;
         }
         return s + '</svg>';
       }
@@ -3967,29 +3985,53 @@
           }
         }
       }
-      /* Pulso da batida CONTIDO (hierarquia visual): nada de piscar
-         a tela inteira — o número do cabeçalho e o arco do dial NÃO
-         pulsam. O estado da batida se lê em pontos pequenos: o
-         cartão da batida da vez acende em azul na caixa das cordas,
-         o disco do dial dá uma PISCADINHA LUMINOSA leve a cada
-         tempo marcado (pedido do Jonas — um véu branco que sobe e
-         some sobre a face clara, um pouco mais visível no acento
-         forte) e o próprio botão tocar/parar dá um pulso curto de
-         escala (um pouco maior no acento forte). Com movimento
-         reduzido, só o cartão da batida anda. */
+      /* Pulso da batida (hierarquia visual): nada de piscar a tela
+         inteira — o número no centro do dial e o arco NÃO pulsam.
+         O FLASH DO DIAL é FORTE (pedido do Jonas, 2026-12-12 —
+         "quase tipo uma lanterna no ritmo do tempo"): um véu
+         branco que acende sobre a face clara com ataque rápido
+         (pico em ~12% da animação) e some em ~300 ms, com o pico
+         de opacidade PROPORCIONAL ao nível do acento — forte
+         ≈ 0,95, médio ≈ 0,6, fraco ≈ 0,35 e a batida
+         muda/subdivisão (nível 0) mantém só um sopro de ≈ 0,15.
+         Em sincronia, os SEGMENTOS ACESOS do cartão da batida da
+         vez piscam igual (pulso de brilho com o mesmo ataque e a
+         mesma duração, pico proporcional ao acento) — SOMENTE
+         dentro daquele cartão; os outros não piscam. O botão
+         tocar/parar dá um pulso curto de escala (um pouco maior
+         no acento forte). Com movimento reduzido, só o cartão da
+         batida anda. */
       function metroVisualPulse(beat, level) {
         var cards = el("metroBeats").children;
         for (var i = 0; i < cards.length; i++) cards[i].classList.toggle("now", i === beat);
         var glow = el("dialGlow");
         if (glow && glow.animate && !reduceMotion) {
           try {
-            var glowPeak = level >= 3 ? 0.55 : level > 0 ? 0.32 : 0.15;
+            var glowPeak = level >= 3 ? 0.95 : level === 2 ? 0.6 : level === 1 ? 0.35 : 0.15;
             glow.animate([
               { opacity: 0 },
-              { opacity: glowPeak, offset: 0.22 },
+              { opacity: glowPeak, offset: 0.12 },
               { opacity: 0 }
-            ], { duration: 280, easing: "ease-out" });
+            ], { duration: 300, easing: "ease-out" });
           } catch (e) { /* sem WAAPI: a batida se lê só no cartão */ }
+          // Flash das barras de acento: só os segmentos acesos do
+          // cartão da batida da vez, em sincronia com o flash do
+          // dial (mesmo ataque em ~12%, mesma duração de ~300 ms,
+          // brilho proporcional ao nível do acento).
+          try {
+            var nowCard = cards[beat];
+            if (nowCard) {
+              var segPeak = level >= 3 ? "brightness(1.9)" : level === 2 ? "brightness(1.55)" : "brightness(1.3)";
+              var litSegs = nowCard.querySelectorAll(".beat-seg.on");
+              for (var s = 0; s < litSegs.length; s++) {
+                litSegs[s].animate([
+                  { filter: "brightness(1)" },
+                  { filter: segPeak, offset: 0.12 },
+                  { filter: "brightness(1)" }
+                ], { duration: 300, easing: "ease-out" });
+              }
+            }
+          } catch (e) { /* sem WAAPI: os segmentos ficam no azul fixo do cartão da vez */ }
         }
         if (level <= 0) return;
         if (metroPlayBtn.animate && !reduceMotion) {
@@ -4149,13 +4191,13 @@
         renderBeats();
       }
       /* Fórmula de compasso DIRETA na barra de opções: numerador
-         1–7 e denominador 2/4/8/16, selecionáveis por toque, sem
+         1–8 e denominador 2/4/8/16, selecionáveis por toque, sem
          folha. */
       function renderSigBar() {
         var nums = el("sigNumsBar"), dens = el("sigDensBar");
         nums.innerHTML = "";
         dens.innerHTML = "";
-        for (var n = 1; n <= 7; n++) {
+        for (var n = 1; n <= 8; n++) {
           (function (v) {
             var b = document.createElement("button");
             b.type = "button";
