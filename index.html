@@ -1837,6 +1837,30 @@
         }
       }
 
+      /* ===== Texto da faixa conforme o erro do microfone (v42) =====
+         O InvalidStateError ganha texto PRÓPRIO e honesto: ele não é
+         uma falha passageira — é o WebKit dizendo que a máquina de
+         captura desta aba/janela ficou travada (a captura anterior
+         não foi liberada), e NENHUMA nova tentativa no mesmo
+         documento a destrava. Por isso a faixa NÃO promete "tentar
+         de novo" nesse caso: ela diz, em português claro, que o
+         navegador travou o microfone desta aba/janela e que a saída
+         é fechar e abrir de novo — a aba no Safari, o app na tela
+         de início — mantendo o nome do erro em texto pequeno (o
+         detail de setMicStatus), como nos demais casos. Todos os
+         outros erros seguem com o texto neutro de sempre, de nova
+         tentativa. Usada pelos dois caminhos de pedido (o toque no
+         diapasão e o startListening dos demais toques). */
+      function setMicFailureStatus(err) {
+        var name = err && err.name ? err.name : "";
+        micNeedsTap = true;
+        if (name === "InvalidStateError") {
+          setMicStatus("retry", "O navegador travou o microfone desta aba/janela — para destravar, feche e abra de novo (a aba no Safari; o app, na tela de início).", name);
+        } else {
+          setMicStatus("retry", "Não consegui ligar o microfone agora — toque aqui para tentar de novo.", name);
+        }
+      }
+
       /* ===== Microfone: só liga com um toque dentro da página =====
          Neste espaço do Muse, getUserMedia NUNCA é chamado sozinho:
          nem na abertura, nem ao voltar para a tela. A página fica
@@ -2360,11 +2384,13 @@
             } else {
               // Qualquer outra rejeição (interrupção, aparelho ocupado,
               // contexto sem acesso ao microfone...) NÃO é bloqueio e
-              // nunca é rotulada como tal: faixa neutra de nova
-              // tentativa — tocar nela (ou no diapasão) chama o
-              // getUserMedia de verdade outra vez.
-              micNeedsTap = true;
-              setMicStatus("retry", "Não consegui ligar o microfone agora — toque aqui para tentar de novo.", err && err.name ? err.name : "");
+              // nunca é rotulada como tal. O texto da faixa depende do
+              // erro (v42): InvalidStateError ganha o texto próprio de
+              // aba/janela travada, sem promessa de nova tentativa; os
+              // demais seguem com a faixa neutra de nova tentativa —
+              // tocar nela (ou no diapasão) chama o getUserMedia de
+              // verdade outra vez. Ver setMicFailureStatus.
+              setMicFailureStatus(err);
             }
           });
       }
@@ -2477,7 +2503,7 @@
          seguinte (InvalidStateError do WebKit, sem cura pela
          página). Por isso o app não navega mais para se atualizar:
          - o gesto de puxar para atualizar faz uma REINICIALIZAÇÃO
-           SUAVE no mesmo documento (softResetApp, abaixo) e só pede,
+           COMPLETA no mesmo documento (fullResetApp, abaixo) e só pede,
            em segundo plano, a verificação de atualização do service
            worker (registration.update());
          - se um service worker novo assumir (controllerchange), o
@@ -2510,27 +2536,36 @@
         });
       }
 
-      /* ================= REINICIALIZAÇÃO SUAVE (v41) =================
+      /* ================= REINICIALIZAÇÃO COMPLETA (v42) =================
          O "atualizar" do app SEM navegar: no MESMO documento, volta
          à tela de escolha com os padrões de fábrica — instrumento
          Violino, oitava 0, Lá de referência em 440 Hz — como numa
          primeira visita. Nenhum location.reload(), nenhum
          location.replace(): o documento não troca, então a sessão
          de captura nunca é envenenada por uma navegação.
-         MICROFONE: se a escuta estiver viva, o STREAM NÃO É TOCADO
-         — nenhuma trilha para, nenhum grafo desmonta, o contexto de
-         áudio não fecha; só o ESTADO reinicia (controles, visor e
-         leituras voltam ao padrão) e o loop de análise segue sobre
-         o mesmo stream: se uma nota soar, o visor sai da escolha e
-         mostra a leitura, como sempre. Sem escuta viva, volta o
-         repouso de sempre (micNeedsTap: o próximo toque no diapasão
-         pede o microfone). Um tom do app que esteja tocando para —
-         sem readquirir microfone no meio do caminho: se o tom tinha
-         soltado a captura (micReleasedForTone), ela fica solta e o
-         próximo toque a rearma pelo fluxo normal. Junto, em segundo
-         plano, pede a verificação de atualização do service worker. */
-      function softResetApp() {
-        var wasListening = !!(listening && streamAlive());
+         MICROFONE: diferente da reinicialização suave da v41 — que
+         mantinha o stream vivo e o visor ricocheteava de volta ao
+         afinador na primeira nota detectada —, a reinicialização
+         agora é COMPLETA: a captura encerra por inteiro, como no
+         stop completo: todas as trilhas param, o grafo de análise
+         desmonta (teardownMicGraph) e o loop de detecção para. As
+         flags do microfone voltam ao repouso inicial e a tela de
+         escolha PERMANECE nela — sem escuta viva, nada tira o visor
+         dela. O toque seguinte no diapasão pede o microfone de
+         novo, no MESMO documento, pelo caminho de sempre, sem
+         nenhuma navegação envolvida. Um tom do app que esteja
+         tocando para — sem readquirir microfone no meio do caminho:
+         se o tom tinha soltado a captura (micReleasedForTone), a
+         flag é só limpa e vale o repouso. Junto, em segundo plano,
+         pede a verificação de atualização do service worker. */
+      function fullResetApp() {
+        // Invalida qualquer tentativa de microfone ainda pendente:
+        // a resposta tardia dela não pode reabrir o afinador depois
+        // da reinicialização (ver micAttemptSeq em startListening).
+        micAttemptSeq++;
+        clearTimeout(micWatchdogTimer);
+        micAttemptPending = false;
+        micInFlight = false;
         // Para os sons do próprio app (arrasto e tom sustentado).
         stopDragTone();
         if (toneNodes) {
@@ -2539,8 +2574,25 @@
           toneSwitching = true;
           stopTone();
           toneSwitching = false;
-          if (micReleasedForTone) { micReleasedForTone = false; micNeedsTap = true; }
         }
+        micReleasedForTone = false;
+        // CAPTURA ENCERRADA POR INTEIRO: o loop de análise para,
+        // todas as trilhas param e o grafo (fonte, ganho e
+        // analisador) desmonta — a mesma desmontagem do stop
+        // completo (stopListeningForLeave/teardownMicGraph); o
+        // contexto de áudio suspende, como na saída de tela comum.
+        listening = false;
+        loopActive = false;
+        if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
+        teardownMicGraph();
+        if (audioCtx && audioCtx.state === "running") { try { audioCtx.suspend(); } catch (e) { /* contexto já suspenso */ } }
+        // Flags do microfone de volta ao repouso inicial: o próximo
+        // toque no diapasão pede o microfone de novo, do zero, no
+        // mesmo documento.
+        micRequested = false;
+        micDenied = false;
+        micNeedsTap = true;
+        micPausedByLeave = false;
         // Padrões de fábrica, aplicados como na montagem inicial.
         loadPrefs();
         document.querySelectorAll(".segmented button").forEach(function (b) {
@@ -2553,18 +2605,9 @@
         renderStrings(0);
         freqHistory = [];
         displayCents = 0;
+        noteShown = false;
         setMicStatus("off");
-        if (wasListening) {
-          // A captura segue viva e intocada: só o estado reiniciou.
-          micDenied = false;
-          micNeedsTap = false;
-          setWaitingInvite();
-          if (!loopActive) startLoop();
-        } else {
-          micDenied = false;
-          micNeedsTap = true;
-          setWaitingInvite();
-        }
+        setWaitingInvite();
         // Verificação de atualização do service worker, em segundo plano.
         requestServiceWorkerUpdate();
       }
@@ -2574,10 +2617,10 @@
          ponto da página, e soltar além de ~72px "atualiza" o app.
          Durante o gesto NADA se mexe: nenhum elemento é transladado,
          nenhum indicador aparece, o layout não desloca um pixel —
-         a reinicialização suave ao soltar é o único retorno.
+         a reinicialização completa ao soltar é o único retorno.
          ATUALIZAR SEM NAVEGAR (v41): o gesto NÃO usa
          location.reload() nem location.replace() — ele chama
-         softResetApp() no mesmo documento (ver o bloco acima):
+         fullResetApp() no mesmo documento (ver o bloco acima):
          qualquer navegação dentro da aba depois de uma captura
          envenena o getUserMedia seguinte (InvalidStateError), então
          o app simplesmente deixou de navegar.
@@ -2629,11 +2672,11 @@
           if (shouldReset) {
             resetting = true;
             suppressClickUntil = Date.now() + 400;
-            // REINICIALIZAÇÃO SUAVE (v41): mesmo documento, padrões
-            // de fábrica, stream do microfone intocado se estiver
-            // escutando — NUNCA location.reload()/location.replace()
-            // (ver softResetApp acima).
-            softResetApp();
+            // REINICIALIZAÇÃO COMPLETA (v42): mesmo documento, padrões
+            // de fábrica, captura encerrada por inteiro e a tela de
+            // escolha PERMANECE — NUNCA location.reload()/
+            // location.replace() (ver fullResetApp acima).
+            fullResetApp();
             setTimeout(function () { resetting = false; }, 400);
           }
         }, true);
@@ -2642,7 +2685,7 @@
         }, true);
         // O clique que o navegador dispara logo depois do pointerup do
         // pull não pode acionar o controle sob o dedo no instante da
-        // reinicialização suave.
+        // reinicialização completa.
         window.addEventListener("click", function (e) {
           if (resetting) { e.preventDefault(); e.stopPropagation(); }
         }, true);
@@ -2785,10 +2828,12 @@
               micDenied = true;
               setMicStatus("blocked", "Microfone bloqueado — toque aqui para tentar de novo, ou libere a permissão nas configurações do navegador.", err && err.name ? err.name : "");
             } else {
-              // Qualquer outra rejeição NÃO é bloqueio: faixa neutra de
-              // nova tentativa.
-              micNeedsTap = true;
-              setMicStatus("retry", "Não consegui ligar o microfone agora — toque aqui para tentar de novo.", err && err.name ? err.name : "");
+              // Qualquer outra rejeição NÃO é bloqueio. O texto da
+              // faixa depende do erro (v42): InvalidStateError ganha
+              // o texto próprio de aba/janela travada, sem promessa
+              // de nova tentativa; os demais seguem com a faixa
+              // neutra de nova tentativa. Ver setMicFailureStatus.
+              setMicFailureStatus(err);
             }
           });
       });
