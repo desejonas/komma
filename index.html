@@ -773,62 +773,102 @@
          item é um botão que abre a sua folha inferior. Fica abaixo
          do cabeçalho (os botões-gêmeos de 44px terminam em 54px;
          a linha começa em 20px de padding + 44px de margem). */
-      .metro-state { display: flex; align-items: flex-end; gap: 20px; margin-top: 44px; padding: 0 4px; }
+      /* HIERARQUIA VISUAL DO METRÔNOMO (pedido do Jonas): escala
+         disciplinada em quatro degraus — HERÓI (o número de BPM,
+         o maior e mais pesado da tela, leitura à distância), MÉDIO
+         (o botão tocar/parar, a ação primária e o ÚNICO controle
+         em cor cheia de alto contraste), BAIXO (o dial, superfície
+         de manipulação presente mas contida, e o estado da batida
+         nas barrinhas, que se lê num relance) e MICRO (fórmula,
+         subdivisão, volume e rótulos: menores, em cinza apagado,
+         agrupados como bloco de ajuste configurar-e-esquecer).
+         Contraste na mesma escala: texto principal cheio só no
+         herói e na ação; todo o resto recua pra --text-dim e
+         --text-faint. Mais ar em volta do herói; agrupamento mais
+         justo nos secundários. O pulso da batida NÃO pisca a tela:
+         ele vive contido nas barrinhas de acento e num pulso curto
+         do próprio botão de tocar/parar (ver metroVisualPulse). */
+      .metro-state { display: flex; align-items: flex-end; gap: 18px; margin-top: 44px; padding: 0 4px; }
       .metro-state-btn {
-        background: transparent; border: none; color: var(--text); cursor: pointer; font-family: inherit;
+        background: transparent; border: none; color: var(--text-dim); cursor: pointer; font-family: inherit;
         padding: 4px 2px; min-height: 0;
         display: flex; align-items: flex-end;
         transition: transform .12s ease, opacity .12s ease;
       }
       .metro-state-btn:active { transform: scale(0.93); opacity: 0.75; }
-      .metro-sig { flex-direction: column; align-items: center; line-height: 0.98; font-weight: 700; font-size: 21px; font-variant-numeric: tabular-nums; }
-      #stateBeatFig { display: flex; align-items: flex-end; }
-      #stateBeatFig svg { width: 17px; height: 26px; display: block; }
+      .metro-sig { flex-direction: column; align-items: center; line-height: 0.98; font-weight: 600; font-size: 19px; font-variant-numeric: tabular-nums; }
+      #stateBeatFig { display: flex; align-items: flex-end; opacity: 0.72; }
+      #stateBeatFig svg { width: 15px; height: 23px; display: block; }
       .metro-accbars { display: flex; align-items: flex-end; gap: 4px; height: 24px; }
-      .mini-bar { width: 5px; border-radius: 2.5px; background: var(--text-dim); display: block; }
-      .mini-bar.lvl3 { height: 22px; }
+      .mini-bar { width: 5px; border-radius: 2.5px; background: var(--text-faint); display: block; transition: background .12s ease, transform .12s ease; }
+      .mini-bar.lvl3 { height: 22px; background: var(--text-dim); }
       .mini-bar.lvl2 { height: 15px; }
       .mini-bar.lvl1 { height: 9px; }
-      .mini-bar.lvl0 { height: 4px; background: var(--text-faint); }
-      .mini-bar.now { background: var(--blue); }
-      /* Número do andamento: bem grande, com o rótulo BPM embaixo —
-         a tipografia pesada do app (Bricolage Grotesque 800, a
+      .mini-bar.lvl0 { height: 4px; }
+      /* A batida da vez é o único ponto azul da linha de estado:
+         barrinha em azul cheio, um toque mais larga — lê-se num
+         relance, sem nada mais na tela piscar junto. */
+      .mini-bar.now { background: var(--blue); transform: scaleX(1.4); }
+      /* HERÓI — o número do andamento: o maior e mais pesado da
+         tela, com ar em volta (margens largas em cima e embaixo)
+         e o rótulo BPM em micro, pequeno e discreto, logo abaixo.
+         A tipografia pesada do app (Bricolage Grotesque 800, a
          mesma carregada pro restante do visor). */
-      .metro-bpm { text-align: center; margin-top: 12px; }
+      .metro-bpm { text-align: center; margin-top: 22px; margin-bottom: 6px; }
       .metro-bpm-num {
         font-family: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        font-size: 84px; font-weight: 800; line-height: 1; letter-spacing: -0.02em;
+        font-size: 118px; font-weight: 800; line-height: 0.98; letter-spacing: -0.03em;
         font-variant-numeric: tabular-nums;
       }
-      .metro-bpm-label { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; color: var(--text-faint); margin-top: 3px; }
-      /* O dial ocupa o espaço flexível do visor, centrado. O gesto
-         é dele (girar = arrastar em círculo; tocar = tap tempo):
-         touch-action none pra o arrasto circular não disputar com
-         nenhum gesto da página. */
+      .metro-bpm-label { font-size: 11px; font-weight: 600; letter-spacing: 0.30em; color: var(--text-faint); margin-top: 7px; text-indent: 0.30em; }
+      /* O dial ocupa o espaço flexível do visor, centrado — abaixo
+         do número na hierarquia: disco e tiques contidos, arco azul
+         mais fino, que mostra a posição sem competir com o herói.
+         O gesto é dele (girar = arrastar em círculo; tocar = tap
+         tempo): touch-action none pra o arrasto circular não
+         disputar com nenhum gesto da página. */
       .metro-dial-wrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: pointer; }
-      .metro-dial { width: min(320px, 82vw, 44vh); height: auto; display: block; }
+      .metro-dial { width: min(296px, 80vw, 38vh); height: auto; display: block; }
       .dial-face { fill: var(--bg); }
-      .dial-arc { stroke: var(--blue); stroke-width: 7; stroke-linecap: round; }
-      .dial-hint { font-size: 11.5px; font-weight: 700; letter-spacing: 0.22em; fill: var(--text-faint); }
-      #dialTicks .tick { stroke: var(--tick); stroke-width: 2; }
-      #dialTicks .tick-major { stroke: var(--tick-major); stroke-width: 2.6; }
-      /* Tocar/parar: botão grande chapado em azul, ícone branco —
-         triângulo (tocar) ou quadrado (parar), trocados pela
-         classe .playing. */
+      .dial-arc { stroke: var(--blue); stroke-width: 5.5; stroke-linecap: round; }
+      .dial-hint { font-size: 10px; font-weight: 600; letter-spacing: 0.18em; fill: var(--text-faint); opacity: 0.75; }
+      #dialTicks .tick { stroke: var(--tick); stroke-width: 1.6; }
+      #dialTicks .tick-major { stroke: var(--tick-major); stroke-width: 2; }
+      /* AÇÃO PRIMÁRIA — tocar/parar: o maior controle da tela e o
+         ÚNICO em cor cheia de alto contraste (azul chapado, ícone
+         branco). O estado se lê num relance: parado = azul com
+         triângulo; tocando = botão INVERTIDO (fundo na cor do
+         texto, quadrado na cor do fundo) — a troca de figura e de
+         contraste diz o estado sem texto nenhum. */
       .metro-play {
         align-self: center; flex: 0 0 auto;
-        width: 76px; height: 76px; min-height: 76px; border-radius: 50%;
+        width: 92px; height: 92px; min-height: 92px; border-radius: 50%;
         border: none; background: var(--blue); color: #fff; cursor: pointer; font-family: inherit;
         display: flex; align-items: center; justify-content: center;
-        margin: 4px 0 6px;
-        transition: transform .12s ease;
+        margin: 6px 0 8px;
+        transition: transform .12s ease, background .18s ease, color .18s ease;
       }
       .metro-play:active { transform: scale(0.93); }
-      .metro-play svg { width: 30px; height: 30px; display: block; }
-      .metro-play .ic-play { margin-left: 3px; }
+      .metro-play svg { width: 36px; height: 36px; display: block; }
+      .metro-play .ic-play { margin-left: 4px; }
       .metro-play .ic-stop { display: none; }
+      .metro-play.playing { background: var(--text); color: var(--bg); }
       .metro-play.playing .ic-play { display: none; }
       .metro-play.playing .ic-stop { display: block; }
+      /* Volume RECUADO: bloco de ajuste configurar-e-esquecer —
+         cartão mais enxuto, título em micro caixa-alta apagada,
+         valor e botões em cinza, polegar do slider menor. O azul
+         some daqui: nada de cor cheia fora da ação primária. */
+      .metro-vol { padding: 12px 14px; }
+      .metro-vol .card-title { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-faint); }
+      .metro-vol .card-value { font-size: 13px; font-weight: 600; color: var(--text-dim); }
+      .metro-vol .card-value span { color: var(--text-faint); }
+      .metro-vol .slider-row { margin-top: 5px; gap: 10px; }
+      .metro-vol .round-btn { width: 36px; height: 36px; min-height: 36px; color: var(--text-dim); }
+      .metro-vol .round-btn svg { width: 15px; height: 15px; }
+      .metro-vol input[type="range"] { height: 24px; }
+      .metro-vol input[type="range"]::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -8px; }
+      .metro-vol input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 
       /* ---------- Folhas inferiores do metrônomo ----------
          Bottom sheets no padrão visual do app: superfície chapada,
@@ -849,23 +889,28 @@
       }
       .sheet.open { transform: none; }
       .sheet[hidden] { display: none; }
-      .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-      .sheet-title { font-size: 19px; font-weight: 700; margin: 0; }
+      /* Folhas na MESMA hierarquia da tela: título em degrau médio
+         (abaixo do herói, acima das opções), fechar e nota em micro
+         apagado, opções recuadas em cinza — a escolha vigente se
+         marca em neutro de alto contraste (fundo na cor do texto),
+         nunca em cor cheia: o azul cheio é só do tocar/parar. */
+      .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+      .sheet-title { font-size: 17px; font-weight: 700; margin: 0; }
       .sheet-x {
-        width: 38px; height: 38px; min-height: 38px; border-radius: 50%;
-        border: none; background: var(--bg); color: var(--text); cursor: pointer; font-family: inherit;
+        width: 34px; height: 34px; min-height: 34px; border-radius: 50%;
+        border: none; background: var(--bg); color: var(--text-dim); cursor: pointer; font-family: inherit;
         display: flex; align-items: center; justify-content: center;
         transition: transform .12s ease;
       }
       .sheet-x:active { transform: scale(0.9); }
-      .sheet-x svg { width: 17px; height: 17px; display: block; }
-      .sheet-note { font-size: 13px; color: var(--text-dim); margin: 14px 2px 0; line-height: 1.4; }
+      .sheet-x svg { width: 15px; height: 15px; display: block; }
+      .sheet-note { font-size: 12px; color: var(--text-faint); margin: 12px 2px 0; line-height: 1.4; }
       /* Acentos: uma barrinha por batida, três segmentos empilhados
          (a força = quantos segmentos acendem, de baixo pra cima);
          tocar alterna forte → média → fraca → muda → forte. */
       .acc-bars { display: flex; gap: 10px; }
       .acc-bar {
-        flex: 1 1 0; height: 118px; min-height: 118px;
+        flex: 1 1 0; height: 104px; min-height: 104px;
         border: none; border-radius: 18px; background: var(--bg);
         padding: 8px; cursor: pointer; font-family: inherit;
         display: flex; flex-direction: column-reverse; gap: 4px;
@@ -877,14 +922,16 @@
       /* Subdivisão: grade 4×2 das figuras, a escolhida em azul. */
       .sub-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
       .sub-cell {
-        border: none; border-radius: 16px; background: var(--bg); color: var(--text-dim);
-        height: 64px; min-height: 64px; cursor: pointer; font-family: inherit;
+        border: none; border-radius: 16px; background: var(--bg); color: var(--text-faint);
+        height: 58px; min-height: 58px; cursor: pointer; font-family: inherit;
         display: flex; align-items: center; justify-content: center;
         transition: transform .12s ease, background .15s ease, color .15s ease;
       }
       .sub-cell:active { transform: scale(0.94); }
-      .sub-cell svg { width: 40px; height: 34px; display: block; }
-      .sub-cell.active { background: var(--blue); color: #fff; }
+      .sub-cell svg { width: 38px; height: 32px; display: block; }
+      /* Escolha vigente em neutro invertido (texto sobre fundo),
+         sem cor cheia — ver a nota da hierarquia nas folhas. */
+      .sub-cell.active { background: var(--text); color: var(--bg); }
       /* Fórmula de compasso: numerador 1–7 em cima, denominador
          2/4/8/16 embaixo; o escolhido acende na caixa do fundo. */
       .sig-row { display: flex; gap: 6px; }
@@ -896,14 +943,16 @@
         transition: transform .12s ease, color .15s ease, background .15s ease;
       }
       .sig-opt:active { transform: scale(0.92); }
-      .sig-opt.active { color: var(--text); background: var(--bg); font-size: 24px; }
+      .sig-opt.active { color: var(--text); background: var(--bg); font-size: 22px; }
 
       @media (min-width: 900px) {
         /* No desktop o main é grade: no modo metrônomo ele volta a
            ser coluna flexível e a tela do metrônomo o preenche. */
         main.metro-mode { display: flex; }
-        .metro-dial { width: min(360px, 82vw, 46vh); }
-        .metro-bpm-num { font-size: 96px; }
+        .metro-dial { width: min(320px, 80vw, 40vh); }
+        .metro-bpm-num { font-size: 124px; }
+        .metro-play { width: 96px; height: 96px; min-height: 96px; }
+        .metro-play svg { width: 38px; height: 38px; }
       }
 
       @media (max-width: 380px) {
@@ -1084,19 +1133,19 @@
         }
         .metro-screen { grid-area: metro; flex-direction: row; gap: 10px; }
         .metro-display { flex: 1 1 auto; min-width: 0; }
-        .metro-state { margin-top: 34px; gap: 16px; }
-        .metro-sig { font-size: 17px; }
-        #stateBeatFig svg { width: 14px; height: 21px; }
+        .metro-state { margin-top: 34px; gap: 14px; }
+        .metro-sig { font-size: 16px; }
+        #stateBeatFig svg { width: 13px; height: 20px; }
         .metro-accbars { height: 20px; }
         .mini-bar.lvl3 { height: 18px; }
         .mini-bar.lvl2 { height: 12px; }
         .mini-bar.lvl1 { height: 7px; }
-        .metro-bpm { margin-top: 4px; }
-        .metro-bpm-num { font-size: 50px; }
-        .metro-bpm-label { font-size: 12.5px; margin-top: 1px; }
-        .metro-dial { width: min(190px, 44vh); }
-        .metro-play { width: 54px; height: 54px; min-height: 54px; margin: 2px 0 2px; }
-        .metro-play svg { width: 22px; height: 22px; }
+        .metro-bpm { margin-top: 6px; margin-bottom: 2px; }
+        .metro-bpm-num { font-size: 64px; }
+        .metro-bpm-label { font-size: 10px; margin-top: 3px; }
+        .metro-dial { width: min(178px, 40vh); }
+        .metro-play { width: 62px; height: 62px; min-height: 62px; margin: 2px 0 2px; }
+        .metro-play svg { width: 25px; height: 25px; }
         .metro-vol {
           flex: 0 0 186px; align-self: stretch;
           display: flex; flex-direction: column; justify-content: center;
@@ -3483,7 +3532,7 @@
          nunca depende do setInterval sozinho; o timer só ENCHE a
          fila de agendamento. O pulso visual anda numa fila própria
          (metroQueue) conferida por requestAnimationFrame contra o
-         mesmo relógio, então número, arco e barrinha pulsam NA
+         mesmo relógio, então barrinha e botão pulsam NA
          batida, não no timer. */
       var SUBDIVS = [
         { name: "Semínima", pattern: [1] },
@@ -3679,29 +3728,26 @@
           }
         }
       }
+      /* Pulso da batida CONTIDO (hierarquia visual): nada de piscar
+         a tela inteira — o número herói e o arco do dial NÃO pulsam
+         mais. O estado da batida se lê em dois pontos pequenos: a
+         barrinha da vez acende em azul na linha de estado e o
+         próprio botão tocar/parar dá um pulso curto de escala
+         (um pouco maior no acento forte). Com movimento reduzido,
+         só a barrinha anda. */
       function metroVisualPulse(beat, level) {
         var bars = el("stateAccBars").children;
         for (var i = 0; i < bars.length; i++) bars[i].classList.toggle("now", i === beat);
         if (level <= 0) return;
-        var accent = level >= 3;
-        if (bpmNum.animate) {
+        if (metroPlayBtn.animate && !reduceMotion) {
           try {
-            if (accent) {
-              var baseCol = window.getComputedStyle ? window.getComputedStyle(bpmNum).color : "";
-              bpmNum.animate([
-                { transform: reduceMotion ? "scale(1)" : "scale(1.10)", color: "#1877f2" },
-                { transform: "scale(1)", color: baseCol }
-              ], { duration: 180, easing: "ease-out" });
-            } else {
-              bpmNum.animate([
-                { transform: reduceMotion ? "scale(1)" : "scale(1.05)" },
-                { transform: "scale(1)" }
-              ], { duration: 130, easing: "ease-out" });
-            }
+            var peak = level >= 3 ? "scale(1.09)" : "scale(1.05)";
+            metroPlayBtn.animate([
+              { transform: "scale(1)" },
+              { transform: peak },
+              { transform: "scale(1)" }
+            ], { duration: 150, easing: "ease-out" });
           } catch (e) { /* sem WAAPI: o pulso é só a barrinha */ }
-        }
-        if (dialArc.animate && !reduceMotion) {
-          try { dialArc.animate([{ opacity: 1 }, { opacity: 0.45 }, { opacity: 1 }], { duration: 160, easing: "ease-out" }); } catch (e) { /* idem */ }
         }
       }
       function metroDrawLoop() {
