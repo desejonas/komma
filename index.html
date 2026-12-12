@@ -1,9 +1,35 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="booting">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
     <meta name="color-scheme" content="light dark" />
+    <script>
+      /* SEM PISCADA NA ABERTURA/ATUALIZAÇÃO (pedido do Jonas): este
+         script mínimo e BLOQUEANTE roda no head, antes de qualquer
+         pintura, e fixa no <html> a cor de fundo do tema vigente —
+         o claro (#d8d8db) ou o escuro (#000), os mesmos valores de
+         --bg no CSS — conforme a preferência do sistema (o tema do
+         app é automático, sem preferência guardada). Assim o PRIMEIRO
+         quadro já nasce na cor certa: nenhum fundo branco/errado
+         piscando enquanto o CSS e o app montam. Quando o script
+         principal termina de montar layout e estado, ele limpa esta
+         cor inline e o fundo volta a ser governado pelo CSS (que
+         segue a preferência ao vivo, inclusive se ela mudar com o
+         app aberto). A rede de segurança abaixo tira a classe
+         "booting" (o véu que esconde o app até ele montar, ver o
+         CSS) se o script principal não rodar por qualquer motivo —
+         a página nunca fica presa invisível. */
+      (function () {
+        try {
+          var light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+          document.documentElement.style.backgroundColor = light ? "#d8d8db" : "#000000";
+        } catch (e) { /* sem matchMedia: o CSS do head assume */ }
+        setTimeout(function () {
+          document.documentElement.classList.remove("booting");
+        }, 2500);
+      })();
+    </script>
     <meta name="description" content="Komma — afinador cromático para violino e violão: detecta a nota pelo microfone, mostra o desvio e toca tons de referência. Calibração de 392 a 466 Hz." />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#d8d8db" />
@@ -119,6 +145,17 @@
          flexíveis (visor e área das cordas) encolhem dentro dos seus
          limites em telas baixas em vez de estourar a altura. */
       html, body { background: var(--bg); height: 100%; overflow: hidden; overscroll-behavior: none; }
+      /* VÉU DE ABERTURA (sem piscada): o <html> nasce com a classe
+         "booting" e, enquanto ela está lá, o contêiner do app fica
+         invisível (visibility: hidden — o layout já ocupa o lugar
+         definitivo, nada se move quando revela) sob o fundo da
+         página, que é o próprio véu: a MESMA cor do tema, fixada
+         desde o primeiro quadro pelo script bloqueante do head.
+         O script principal remove a classe no fim da montagem, no
+         mesmo quadro em que layout e estado já estão prontos —
+         antes, durante e depois da atualização, o olho vê só a
+         página estática na cor certa, sem camada vazando. */
+      html.booting main { visibility: hidden; }
       body { background: var(--bg); }
       body {
         margin: 0;
@@ -658,8 +695,12 @@
     <main>
       <!-- Coluna lateral: só o display (o aviso do microfone vive dentro dele) -->
       <div class="side-col">
-      <!-- Display do afinador -->
-      <section class="glass display" aria-label="Nota detectada">
+      <!-- Display do afinador: nasce JÁ no estado de espera (classe
+           is-waiting no próprio HTML): a camada do afinador fica
+           escondida pelo CSS desde o primeiro quadro e a tela de
+           escolha é a que vale — nunca depende de JavaScript rodar
+           depois pra esconder a camada inativa. -->
+      <section class="glass display is-waiting" aria-label="Nota detectada">
         <button type="button" class="fs-btn" id="fsBtn" aria-label="Tela inteira">
           <svg class="icon-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6"/><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M15 21h6v-6"/></svg>
           <svg class="icon-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h6V3"/><path d="M21 9h-6V3"/><path d="M3 15h6v6"/><path d="M21 15h-6v6"/></svg>
@@ -2334,6 +2375,17 @@
       // toque que liga a escuta.
       micNeedsTap = true;
       setWaitingInvite();
+      // FIM DA MONTAGEM — revela a página NESTE quadro: layout
+      // desenhado (cordas renderizadas, preferências aplicadas) e
+      // estado inicial pronto (visor em espera). Tirar a classe
+      // "booting" aqui, ainda dentro da tarefa do script, faz o
+      // primeiro quadro pintado já ser a página montada — o véu
+      // some sem nenhum quadro intermediário. E a cor de fundo
+      // inline que o script do head fixou é limpa: o fundo volta
+      // ao CSS, que continua seguindo a preferência do sistema ao
+      // vivo (mudar o tema com o app aberto segue funcionando).
+      document.documentElement.classList.remove("booting");
+      document.documentElement.style.backgroundColor = "";
     </script>
     <script>
       // PWA: registra o service worker (funcionamento offline apos a 1a visita).
