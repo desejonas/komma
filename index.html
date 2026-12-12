@@ -1848,7 +1848,7 @@
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
         if (micInFlight) return;
         micInFlight = true;
-        requestMicWithRetry({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+        requestMicWithRetry()
           .then(function (stream) {
             micInFlight = false;
             if (document.visibilityState === "hidden" || document.hidden) {
@@ -1900,19 +1900,51 @@
                n === "UnknownError" || n === "OperationError";
       }
       var MIC_RETRY_DELAYS = [300, 800, 1500]; // até 3 retentativas, pausas crescentes
+      /* ===== ESCADA DE DEGRADAÇÃO DO PEDIDO (v38) =====
+         Diagnóstico: a captação crua como EXIGÊNCIA exata
+         (echoCancellation/noiseSuppression/autoGainControl: false)
+         pode ser recusada pelo WebKit com OverconstrainedError —
+         tecnicismo, não negação de permissão — sobretudo depois de
+         atualizar a página; repetir a mesma forma falhava igual.
+         A escada, usada por TODOS os caminhos de pedido:
+         (1) primeira tentativa com a captação crua como PREFERÊNCIA
+         (ideal: false), nunca exigência — o navegador entrega cru
+         se puder e nunca recusa por isso;
+         (2) se mesmo assim o pedido for recusado por qualquer erro
+         que NÃO seja negação de permissão, tenta IMEDIATAMENTE,
+         dentro do mesmo toque, o pedido puro { audio: true } — a
+         receita simples que funciona nos aparelhos do Jonas;
+         (3) as retentativas automáticas com pausas envolvem a
+         escada INTEIRA: cada nova tentativa recomeça do degrau (1).
+         Negação real de permissão (NotAllowedError/SecurityError)
+         não desce a escada nem entra em retentativa: rejeita na
+         hora, e quem chamou mostra "bloqueado" como sempre. */
+      var MIC_CONSTRAINTS_RAW_IDEAL = { audio: { echoCancellation: { ideal: false }, noiseSuppression: { ideal: false }, autoGainControl: { ideal: false } } };
+      var MIC_CONSTRAINTS_PLAIN = { audio: true };
+      /* Um degrau completo da escada: ideal primeiro, puro como
+         degradação imediata. A PRIMEIRA chamada sai de forma
+         síncrona quando esta função é invocada — dentro do gesto
+         do usuário, como o caminho sempre exigiu; a degradação é a
+         continuação (catch) desse mesmo pedido, ainda no mesmo
+         toque, sem gesto novo. */
+      function requestMicOnceWithFallback() {
+        return navigator.mediaDevices.getUserMedia(MIC_CONSTRAINTS_RAW_IDEAL).catch(function (err) {
+          if (isPermissionDeniedError(err)) throw err;
+          return navigator.mediaDevices.getUserMedia(MIC_CONSTRAINTS_PLAIN);
+        });
+      }
       /* Pede o microfone com retentativa automática SÓ em erros
          transitórios (dispositivo ocupado / em desmontagem, típico
-         logo após um reload). A PRIMEIRA chamada sai de forma síncrona
-         quando esta função é invocada — dentro do gesto do usuário,
-         como o caminho sempre exigiu; só as retentativas são
-         assíncronas (setTimeout), ainda dentro da mesma tentativa do
-         toque: quem chamou só vê sucesso ou a falha final, depois da
-         última pausa. NotAllowedError/SecurityError rejeitam na hora,
-         sem nenhuma retentativa. */
-      function requestMicWithRetry(constraints) {
+         logo após um reload). Cada tentativa é a escada inteira
+         (requestMicOnceWithFallback). Só as retentativas são
+         assíncronas (setTimeout), ainda dentro da mesma tentativa
+         do toque: quem chamou só vê sucesso ou a falha final,
+         depois da última pausa. NotAllowedError/SecurityError
+         rejeitam na hora, sem degradação nem retentativa. */
+      function requestMicWithRetry() {
         var retryIndex = 0;
         function tryOnce() {
-          return navigator.mediaDevices.getUserMedia(constraints).catch(function (err) {
+          return requestMicOnceWithFallback().catch(function (err) {
             if (!isTransientMicError(err)) throw err;
             if (retryIndex >= MIC_RETRY_DELAYS.length) throw err;
             var delay = MIC_RETRY_DELAYS[retryIndex];
@@ -2023,13 +2055,14 @@
         if (micSource) { try { micSource.disconnect(); } catch (e) { /* já desligado */ } }
         micStream = stream;
         micSource = audioCtx.createMediaStreamSource(stream);
-        // Ganho no caminho da análise: no experimento diagnóstico em
-        // curso, o stream é pedido com { audio: true } e chega com o
-        // processamento padrão do navegador — a análise usa o sinal
-        // como ele vier. Ele é amplificado 3× antes de chegar ao
-        // analisador, para notas tocadas bem baixinho subirem acima
-        // do limiar de detecção. O ganho é só para a análise — nada
-        // é gravado nem sai pelo alto-falante.
+        // Ganho no caminho da análise: o stream chega pela escada
+        // de degradação (v38) — cru quando o navegador entrega a
+        // captação sem processamento como preferência (ideal), ou
+        // com o processamento padrão no degrau puro { audio: true }
+        // — e a análise usa o sinal como ele vier. Ele é amplificado
+        // 3× antes de chegar ao analisador, para notas tocadas bem
+        // baixinho subirem acima do limiar de detecção. O ganho é só
+        // para a análise — nada é gravado nem sai pelo alto-falante.
         micGain = audioCtx.createGain();
         micGain.gain.value = 3;
         analyser = audioCtx.createAnalyser();
@@ -2179,7 +2212,7 @@
         // contexto ou resume antes dele neste caminho (a primeira
         // chamada dentro de requestMicWithRetry sai síncrona; só as
         // retentativas de erros transitórios são assíncronas).
-        requestMicWithRetry({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+        requestMicWithRetry()
           .then(function (stream) {
             if (attempt !== micAttemptSeq) {
               // Resposta tardia de uma tentativa antiga, substituída por
@@ -2477,25 +2510,25 @@
       // disparar o início da escuta pelo handler global de pointerdown
       // nem nenhum outro retorno — o modo metrônomo será criado depois.
       //
-      // O DIAPASÃO segue o EXPERIMENTO DIAGNÓSTICO da hipótese do Jonas
-      // (2026-12-11): a tela de escolha pode ter quebrado o caminho do
-      // microfone, então o toque nele foi reduzido ao caminho mais
-      // primitivo possível — o mesmo de um afinador simples que
-      // funciona no mesmo Safari. Um handler de CLIQUE direto neste
-      // botão, cuja PRIMEIRA e única operação inicial é o
-      // getUserMedia({ audio: true }): sem constraints de
-      // processamento (nada de echoCancellation / noiseSuppression /
-      // autoGainControl — o stream vem com o processamento padrão do
-      // navegador e a análise o usa como vier), sem handler global de
-      // pointerdown envolvido (os globais poupam este botão: ver o
-      // handler que arma a escuta, o unlockAudio e o pulso tátil),
-      // sem unlockAudio antes, sem startListening e sem nenhuma
-      // camada intermediária. Só COM O STREAM EM MÃOS é que o restante
-      // do fluxo segue como sempre: o AudioContext nasce, o grafo de
-      // análise é montado sobre o stream (attachStream), a interface
-      // do afinador abre e o loop de detecção começa.
+      // O DIAPASÃO segue o caminho primitivo do experimento
+      // diagnóstico (2026-12-11): a tela de escolha pode ter quebrado
+      // o caminho do microfone, então o toque nele foi reduzido ao
+      // mínimo — um handler de CLIQUE direto neste botão, cuja
+      // PRIMEIRA e única operação inicial é o pedido do microfone
+      // pela ESCADA DE DEGRADAÇÃO (v38, ver requestMicWithRetry):
+      // captação crua como preferência (ideal: false) e, recusado
+      // por qualquer erro que não seja negação de permissão, o
+      // pedido puro { audio: true } no mesmo toque. Sem handler
+      // global de pointerdown envolvido (os globais poupam este
+      // botão: ver o handler que arma a escuta, o unlockAudio e o
+      // pulso tátil), sem unlockAudio antes, sem startListening e
+      // sem nenhuma camada intermediária. Só COM O STREAM EM MÃOS
+      // é que o restante do fluxo segue como sempre: o AudioContext
+      // nasce, o grafo de análise é montado sobre o stream
+      // (attachStream), a interface do afinador abre e o loop de
+      // detecção começa.
       el("waitTunerBtn").addEventListener("click", function () {
-        requestMicWithRetry({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+        requestMicWithRetry()
           .then(function (stream) {
             // O stream chegou: a partir daqui, o fluxo é o de sempre.
             micRequested = true;
