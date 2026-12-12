@@ -1760,7 +1760,7 @@
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
         if (micInFlight) return;
         micInFlight = true;
-        navigator.mediaDevices.getUserMedia({ audio: true })
+        navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
           .then(function (stream) {
             micInFlight = false;
             if (document.visibilityState === "hidden" || document.hidden) {
@@ -1951,7 +1951,7 @@
         // contexto ou resume antes dele neste caminho. No experimento
         // diagnóstico em curso, o pedido é { audio: true }, sem
         // nenhuma constraint de processamento.
-        navigator.mediaDevices.getUserMedia({ audio: true })
+        navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
           .then(function (stream) {
             if (attempt !== micAttemptSeq) {
               // Resposta tardia de uma tentativa antiga, substituída por
@@ -2163,7 +2163,7 @@
       // análise é montado sobre o stream (attachStream), a interface
       // do afinador abre e o loop de detecção começa.
       el("waitTunerBtn").addEventListener("click", function () {
-        navigator.mediaDevices.getUserMedia({ audio: true })
+        navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
           .then(function (stream) {
             // O stream chegou: a partir daqui, o fluxo é o de sempre.
             micRequested = true;
