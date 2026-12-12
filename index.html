@@ -1569,7 +1569,13 @@
         var t = ctx.currentTime;
         var master = ctx.createGain();
         master.gain.setValueAtTime(0, t);
-        master.gain.linearRampToValueAtTime(0.95, t + 0.03);
+        // VOLUME BEM ALTO (pedido do Jonas, 2026-12-12): o ganho do
+        // tom subiu de 0,95 pra 1,6 — o teto quem faz é o
+        // compressor/limitador da saída (abaixo), então o tom sai
+        // perto do máximo do aparelho sem clipar; baixar é no
+        // volume do próprio aparelho. Vale pras cordas E pro Lá de
+        // referência, que usam esta mesma cadeia.
+        master.gain.linearRampToValueAtTime(1.6, t + 0.03);
 
         var filter = ctx.createBiquadFilter();
         filter.type = "lowpass";
@@ -1593,15 +1599,20 @@
           oscs.push(o);
           mults.push(p.mult);
         });
-        // Compressor na saída: os parciais somados passam do teto e, sem
-        // ele, o tom pode clipar/distorcer em alguns aparelhos. O
-        // compressor segura os picos sem baixar o volume percebido.
+        // Compressor na saída como LIMITADOR/teto (volume bem alto,
+        // pedido do Jonas): os parciais somados passam do teto e, sem
+        // ele, o tom cliparia/distorceria. Ajuste refeito pra deixar
+        // o tom sustentado sair alto — limiar perto do topo (-4 dB),
+        // razão alta (20:1) e joelho curto: ele só segura os picos
+        // que passariam do máximo, em vez de comprimir o tom inteiro
+        // pra baixo como o ajuste antigo fazia (limiar -14 segurava
+        // o tom em ~1/4 do volume possível).
         var comp = ctx.createDynamicsCompressor();
-        comp.threshold.value = -14;
-        comp.knee.value = 24;
-        comp.ratio.value = 12;
-        comp.attack.value = 0.003;
-        comp.release.value = 0.24;
+        comp.threshold.value = -4;
+        comp.knee.value = 8;
+        comp.ratio.value = 20;
+        comp.attack.value = 0.002;
+        comp.release.value = 0.2;
 
         filter.connect(master);
         master.connect(comp);
@@ -2074,11 +2085,13 @@
          semitons. Cada mudança de valor reafina os osciladores com
          setTargetAtTime (~30 ms), então o glide é suave, sem degraus
          nem cliques. O tom começa ao encostar no slider e para ao
-         soltar; volume moderado (0,22), pra servir de referência da
-         frequência sendo escolhida. É um caminho separado do tom de
-         referência (toneNodes): não pausa
+         soltar; volume BEM ALTO (0,85, com limitador na saída —
+         pedido do Jonas, 2026-12-12: o deslize do Lá acompanha o
+         volume novo das notas e do Lá de referência), pra servir
+         de referência da frequência sendo escolhida. É um caminho
+         separado do tom de referência (toneNodes): não pausa
          a escuta e não interfere no click dos demais controles. */
-      var dragTone = null; // { oscs: [{ o, mult }], gain }
+      var dragTone = null; // { oscs: [{ o, mult }], gain, comp }
       var dragIdleTimer = null;
       function startDragTone(freq) {
         if (dragTone) { updateDragTone(freq); return; }
@@ -2087,7 +2100,7 @@
           var t = ctx.currentTime;
           var master = ctx.createGain();
           master.gain.setValueAtTime(0, t);
-          master.gain.linearRampToValueAtTime(0.22, t + 0.04);
+          master.gain.linearRampToValueAtTime(0.85, t + 0.04);
           var oscs = [];
           [{ mult: 1, g: 1.0 }, { mult: 2, g: 0.18 }].forEach(function (p) {
             var o = ctx.createOscillator();
@@ -2099,8 +2112,17 @@
             o.start();
             oscs.push({ o: o, mult: p.mult });
           });
-          master.connect(ctx.destination);
-          dragTone = { oscs: oscs, gain: master };
+          // Limitador na saída (mesmo ajuste do tom de referência):
+          // teto pros picos da soma dos parciais no volume novo.
+          var comp = ctx.createDynamicsCompressor();
+          comp.threshold.value = -4;
+          comp.knee.value = 8;
+          comp.ratio.value = 20;
+          comp.attack.value = 0.002;
+          comp.release.value = 0.2;
+          master.connect(comp);
+          comp.connect(ctx.destination);
+          dragTone = { oscs: oscs, gain: master, comp: comp };
         } catch (e) { /* sem áudio disponível: o arrasto segue silencioso */ }
       }
       function updateDragTone(freq) {
@@ -2127,6 +2149,7 @@
           var deadDrag = nodes;
           setTimeout(function () {
             try { deadDrag.gain.disconnect(); } catch (e) { /* já desligado */ }
+            try { if (deadDrag.comp) deadDrag.comp.disconnect(); } catch (e) { /* já desligado */ }
           }, 220);
         } catch (e) { /* contexto já fechado */ }
       }
@@ -3914,14 +3937,17 @@
          mas os TRÊS níveis de acento se diferenciam pelo TIMBRE,
          não só por altura e volume (pedido do Jonas — antes eram o
          mesmo clique em três alturas e se pareciam demais): forte
-         é o clique agudo cheio (3,4 kHz, pico 1,0) com um corpo
+         é o clique agudo cheio (3,4 kHz, pico 1,45) com um corpo
          grave curto junto (640 Hz) — um "tock" com peso; média é
          um WOODBLOCK (tom redondo ressonante em ~1.020–1.180 Hz,
-         ver playWoodblock) — audivelmente outro instrumento; fraca
+         pico 0,80, ver playWoodblock) — audivelmente outro
+         instrumento; fraca
          é um tique curto, leve e seco, mais alto (4,3 kHz) e bem
-         mais baixo (pico 0,15); e a subdivisão segue o tique suave
-         de sempre (1.900 Hz), sem colidir com o woodblock — tudo
-         pelo ganho fixo dos cliques, no MESMO contexto do app
+         mais baixo (pico 0,22); e a subdivisão segue o tique suave
+         de sempre (1.900 Hz, pico 0,25), sem colidir com o
+         woodblock — tudo
+         pelo ganho fixo dos cliques com limitador na saída, no
+         MESMO contexto do app
          (sessão "ambient": respeita o modo silencioso do iPhone).
          AGENDAMENTO PRECISO (lookahead, o padrão dos metrônomos
          web): um timer curto (25 ms) agenda os cliques com 120 ms
@@ -3942,7 +3968,7 @@
         { name: "Quatro semicolcheias", pattern: [1, 1, 1, 1] }
       ];
       var metro = { bpm: 100, bpmFloat: 100, num: 4, den: 4, sub: 0, accents: [3, 1, 1, 1], playing: false };
-      var METRO_CLICK_LEVEL = 0.8; // nível fixo projetado do clique — sem controle na tela; o volume é o do aparelho
+      var METRO_CLICK_LEVEL = 1.15; // nível fixo projetado do clique — sem controle na tela; o volume é o do aparelho. BEM ALTO (pedido do Jonas, 2026-12-12): subiu de 0,8 e os picos de cada som subiram pelo MESMO fator (~1,45×) em playMetroClick, mantidas as proporções entre forte/média/fraca/subdivisão; o teto é o limitador da cadeia dos cliques (ver getMetroGain).
       var metroOpen = false;
       var metroTimer = null;      // timer do agendador (lookahead)
       var metroNextTime = 0;      // próximo instante a agendar, no relógio do contexto
@@ -4171,23 +4197,43 @@
         if (metroGainCache && metroGainCache.ctx === ctx) return metroGainCache.node;
         var node = ctx.createGain();
         node.gain.value = METRO_CLICK_LEVEL; // nível fixo projetado — sem controle de volume na tela
-        node.connect(ctx.destination);
+        // LIMITADOR na cadeia dos cliques (volume bem alto, pedido
+        // do Jonas): os cliques sobem empurrados pelo ganho e pelos
+        // picos maiores, e este compressor é o teto — limiar perto
+        // do topo (-3 dB), ataque de 1 ms e razão alta seguram só
+        // os picos que passariam do máximo, sem achatar a
+        // separação entre os níveis de acento (os sons mais fracos
+        // passam abaixo do limiar, intactos).
+        var comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -3;
+        comp.knee.value = 10;
+        comp.ratio.value = 16;
+        comp.attack.value = 0.001;
+        comp.release.value = 0.12;
+        node.connect(comp);
+        comp.connect(ctx.destination);
         metroGainCache = { ctx: ctx, node: node };
         return node;
       }
       function playMetroClick(time, kind) {
         if (!audioCtx) return;
         var ctx = audioCtx, out = getMetroGain(ctx);
+        // VOLUME BEM ALTO (pedido do Jonas, 2026-12-12): todos os
+        // picos abaixo subiram pelo MESMO fator (~1,45×) — forte
+        // 1,0→1,45, woodblock 0,55→0,80, fraca 0,15→0,22,
+        // subdivisão 0,17→0,25 (e os corpos da forte na mesma
+        // proporção) — pra separação forte/média/fraca aprovada
+        // NÃO achatar; o teto é o limitador de getMetroGain.
         if (kind === "accent") { // forte: o clique agudo e cheio de sempre + um corpo GRAVE curto — um "tock" com peso
-          playTick(ctx, out, time, 3400, 1.0, 0.060);
-          playTickBody(ctx, out, time, 1760, 0.14, 0.030);
-          playTickBody(ctx, out, time, 640, 0.30, 0.055);
+          playTick(ctx, out, time, 3400, 1.45, 0.060);
+          playTickBody(ctx, out, time, 1760, 0.20, 0.030);
+          playTickBody(ctx, out, time, 640, 0.44, 0.055);
         } else if (kind === "beat") { // média: WOODBLOCK — tom redondo e ressonante, outro instrumento (ver playWoodblock)
-          playWoodblock(ctx, out, time, 0.55);
+          playWoodblock(ctx, out, time, 0.80);
         } else if (kind === "weak") { // fraca: tique curto, leve e SECO — mais alto e bem mais baixo que os outros
-          playTick(ctx, out, time, 4300, 0.15, 0.024);
+          playTick(ctx, out, time, 4300, 0.22, 0.024);
         } else { // subdivisão: o tique suave de sempre, sem colidir com o woodblock da média
-          playTick(ctx, out, time, 1900, 0.17, 0.032);
+          playTick(ctx, out, time, 1900, 0.25, 0.032);
         }
       }
       function metroScheduleStep(beat, subIdx, time) {
