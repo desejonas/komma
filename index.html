@@ -338,7 +338,24 @@
         transition: transform .12s ease;
       }
       .brand-k-btn:active { transform: scale(0.92); }
-      .brand-k-btn img { height: 25.5px; width: auto; display: block; pointer-events: none; }
+      /* O glifo "k" da marca com o GRADIENTE azul vertical estilo
+         Muse (pedido do Jonas): topo luminoso #6ab0ff, meio azul
+         vivo #2f8bff, base azul profunda #0a58cd — o gradiente é o
+         fundo de um span recortado pela forma EXATA do PNG da
+         marca (máscara pelo canal alfa do komma-k.png), então a
+         letra mantém o desenho e a geometria de sempre (a mesma
+         caixa de 25,5px de altura, proporção 238×348 do arquivo) e
+         só ganha a variação de tom. Vale nos dois temas: o
+         gradiente não muda com o tema. */
+      .brand-k-btn .brand-k {
+        height: 25.5px; aspect-ratio: 238 / 348; display: block; pointer-events: none;
+        background: linear-gradient(180deg, #6ab0ff 0%, #2f8bff 50%, #0a58cd 100%);
+        -webkit-mask-image: url("assets/komma-k.png");
+        mask-image: url("assets/komma-k.png");
+        -webkit-mask-size: contain; mask-size: contain;
+        -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+        -webkit-mask-position: center; mask-position: center;
+      }
       /* Botão de troca de modo no canto superior direito do visor:
          o botão-gêmeo do "k" (mesma caixa de 44×44, mesma posição
          espelhada, glifo SVG exibido a 36,6px pra desenhar os
@@ -543,6 +560,56 @@
       .segmented button:active { transform: scale(0.95); }
       .segmented button.active {
         background: var(--blue); color: #fff;
+      }
+      /* ---------- Lente deslizante da barra de instrumento ----------
+         SÓ a barra de instrumento (Violino | Violão | Cromático)
+         ganha a lente de vidro no espírito do dock do Apple Music:
+         UMA cápsula translúcida atrás da opção ativa que DESLIZA
+         de uma opção pra outra com a mola da casa (~450 ms, leve
+         overshoot) — nada de troca seca de fundo, e a seleção
+         deixa de ser o azul cheio: quem marca é a lente. A barra
+         em si não muda (mesma caixa, mesmo lugar, mesmas alturas);
+         o conteúdo sob a lente amplia um tiquinho (scale 1.05) na
+         mesma mola. A posição de repouso da lente segue a classe
+         .active dos botões via :has() — os mesmos pontos que já
+         trocavam essa classe (clique, sincronização, padrões de
+         fábrica) movem a lente sem código novo; durante o ARRASTO
+         do dedo sobre a barra, quem manda é o script (transform
+         inline seguindo o dedo, com a transição desligada pela
+         classe .dragging — ver o bloco do arrasto no script). A
+         "distorção de vidro" na web é a aproximação: preenchimento
+         translúcido + blur/saturate do que está atrás + brilho
+         interno no topo, sem borda dura. */
+      .segmented.seg-inst { position: relative; touch-action: none; }
+      .seg-lens {
+        position: absolute; top: 3px; bottom: 3px; left: 3px; z-index: 0;
+        width: calc((100% - 10px) / 3);
+        border: none; border-radius: 999px; pointer-events: none;
+        background: rgba(255, 255, 255, 0.14);
+        -webkit-backdrop-filter: blur(8px) saturate(1.4);
+        backdrop-filter: blur(8px) saturate(1.4);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        transform: translateX(0);
+        transition: transform .45s var(--spring);
+        will-change: transform;
+      }
+      .segmented.seg-inst:has(> button[data-inst="guitar"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
+      .segmented.seg-inst:has(> button[data-inst="chromatic"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
+      .segmented.seg-inst.dragging .seg-lens { transition: none; }
+      .segmented.seg-inst button {
+        position: relative; z-index: 1;
+        transition: background .25s var(--spring), color .2s ease, transform .45s var(--spring);
+      }
+      .segmented.seg-inst button.active { background: transparent; color: var(--text); transform: scale(1.05); }
+      .segmented.seg-inst button.active:active { transform: scale(1.0); }
+      @media (prefers-color-scheme: light) {
+        .seg-lens {
+          background: rgba(51, 51, 51, 0.10);
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .seg-lens { transition: none; }
       }
       /* Pílula da oitava: mesma linguagem visual da barra de instrumentos */
       .octave-pill {
@@ -972,8 +1039,7 @@
          fórmula — numerador 1–8, a barra da fração, denominador
          2/4/8/16. Tudo recuado em cinza sobre a caixa do fundo; a
          escolha vigente se marca em azul cheio #1877F2 com o
-         conteúdo (figura, número) em branco — o MESMO padrão de
-         seleção do seletor de instrumento do afinador (pedido do
+         conteúdo (figura, número) em branco (pedido do
          Jonas: nenhum preenchimento de seleção na cor do texto,
          que no tema claro virava bloco preto). A altura total do
          cartão fica na mesma faixa do cartão do Lá (~108px). */
@@ -1226,7 +1292,7 @@
            depois pra esconder a camada inativa. -->
       <section class="glass display is-waiting" aria-label="Nota detectada">
         <button type="button" class="brand-k-btn" id="brandKBtn" aria-label="Voltar à tela de escolha">
-          <img src="assets/komma-k.png" alt="" />
+          <span class="brand-k" aria-hidden="true"></span>
         </button>
         <button type="button" class="mode-btn" id="modeMetroBtn" aria-label="Metrônomo">
           <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M29.48 11 L34.52 11 Q37.02 11 37.7 13.4 L48.32 50.6 Q49 53 46.5 53 L17.5 53 Q15 53 15.68 50.6 L26.3 13.4 Q26.98 11 29.48 11 Z M31.9 19 L32.1 19 Q33.02 19 33.52 21.45 L37.89 42.55 Q38.4 45 35.9 45 L28.1 45 Q25.6 45 26.11 42.55 L30.48 21.45 Q30.98 19 31.9 19 Z"/></svg>
@@ -1265,7 +1331,8 @@
 
       <!-- Instrumento + oitava: duas barras na mesma linha -->
       <div class="instrument-row tuner-zone">
-        <div class="segmented" role="tablist" aria-label="Instrumento">
+        <div class="segmented seg-inst" id="instSeg" role="tablist" aria-label="Instrumento">
+          <span class="seg-lens" aria-hidden="true"></span>
           <button type="button" data-inst="violin" class="active">Violino</button>
           <button type="button" data-inst="guitar">Violão</button>
           <button type="button" data-inst="chromatic">Cromático</button>
@@ -1325,7 +1392,7 @@
         <div class="side-col">
         <section class="glass display metro-display" aria-label="Metrônomo">
           <button type="button" class="brand-k-btn" id="metroHomeBtn" aria-label="Voltar à tela de escolha">
-            <img src="assets/komma-k.png" alt="" />
+            <span class="brand-k" aria-hidden="true"></span>
           </button>
           <button type="button" class="mode-btn" id="metroForkBtn" aria-label="Afinador">
             <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 12.5 L20 41.5 Q20 44 22.5 44 L25.5 44 Q28 44 28 46.5 L28 50.5 Q28 53 30.5 53 L33.5 53 Q36 53 36 50.5 L36 46.5 Q36 44 38.5 44 L41.5 44 Q44 44 44 41.5 L44 12.5 Q44 10 41.5 10 L38.5 10 Q36 10 36 12.5 L36 33.5 Q36 36 33.5 36 L30.5 36 Q28 36 28 33.5 L28 12.5 Q28 10 25.5 10 L22.5 10 Q20 10 20 12.5 Z" fill="currentColor"/></svg>
@@ -1994,6 +2061,83 @@
           else playUiClick();
         });
       });
+
+      /* Arrasto da lente da barra de instrumento (o gesto do dock
+         do Apple Music): o dedo arrasta por cima da barra e a lente
+         ACOMPANHA o dedo — centrada nele, presa entre a primeira e
+         a última opção, com um leve ESTICAMENTO no meio do caminho
+         entre duas opções (o scaleX que floresce no meio do vão e
+         volta a 1 sobre cada centro) — e ao soltar ela encaixa na
+         opção mais perto e a SELECIONA pelo mesmo caminho do
+         clique (o handler acima: troca a classe .active, e a
+         posição de repouso da lente segue a classe via :has()).
+         Toque sem arrasto NÃO entra aqui: segue o clique normal
+         dos botões, como sempre. Depois de um arrasto, o clique
+         natural que o navegador dispara ao soltar é engolido uma
+         vez (listener em captura), pra não selecionar em dobro
+         nem dobrar o clique da interface. */
+      (function () {
+        var seg = el("instSeg");
+        if (!seg || !window.PointerEvent) return;
+        var lens = seg.querySelector(".seg-lens");
+        var btns = Array.prototype.slice.call(seg.querySelectorAll("button[data-inst]"));
+        if (!lens || btns.length < 2) return;
+        var drag = null;
+        var suppressClick = false;
+        seg.addEventListener("pointerdown", function (e) {
+          if (!e.isPrimary) return;
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          var w = btns[0].offsetWidth;
+          drag = {
+            id: e.pointerId,
+            left: seg.getBoundingClientRect().left,
+            w: w,
+            step: w + 2,
+            max: (btns.length - 1) * (w + 2),
+            startX: e.clientX,
+            moved: false,
+            tx: 0
+          };
+          try { seg.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o move segue pelo alvo */ }
+        });
+        seg.addEventListener("pointermove", function (e) {
+          if (!drag || e.pointerId !== drag.id) return;
+          var tx = (e.clientX - drag.left - 3) - drag.w / 2;
+          if (tx < 0) tx = 0;
+          if (tx > drag.max) tx = drag.max;
+          if (Math.abs(e.clientX - drag.startX) > 6) drag.moved = true;
+          if (!drag.moved) return;
+          seg.classList.add("dragging");
+          drag.tx = tx;
+          var pos = drag.step ? tx / drag.step : 0;
+          var frac = pos - Math.floor(pos);
+          var stretch = 1 + 0.09 * Math.sin(Math.PI * Math.min(1, Math.max(0, frac)));
+          lens.style.transform = "translateX(" + tx + "px) scaleX(" + stretch.toFixed(3) + ")";
+        });
+        function endDrag(e, commit) {
+          if (!drag || e.pointerId !== drag.id) return;
+          var wasMoved = drag.moved;
+          var idx = drag.step ? Math.round(drag.tx / drag.step) : 0;
+          drag = null;
+          seg.classList.remove("dragging");
+          lens.style.transform = "";
+          if (commit && wasMoved) {
+            if (idx < 0) idx = 0;
+            if (idx > btns.length - 1) idx = btns.length - 1;
+            btns[idx].click();
+            suppressClick = true;
+            setTimeout(function () { suppressClick = false; }, 350);
+          }
+        }
+        seg.addEventListener("pointerup", function (e) { endDrag(e, true); });
+        seg.addEventListener("pointercancel", function (e) { endDrag(e, false); });
+        seg.addEventListener("click", function (e) {
+          if (!suppressClick) return;
+          suppressClick = false;
+          e.stopPropagation();
+          e.preventDefault();
+        }, true);
+      })();
 
       /* ================= Calibração A4 ================= */
       var a4Slider = el("a4Slider"), a4Value = el("a4Value");
@@ -4531,9 +4675,11 @@
          MESMA curva, que é o que dá a leitura de luz acesa. Só a
          bola e o halo colado nela brilham; nada mais clareia.
          Em sincronia, os SEGMENTOS ACESOS do cartão da batida da
-         vez piscam igual (pulso de brilho com o mesmo ataque e a
-         mesma duração, pico proporcional ao acento) — SOMENTE
-         dentro daquele cartão; os outros não piscam. O botão
+         vez acendem BRANCOS E LUMINOSOS como o flash do dial
+         (branco sólido + halo de luz) e voltam ao azul de seleção
+         #1877F2, com a curva espelhada por nível (platô de
+         ~460 ms no forte; ~300 ms com picos menores nos demais)
+         — SOMENTE dentro daquele cartão; os outros não piscam. O botão
          tocar/parar dá um pulso curto de escala (um pouco maior
          no acento forte). Com movimento reduzido, só o cartão da
          batida anda. */
@@ -4570,21 +4716,49 @@
               ], { duration: 300, easing: "ease-out" });
             }
           } catch (e) { /* sem WAAPI: a batida se lê só no cartão */ }
-          // Flash das barras de acento: só os segmentos acesos do
-          // cartão da batida da vez, em sincronia com o flash do
-          // dial (mesmo ataque em ~12%, mesma duração de ~300 ms,
-          // brilho proporcional ao nível do acento).
+          // Flash das barras de acento: os segmentos ACESOS do
+          // cartão da batida da vez acendem BRANCOS E LUMINOSOS
+          // como o flash do dial (branco sólido + halo de luz) e
+          // voltam ao azul de seleção #1877F2 — espelhando a curva
+          // do dial por nível: forte = flash cheio de ~460 ms com
+          // PLATÔ (e um halo suave em volta do cartão inteiro);
+          // média/fraca/subdivisão = flashes de ~300 ms com picos
+          // menores (a cor de pico é o branco misturado ao azul
+          // nas mesmas proporções do véu do dial: 0,6 / 0,35 /
+          // 0,15; o halo encolhe junto).
           try {
             var nowCard = cards[beat];
             if (nowCard) {
-              var segPeak = level >= 3 ? "brightness(1.9)" : level === 2 ? "brightness(1.55)" : "brightness(1.3)";
               var litSegs = nowCard.querySelectorAll(".beat-seg.on");
+              var segAnim, segDur;
+              if (level >= 3) {
+                segDur = 460;
+                segAnim = [
+                  { backgroundColor: "#1877f2", boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" },
+                  { backgroundColor: "#ffffff", boxShadow: "0 0 16px 3px rgba(255, 255, 255, 0.9)", offset: 0.10 },
+                  { backgroundColor: "#ffffff", boxShadow: "0 0 16px 3px rgba(255, 255, 255, 0.9)", offset: 0.48 },
+                  { backgroundColor: "#1877f2", boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" }
+                ];
+                if (nowCard.animate) {
+                  nowCard.animate([
+                    { boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" },
+                    { boxShadow: "0 0 26px 3px rgba(255, 255, 255, 0.35)", offset: 0.10 },
+                    { boxShadow: "0 0 26px 3px rgba(255, 255, 255, 0.35)", offset: 0.48 },
+                    { boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" }
+                  ], { duration: 460, easing: "ease-out" });
+                }
+              } else {
+                segDur = 300;
+                var segPeakColor = level === 2 ? "#a3c9fa" : level === 1 ? "#69a7f7" : "#3b8bf4";
+                var segPeakGlow = level === 2 ? "0 0 10px 1px rgba(255, 255, 255, 0.5)" : level === 1 ? "0 0 8px 0 rgba(255, 255, 255, 0.32)" : "0 0 6px 0 rgba(255, 255, 255, 0.18)";
+                segAnim = [
+                  { backgroundColor: "#1877f2", boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" },
+                  { backgroundColor: segPeakColor, boxShadow: segPeakGlow, offset: 0.12 },
+                  { backgroundColor: "#1877f2", boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" }
+                ];
+              }
               for (var s = 0; s < litSegs.length; s++) {
-                litSegs[s].animate([
-                  { filter: "brightness(1)" },
-                  { filter: segPeak, offset: 0.12 },
-                  { filter: "brightness(1)" }
-                ], { duration: 300, easing: "ease-out" });
+                litSegs[s].animate(segAnim, { duration: segDur, easing: "ease-out" });
               }
             }
           } catch (e) { /* sem WAAPI: os segmentos ficam no azul fixo do cartão da vez */ }
