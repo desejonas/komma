@@ -1542,6 +1542,11 @@
          (iPhone/Safari), a chamada simplesmente não faz nada. */
       document.addEventListener("pointerdown", function (e) {
         var t = e.target;
+        // EXPERIMENTO DIAGNÓSTICO (2026-12-11): o toque no DIAPASÃO não
+        // passa por NENHUM handler global de pointerdown — nem este
+        // pulso tátil. O caminho dele é só o clique direto no botão
+        // (ver o handler de waitTunerBtn no fim do script).
+        if (t && t.closest && t.closest("#waitTunerBtn")) return;
         if (t && t.closest && t.closest("button")) buzz(12);
       });
       function resetHaptics() {
@@ -1755,7 +1760,7 @@
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
         if (micInFlight) return;
         micInFlight = true;
-        navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+        navigator.mediaDevices.getUserMedia({ audio: true })
           .then(function (stream) {
             micInFlight = false;
             if (document.visibilityState === "hidden" || document.hidden) {
@@ -1790,11 +1795,13 @@
         if (micSource) { try { micSource.disconnect(); } catch (e) { /* já desligado */ } }
         micStream = stream;
         micSource = audioCtx.createMediaStreamSource(stream);
-        // Ganho no caminho da análise: o sinal cru (sem supressão de ruído,
-        // sem cancelamento de eco, sem ganho automático do navegador) é
-        // amplificado 3× antes de chegar ao analisador, para notas tocadas
-        // bem baixinho subirem acima do limiar de detecção. O ganho é só
-        // para a análise — nada é gravado nem sai pelo alto-falante.
+        // Ganho no caminho da análise: no experimento diagnóstico em
+        // curso, o stream é pedido com { audio: true } e chega com o
+        // processamento padrão do navegador — a análise usa o sinal
+        // como ele vier. Ele é amplificado 3× antes de chegar ao
+        // analisador, para notas tocadas bem baixinho subirem acima
+        // do limiar de detecção. O ganho é só para a análise — nada
+        // é gravado nem sai pelo alto-falante.
         micGain = audioCtx.createGain();
         micGain.gain.value = 3;
         analyser = audioCtx.createAnalyser();
@@ -1941,8 +1948,10 @@
         }, 4000);
         // O PEDIDO, enfim — a primeira operação de áudio do gesto,
         // síncrona a partir do toque, sem nenhum await, criação de
-        // contexto ou resume antes dele neste caminho.
-        navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+        // contexto ou resume antes dele neste caminho. No experimento
+        // diagnóstico em curso, o pedido é { audio: true }, sem
+        // nenhuma constraint de processamento.
+        navigator.mediaDevices.getUserMedia({ audio: true })
           .then(function (stream) {
             if (attempt !== micAttemptSeq) {
               // Resposta tardia de uma tentativa antiga, substituída por
@@ -2039,6 +2048,12 @@
       window.addEventListener("pointerdown", function (e) {
         var t = e && e.target;
         if (t && t.closest && t.closest("#waitMetroBtn, #modeMetroBtn")) return;
+        // EXPERIMENTO DIAGNÓSTICO (2026-12-11): o DIAPASÃO também é
+        // poupado aqui — o toque nele NÃO arma a escuta por este
+        // handler global. Quem pede o microfone é o handler de clique
+        // direto do próprio botão, com o getUserMedia como primeira
+        // e única operação inicial (ver waitTunerBtn no fim).
+        if (t && t.closest && t.closest("#waitTunerBtn")) return;
         if (micPausedByLeave && document.visibilityState === "visible") resumeListeningAfterLeave();
         // Primeiro toque na página (e qualquer toque com a escuta caída
         // ou bloqueada): é este gesto que liga o microfone — na abertura
@@ -2054,7 +2069,12 @@
          não saem, mesmo tocando nas cordas. Em qualquer toque na tela,
          retomar o contexto dentro do gesto e tocar um buffer silencioso
          destrava a saída de som (receita padrão para iOS/Android). */
-      function unlockAudio() {
+      function unlockAudio(e) {
+        // EXPERIMENTO DIAGNÓSTICO (2026-12-11): no toque do DIAPASÃO,
+        // nem o desbloqueio do contexto roda — nada de áudio é criado
+        // ou retomado antes do getUserMedia direto do botão. O
+        // contexto nasce depois que o stream chega, no .then dele.
+        if (e && e.target && e.target.closest && e.target.closest("#waitTunerBtn")) return;
         var ctx = ensureCtx();
         if (ctx.state === "running") return;
         try {
@@ -2120,14 +2140,77 @@
       // retomaria o AudioContext antes do getUserMedia — a ordem que
       // a correção de 2026-12-11 eliminou de todos os caminhos.
       el("micNotice").addEventListener("click", function () { startListening(true); playPizzicato(UI_PIZZ_FREQ); });
-      // Ícones do estado de espera: o DIAPASÃO faz exatamente o que o
-      // toque no visor sempre fez — liga o microfone e abre o afinador
-      // (o pointerdown global já cuida do toque; este clique cobre o
-      // acionamento por teclado). O METRÔNOMO, por ora, não tem função
+      // Ícones do estado de espera. O METRÔNOMO, por ora, não tem função
       // nenhuma: o toque nele é interceptado e não propaga, pra não
       // disparar o início da escuta pelo handler global de pointerdown
       // nem nenhum outro retorno — o modo metrônomo será criado depois.
-      el("waitTunerBtn").addEventListener("click", function () { startListening(true); });
+      //
+      // O DIAPASÃO segue o EXPERIMENTO DIAGNÓSTICO da hipótese do Jonas
+      // (2026-12-11): a tela de escolha pode ter quebrado o caminho do
+      // microfone, então o toque nele foi reduzido ao caminho mais
+      // primitivo possível — o mesmo de um afinador simples que
+      // funciona no mesmo Safari. Um handler de CLIQUE direto neste
+      // botão, cuja PRIMEIRA e única operação inicial é o
+      // getUserMedia({ audio: true }): sem constraints de
+      // processamento (nada de echoCancellation / noiseSuppression /
+      // autoGainControl — o stream vem com o processamento padrão do
+      // navegador e a análise o usa como vier), sem handler global de
+      // pointerdown envolvido (os globais poupam este botão: ver o
+      // handler que arma a escuta, o unlockAudio e o pulso tátil),
+      // sem unlockAudio antes, sem startListening e sem nenhuma
+      // camada intermediária. Só COM O STREAM EM MÃOS é que o restante
+      // do fluxo segue como sempre: o AudioContext nasce, o grafo de
+      // análise é montado sobre o stream (attachStream), a interface
+      // do afinador abre e o loop de detecção começa.
+      el("waitTunerBtn").addEventListener("click", function () {
+        navigator.mediaDevices.getUserMedia({ audio: true })
+          .then(function (stream) {
+            // O stream chegou: a partir daqui, o fluxo é o de sempre.
+            micRequested = true;
+            micAttemptSeq++; // invalida qualquer tentativa anterior ainda pendente
+            micAttemptPending = false;
+            micInFlight = false;
+            clearTimeout(micWatchdogTimer);
+            // Se saiu da tela enquanto o pedido estava em andamento, desliga na hora.
+            if (document.visibilityState === "hidden" || document.hidden) {
+              try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* sem trilhas */ }
+              micPausedByLeave = true;
+              listening = false;
+              return;
+            }
+            ensureCtx();
+            if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
+              var rp = audioCtx.resume();
+              if (rp && rp.catch) rp.catch(function () { /* retoma no próximo toque */ });
+            }
+            attachStream(stream);
+            listening = true;
+            micEverGranted = true;
+            micDenied = false;
+            micNeedsTap = false;
+            freqHistory = [];
+            setMicStatus("on", "Ouvindo — a escuta pausa só enquanto um tom do app toca");
+            if (!toneNodes) setDisplayIdle("Escutando… toque uma corda");
+            startLoop();
+          })
+          .catch(function (err) {
+            micAttemptPending = false;
+            micInFlight = false;
+            clearTimeout(micWatchdogTimer);
+            if (err && (err.name === "NotAllowedError" || err.name === "SecurityError")) {
+              // Negação de permissão DE VERDADE, desta sessão, vinda de
+              // um getUserMedia real: é a ÚNICA via que pode mostrar a
+              // faixa de "bloqueado".
+              micDenied = true;
+              setMicStatus("blocked", "Microfone bloqueado — toque aqui para tentar de novo, ou libere a permissão nas configurações do navegador.");
+            } else {
+              // Qualquer outra rejeição NÃO é bloqueio: faixa neutra de
+              // nova tentativa.
+              micNeedsTap = true;
+              setMicStatus("retry", "Não consegui ligar o microfone agora — toque aqui para tentar de novo.");
+            }
+          });
+      });
       // Botão do metrônomo no canto do visor ativo: o caminho de volta
       // à tela de escolha. O pointerdown não propaga — o handler global
       // não pode religar a escuta no meio do gesto que a desliga.
