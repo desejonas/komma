@@ -705,6 +705,15 @@
          que o nome nunca quebra no meio. */
       .mic-notice .mic-err { display: inline; font-size: 0.84em; font-weight: 500; opacity: 0.72; white-space: nowrap; }
       .mic-notice .mic-err::before { content: "· "; }
+      /* TELEMETRIA DA FALHA (v49): linha discreta de registro na
+         faixa de falha — quantas tentativas a escada fez e em
+         quanto tempo (ex.: "5 tentativas em 7,3 s") — pra uma
+         captura de tela mostrar exatamente onde o pedido parou.
+         Mesmo estilo discreto do nome do erro, mas SEM nowrap:
+         a linha pode quebrar junto do restante do texto, dentro
+         do mesmo teto de 3 linhas (o fitMicNotice a conta). */
+      .mic-notice .mic-tele { display: inline; font-size: 0.84em; font-weight: 500; opacity: 0.72; }
+      .mic-notice .mic-tele::before { content: "· "; }
 
       @media (max-width: 380px) {
         main { padding-left: 14px; padding-right: 14px; }
@@ -1866,7 +1875,7 @@
       function setMicStatus(state, msg, detail) {
         var n = el("micNotice");
         if (!n) return;
-        if (state === "blocked" || state === "retry") {
+        if (state === "blocked" || state === "retry" || state === "connecting") {
           n.textContent = msg || "Microfone desligado — toque para ativar a escuta.";
           // DIAGNÓSTICO TEMPORÁRIO (v39): enquanto o caso do microfone
           // pós-atualização não fecha, a faixa mostra também, em texto
@@ -1908,15 +1917,81 @@
          setMicStatus), como nos demais casos. Todos os outros erros
          seguem com o texto neutro de sempre, de nova tentativa.
          Usada pelos dois caminhos de pedido (o toque no diapasão e
-         o startListening dos demais toques). */
+         o startListening dos demais toques).
+         RECARGA AUTOMÁTICA ÚNICA (v49): antes de esta faixa aparecer
+         por InvalidStateError, há um último recurso — se a escada
+         inteira falhou, o app recarrega a página SOZINHO uma única
+         vez, pousando num documento novo depois que o sistema teve
+         segundos pra soltar a captura do documento anterior (é o
+         caso ATUALIZAR: a liberação da captura antiga é assíncrona
+         no iOS e pode demorar segundos). A marca em sessionStorage
+         impede qualquer laço: com a marca presente, a falha mostra
+         a faixa honesta, sem nova recarga; e a marca é LIMPA quando
+         uma captura dá certo (ver attachStream), então um episódio
+         futuro, já resolvido, volta a ter direito à sua recarga.
+         Se o sessionStorage estiver inacessível (contexto sem
+         armazenamento), a marca conta como presente: sem proteção
+         contra laço, não há recarga — falha fechada pro lado
+         seguro.
+         TELEMETRIA DA FALHA (v49): esgotadas todas as tentativas,
+         a faixa ganha uma linha discreta de registro — quantas
+         tentativas a escada fez e em quanto tempo (ex.: "5
+         tentativas em 7,3 s") — pra uma captura de tela mostrar
+         exatamente onde o pedido parou. Os números vêm de
+         micLastFailureStats, preenchido por requestMicWithRetry
+         ao rejeitar (tentativas = execuções da escada inteira;
+         tempo = do primeiro pedido à rejeição final). */
+      var MIC_RELOAD_MARK = "komma-mic-auto-reload";
+      function micReloadMarkPresent() {
+        try {
+          if (!window.sessionStorage) return true;
+          return sessionStorage.getItem(MIC_RELOAD_MARK) === "1";
+        } catch (e) { return true; } // sem armazenamento legível: nunca recarrega
+      }
+      function setMicReloadMark() {
+        try {
+          if (!window.sessionStorage) return false;
+          sessionStorage.setItem(MIC_RELOAD_MARK, "1");
+          return true;
+        } catch (e) { return false; }
+      }
+      function clearMicReloadMark() {
+        try {
+          if (window.sessionStorage) sessionStorage.removeItem(MIC_RELOAD_MARK);
+        } catch (e) { /* sem armazenamento: nada a limpar */ }
+      }
+      /* Linha de telemetria ao fim da faixa de falha (v49): anexa o
+         registro discreto "N tentativas em X,X s" de
+         micLastFailureStats, no mesmo estilo pequeno do nome do
+         erro — ver o bloco de setMicFailureStatus. Sem estatísticas
+         (nenhuma escada precedeu esta falha), nada é anexado. */
+      function appendMicTelemetry() {
+        if (!micLastFailureStats) return;
+        var n = el("micNotice");
+        if (!n || n.hidden) return;
+        var secs = (micLastFailureStats.elapsedMs / 1000).toFixed(1).replace(".", ",");
+        var s = document.createElement("span");
+        s.className = "mic-tele";
+        s.textContent = micLastFailureStats.attempts + (micLastFailureStats.attempts === 1 ? " tentativa em " : " tentativas em ") + secs + " s";
+        n.appendChild(s);
+        fitMicNotice(n);
+      }
       function setMicFailureStatus(err) {
         var name = err && err.name ? err.name : "";
         micNeedsTap = true;
         if (name === "InvalidStateError") {
+          // Escada esgotada: recarrega a página UMA única vez (ver o
+          // bloco acima) antes de desistir pra faixa honesta.
+          if (!micReloadMarkPresent() && setMicReloadMark()) {
+            var reloaded = false;
+            try { location.reload(); reloaded = true; } catch (e) { reloaded = false; }
+            if (reloaded) return; // o documento novo assume daqui
+          }
           setMicStatus("retry", "O navegador travou o microfone desta aba/janela — para destravar, feche e abra de novo (a aba no Safari; o app, na tela de início).", name);
         } else {
           setMicStatus("retry", "Não consegui ligar o microfone agora — toque aqui para tentar de novo.", name);
         }
+        appendMicTelemetry();
       }
 
       /* ===== Microfone: só liga com um toque dentro da página =====
@@ -2140,29 +2215,43 @@
          do toque: quem chamou só vê sucesso ou a falha final,
          depois da última pausa. NotAllowedError/SecurityError
          rejeitam na hora, sem degradação nem retentativa.
-         InvalidStateError tem tratamento PRÓPRIO (v47): a hipótese
-         que restou, consistente com todos os testes, é que a parada
-         das trilhas é síncrona no código, mas o WebKit/iOS libera a
-         captura de forma ASSÍNCRONA — o pedido novo chega enquanto
-         a captura anterior ainda está sendo desfeita no sistema e
-         é rejeitado. Então, nesse erro, o app repete o pedido
-         SOZINHO, sem toque nenhum do usuário: até duas repetições,
-         com esperas crescentes (~350 ms e depois ~900 ms), CADA UMA
-         precedida da liberação completa (releaseCaptureForMicRetry:
-         trilhas, grafo, flags e o contexto FECHADO), dando ao
-         sistema o tempo de terminar de soltar a captura anterior.
-         A faixa de aviso só aparece se TODAS as tentativas
-         falharem — a rejeição só chega a quem chamou depois da
-         última repetição. Este caminho é o do PRIMEIRO pedido da
+         InvalidStateError tem tratamento PRÓPRIO (v47, ampliado na
+         v49): a hipótese que restou, consistente com todos os
+         testes, é que a parada das trilhas é síncrona no código,
+         mas o WebKit/iOS libera a captura de forma ASSÍNCRONA — o
+         pedido novo chega enquanto a captura anterior ainda está
+         sendo desfeita no sistema e é rejeitado. Então, nesse erro,
+         o app repete o pedido SOZINHO, sem toque nenhum do usuário:
+         até QUATRO repetições, com esperas crescentes cobrindo
+         vários segundos (~350 ms, ~900 ms, ~2000 ms e ~4000 ms —
+         a liberação da captura do documento anterior, no caso
+         ATUALIZAR confirmado na v48, pode demorar segundos), CADA
+         UMA precedida da liberação completa
+         (releaseCaptureForMicRetry: trilhas, grafo, flags e o
+         contexto FECHADO), dando ao sistema o tempo de terminar de
+         soltar a captura anterior. ENQUANTO repete, a faixa mostra
+         o estado de espera "Conectando ao microfone…" (estado
+         "connecting" de setMicStatus) — nunca o texto de falha: a
+         faixa honesta só aparece no fim de tudo, se TODAS as
+         tentativas falharem (e, antes dela, setMicFailureStatus
+         ainda tenta a recarga automática única da v49 — ver lá).
+         A rejeição só chega a quem chamou depois da última
+         repetição. Este caminho é o do PRIMEIRO pedido da
          página (e das retomadas sem captura viva): com a captura
          já concedida e mantida, voltar ao afinador não passa por
          aqui — é reativação de trilhas, sem pedido (ver
          reactivateHeldCapture). */
-      var MIC_INVALID_STATE_DELAYS = [350, 900]; // repetições do InvalidStateError, esperas crescentes
+      var MIC_INVALID_STATE_DELAYS = [350, 900, 2000, 4000]; // repetições do InvalidStateError, esperas crescentes cobrindo vários segundos (v49)
+      var micLadderActive = false; // a escada do InvalidStateError está repetindo: a faixa mostra "Conectando ao microfone…" e o vigia de demora não a sobrescreve
+      var micLastFailureStats = null; // telemetria da última escada esgotada: { attempts, elapsedMs } — lida por setMicFailureStatus (v49)
       function requestMicWithRetry() {
         var retryIndex = 0;
         var invalidStateRetries = 0;
+        var attempts = 0;          // telemetria: execuções da escada nesta corrida
+        var startedAt = Date.now(); // telemetria: início da corrida
+        micLastFailureStats = null; // corrida nova: estatística velha não vale
         function tryOnce() {
+          attempts++;
           return requestMicOnceWithFallback().catch(function (err) {
             if (!isTransientMicError(err)) throw err;
             if (err.name === "InvalidStateError") {
@@ -2174,6 +2263,11 @@
               // e contexto fechado — a captura anterior termina de
               // ser desfeita pelo sistema durante a espera.
               releaseCaptureForMicRetry();
+              // Estado de ESPERA na faixa enquanto a escada repete:
+              // "Conectando ao microfone…", sem nome de erro e sem
+              // texto de falha — a falha honesta é só no fim de tudo.
+              micLadderActive = true;
+              setMicStatus("connecting", "Conectando ao microfone…");
               return new Promise(function (resolve) { setTimeout(resolve, isDelay); }).then(tryOnce);
             }
             if (retryIndex >= MIC_RETRY_DELAYS.length) throw err;
@@ -2182,7 +2276,18 @@
             return new Promise(function (resolve) { setTimeout(resolve, delay); }).then(tryOnce);
           });
         }
-        return tryOnce();
+        var result = tryOnce();
+        // A escada terminou (sucesso ou falha final): o estado de
+        // espera deixa de valer — quem chamou assume a faixa daqui
+        // (some no sucesso; a falha honesta, no fracasso). Na falha,
+        // a telemetria da corrida fica registrada ANTES do catch de
+        // quem chamou ler (este handler foi anexado primeiro):
+        // setMicFailureStatus a mostra na faixa.
+        result.then(function () { micLadderActive = false; }, function () {
+          micLadderActive = false;
+          micLastFailureStats = { attempts: attempts, elapsedMs: Date.now() - startedAt };
+        });
+        return result;
       }
       /* Desmonta só o grafo do microfone (fonte/ganho/analisador) e
          para as trilhas, sem tocar no contexto nem nos tons. */
@@ -2337,6 +2442,10 @@
       }
 
       function attachStream(stream) {
+        // Uma captura deu certo: a marca da recarga automática única
+        // (v49) é limpa — um episódio futuro de InvalidStateError
+        // volta a ter direito à sua recarga. Ver setMicFailureStatus.
+        clearMicReloadMark();
         if (micStream === stream && micSource) return; // já ligado neste stream
         if (micSource) { try { micSource.disconnect(); } catch (e) { /* já desligado */ } }
         micStream = stream;
@@ -2540,6 +2649,7 @@
         clearTimeout(micWatchdogTimer);
         micWatchdogTimer = setTimeout(function () {
           if (attempt !== micAttemptSeq) return; // uma tentativa mais nova assumiu: nem o texto é desta
+          if (micLadderActive) return; // a escada do InvalidStateError está repetindo: a faixa mostra "Conectando ao microfone…" e o vigia não a sobrescreve
           setMicStatus("retry", "O microfone está demorando para responder — toque aqui para tentar de novo.");
         }, 4000);
         // O PEDIDO, enfim — a primeira operação de áudio do gesto,
