@@ -246,6 +246,24 @@
         flex-direction: column;
         gap: 11px;
       }
+      /* MODO INSTALADO (standalone, tela de início do iPhone): correção
+         da FAIXA PRETA sob o cartão do Lá (v39). Nesse modo o 100dvh
+         resolve MENOR que a altura real da janela — o WebKit mede a
+         viewport dinâmica como se a cromagem do Safari ainda
+         descontasse altura — e sobra um vão preto embaixo do último
+         cartão, embora as regiões flexíveis absorvam toda a folga
+         DENTRO do main: é o main que nasce curto. A correção é SÓ
+         deste modo (a classe "standalone" e a variável --app-h são
+         postas pelo script principal, ver setupStandaloneHeight): a
+         altura do main passa a ser a altura REAL da janela
+         (window.innerHeight, em px, atualizada em resize, virada de
+         tela e pageshow) — o app ocupa a tela inteira, com a margem
+         inferior igual à lateral medida a partir da área segura,
+         como no Safari. Sem a medida do script, vale o 100lvh
+         (viewport grande, sem desconto de cromagem). No Safari e no
+         desktop nada muda: sem a classe, esta regra não se aplica e
+         o 100dvh de sempre governa. */
+      html.standalone main { height: 100lvh; height: var(--app-h, 100lvh); }
       /* Coluna lateral: só o display (o aviso do microfone vive dentro
          dele, como faixa na parte inferior).
          No celular é só um agrupamento transparente (mesmo vão de 11px);
@@ -304,9 +322,11 @@
         border: none; background: var(--surface);
         color: var(--text-dim); cursor: pointer; font-family: inherit;
         display: flex; align-items: center; justify-content: center;
-        transition: transform .18s var(--spring), background .15s ease, color .15s ease;
+        /* Animação de aperto dos botões de MODO (v39): afundar rápido
+           e sutil, ~120 ms — ver também .waiting-btn. */
+        transition: transform .12s ease, background .15s ease, color .15s ease;
       }
-      .mode-btn:active { transform: scale(0.88); background: var(--blue); color: var(--text); }
+      .mode-btn:active { transform: scale(0.92); background: var(--blue); color: var(--text); }
       .mode-btn svg { width: 21px; height: 21px; display: block; }
       .display.is-waiting .mode-btn { display: none; }
       .note-row { display: flex; align-items: baseline; justify-content: center; gap: 6px; }
@@ -449,9 +469,16 @@
         flex: 1 1 0; min-width: 0; min-height: 0;
         display: flex; align-items: center; justify-content: center;
         line-height: 0;
+        /* Animação de aperto dos botões de MODO (v39): afundar rápido
+           e sutil enquanto pressionado, ~120 ms — escala levemente
+           menor + o esmaecer que já existia. Vale SÓ pros botões de
+           modo (estes dois da escolha e o .mode-btn do canto do
+           visor): os cartões de corda continuam TOTALMENTE estáticos,
+           sem animação de aperto nenhuma, como é a regra deles. */
+        transition: transform .12s ease, opacity .12s ease;
       }
       .waiting-btn svg { width: 78px; height: 78px; display: block; }
-      .waiting-btn:active { opacity: 0.65; }
+      .waiting-btn:active { opacity: 0.65; transform: scale(0.94); }
       .display.is-waiting .note-row,
       .display.is-waiting .note-name,
       .display.is-waiting .freq-row,
@@ -657,6 +684,10 @@
       }
       .mic-notice[hidden] { display: none; }
       .mic-notice:active { transform: scale(0.98); }
+      /* DIAGNÓSTICO TEMPORÁRIO (v39): o nome do erro do microfone,
+         em texto pequeno e discreto dentro da própria faixa — ver
+         setMicStatus. Some junto com a faixa. */
+      .mic-notice .mic-err { display: block; font-size: 11px; font-weight: 500; opacity: 0.72; margin-top: 2px; }
 
       @media (max-width: 380px) {
         main { padding-left: 14px; padding-right: 14px; }
@@ -1086,7 +1117,13 @@
          não pausa a análise do microfone.
          Só soa nos controles que NÃO emitem som próprio — stepper de
          oitava, troca de instrumento, calibração (botões +/− e o
-         "padrão 440"), tela inteira e aviso do microfone. O slider
+         "padrão 440"), tela inteira, aviso do microfone e os botões
+         de MODO (v39): o metrônomo da tela de escolha e o do canto do
+         visor soam no toque, como os demais; o DIAPASÃO é a exceção
+         de ordem — o pizzicato dele só soa com o stream do microfone
+         já em mãos e o contexto de áudio já criado, NUNCA antes do
+         pedido getUserMedia, que continua sendo a primeira operação
+         do toque (ver o handler de waitTunerBtn). O slider
          do Lá de referência NÃO usa pizzicato: o
          arrasto dele soa um tom contínuo na frequência sob o dedo
          (ver startDragTone). No stepper de oitava há uma condição extra:
@@ -1783,11 +1820,24 @@
       // pedido sem resposta, nem trilha encerrada, nem API ausente.
       // Essas outras falhas usam o estado "retry": a mesma faixa, com
       // texto neutro de nova tentativa, sem afirmar bloqueio.
-      function setMicStatus(state, msg) {
+      function setMicStatus(state, msg, detail) {
         var n = el("micNotice");
         if (!n) return;
         if (state === "blocked" || state === "retry") {
           n.textContent = msg || "Microfone desligado — toque para ativar a escuta.";
+          // DIAGNÓSTICO TEMPORÁRIO (v39): enquanto o caso do microfone
+          // pós-atualização não fecha, a faixa mostra também, em texto
+          // pequeno, o NOME do erro que o navegador devolveu (o
+          // err.name da rejeição do getUserMedia, ou a indicação de
+          // trilha encerrada/muda) — pra ler o erro exato numa foto
+          // em vez de chutar a causa. O texto principal da faixa não
+          // muda; o nome do erro é só um complemento discreto.
+          if (detail) {
+            var d = document.createElement("span");
+            d.className = "mic-err";
+            d.textContent = detail;
+            n.appendChild(d);
+          }
           n.hidden = false;
         } else {
           n.hidden = true;
@@ -2016,19 +2066,24 @@
       function healStaleListeningState() {
         if (!listening) return false;
         var stale = false;
+        // Motivo da cura, pro diagnóstico temporário da faixa (v39):
+        // distingue stream ausente de trilha encerrada/muda.
+        var staleDetail = "";
         if (!micStream) {
           stale = true;
+          staleDetail = "stream missing";
         } else {
           var tracks = [];
-          try { tracks = micStream.getTracks(); } catch (e) { stale = true; }
+          try { tracks = micStream.getTracks(); } catch (e) { stale = true; staleDetail = "tracks unreadable"; }
           if (!stale) {
-            if (!tracks || tracks.length === 0) stale = true;
+            if (!tracks || tracks.length === 0) { stale = true; staleDetail = "no tracks"; }
             else {
-              var allDead = true;
+              var allDead = true, anyMuted = false;
               for (var i = 0; i < tracks.length; i++) {
+                if (tracks[i].muted) anyMuted = true;
                 if (tracks[i].readyState !== "ended" && !tracks[i].muted) { allDead = false; break; }
               }
-              if (allDead) stale = true;
+              if (allDead) { stale = true; staleDetail = anyMuted ? "track muted" : "track ended"; }
             }
           }
         }
@@ -2045,7 +2100,11 @@
         micNeedsTap = true;
         freqHistory = [];
         noteShown = false;
-        setMicStatus("off");
+        // A cura agora se anuncia na faixa (com o motivo, pro
+        // diagnóstico temporário da v39) em vez de sumir em silêncio:
+        // a escuta morreu sem erro de pedido, e a faixa é o caminho
+        // de reativação de sempre.
+        setMicStatus("retry", "A escuta foi interrompida — toque aqui para reativar o microfone.", staleDetail);
         setWaitingInvite();
         return true;
       }
@@ -2078,7 +2137,7 @@
         // Nada de pedido automático: um toque no aviso reativa a escuta.
         listening = false;
         micNeedsTap = true;
-        setMicStatus("retry", "A escuta foi interrompida — toque aqui para reativar o microfone.");
+        setMicStatus("retry", "A escuta foi interrompida — toque aqui para reativar o microfone.", "track ended");
       }
 
       /* Desliga o microfone de verdade ao sair da tela do espaço:
@@ -2258,7 +2317,7 @@
               // um getUserMedia real: é a ÚNICA via que pode mostrar a
               // faixa de "bloqueado".
               micDenied = true;
-              setMicStatus("blocked", "Microfone bloqueado — toque aqui para tentar de novo, ou libere a permissão nas configurações do navegador.");
+              setMicStatus("blocked", "Microfone bloqueado — toque aqui para tentar de novo, ou libere a permissão nas configurações do navegador.", err && err.name ? err.name : "");
             } else {
               // Qualquer outra rejeição (interrupção, aparelho ocupado,
               // contexto sem acesso ao microfone...) NÃO é bloqueio e
@@ -2266,7 +2325,7 @@
               // tentativa — tocar nela (ou no diapasão) chama o
               // getUserMedia de verdade outra vez.
               micNeedsTap = true;
-              setMicStatus("retry", "Não consegui ligar o microfone agora — toque aqui para tentar de novo.");
+              setMicStatus("retry", "Não consegui ligar o microfone agora — toque aqui para tentar de novo.", err && err.name ? err.name : "");
             }
           });
       }
@@ -2375,10 +2434,20 @@
 
       /* ================= Puxar para atualizar (invisível) =================
          Arrastar predominantemente para BAIXO, a partir de qualquer
-         ponto da página, e soltar além de ~72px recarrega a página.
+         ponto da página, e soltar além de ~72px atualiza a página.
          Durante o gesto NADA se mexe: nenhum elemento é transladado,
          nenhum indicador aparece, o layout não desloca um pixel —
-         o location.reload() ao soltar é o único retorno.
+         a navegação ao soltar é o único retorno.
+         NAVEGAÇÃO LIMPA, NÃO RELOAD (v39): o atualizar NÃO usa mais
+         location.reload(). Ao soltar, ele faz uma navegação NOVA pro
+         mesmo endereço com um marcador único (?fresh=<agora>) via
+         location.replace — imitando ao máximo o "fechar e abrir" que
+         sempre funciona pro microfone: documento novo, sem
+         restauração da página anterior (bfcache) e sem
+         reaproveitamento do documento atual; como o marcador muda a
+         cada gesto, nem um cache de documento serve a página velha.
+         (O reload do controllerchange do service worker, onde ele
+         existe, é outro caminho e permanece como está.)
          O gesto é medido com Pointer Events (vale para toque e mouse).
          Nos eventos de toque, assim que o arrasto é classificado como
          pull (vertical dominante para baixo), preventDefault com
@@ -2427,7 +2496,9 @@
           if (shouldReload) {
             reloading = true;
             suppressClickUntil = Date.now() + 400;
-            location.reload();
+            // Navegação limpa (v39): mesmo endereço, marcador único —
+            // nunca location.reload() (ver o bloco acima).
+            location.replace(location.pathname + "?fresh=" + Date.now());
           }
         }, true);
         window.addEventListener("pointercancel", function () {
@@ -2506,9 +2577,10 @@
       // a correção de 2026-12-11 eliminou de todos os caminhos.
       el("micNotice").addEventListener("click", function () { startListening(true); playPizzicato(UI_PIZZ_FREQ); });
       // Ícones do estado de espera. O METRÔNOMO, por ora, não tem função
-      // nenhuma: o toque nele é interceptado e não propaga, pra não
-      // disparar o início da escuta pelo handler global de pointerdown
-      // nem nenhum outro retorno — o modo metrônomo será criado depois.
+      // de modo nenhuma (o modo será criado depois): o toque nele é
+      // interceptado e não propaga, pra não disparar o início da
+      // escuta pelo handler global de pointerdown — o único retorno
+      // do aperto é o pizzicato, como nos demais controles (v39).
       //
       // O DIAPASÃO segue o caminho primitivo do experimento
       // diagnóstico (2026-12-11): a tela de escolha pode ter quebrado
@@ -2548,6 +2620,14 @@
               var rp = audioCtx.resume();
               if (rp && rp.catch) rp.catch(function () { /* retoma no próximo toque */ });
             }
+            // PIZZICATO DO DIAPASÃO (v39): o botão de modo ganha o som
+            // de clique dos demais controles — mas SÓ aqui, com o
+            // stream já em mãos e o contexto de áudio já criado: o
+            // pedido getUserMedia foi despachado como PRIMEIRA
+            // operação do toque (síncrono, no clique acima) e o
+            // pizzicato nunca toca o caminho do microfone antes dele;
+            // soa na chegada do stream, como retorno do aperto.
+            playPizzicato(UI_PIZZ_FREQ);
             attachStream(stream);
             listening = true;
             micEverGranted = true;
@@ -2567,12 +2647,12 @@
               // um getUserMedia real: é a ÚNICA via que pode mostrar a
               // faixa de "bloqueado".
               micDenied = true;
-              setMicStatus("blocked", "Microfone bloqueado — toque aqui para tentar de novo, ou libere a permissão nas configurações do navegador.");
+              setMicStatus("blocked", "Microfone bloqueado — toque aqui para tentar de novo, ou libere a permissão nas configurações do navegador.", err && err.name ? err.name : "");
             } else {
               // Qualquer outra rejeição NÃO é bloqueio: faixa neutra de
               // nova tentativa.
               micNeedsTap = true;
-              setMicStatus("retry", "Não consegui ligar o microfone agora — toque aqui para tentar de novo.");
+              setMicStatus("retry", "Não consegui ligar o microfone agora — toque aqui para tentar de novo.", err && err.name ? err.name : "");
             }
           });
       });
@@ -2584,7 +2664,38 @@
       modeMetroBtn.addEventListener("click", function () { playPizzicato(UI_PIZZ_FREQ); returnToChoice(); });
       var waitMetroBtn = el("waitMetroBtn");
       waitMetroBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
-      waitMetroBtn.addEventListener("click", function (e) { e.stopPropagation(); e.preventDefault(); });
+      waitMetroBtn.addEventListener("click", function (e) { e.stopPropagation(); e.preventDefault(); playPizzicato(UI_PIZZ_FREQ); });
+      /* ================= Altura real no modo instalado (standalone) =================
+         Correção da faixa preta sob o cartão do Lá (v39): no app
+         instalado na tela de início, o 100dvh resolve menor que a
+         janela real e o main nasce curto, com um vão preto embaixo.
+         SÓ nesse modo — detectado por navigator.standalone (iOS) ou
+         pela media display-mode: standalone — a altura real da
+         janela (window.innerHeight) é publicada na variável --app-h
+         e a classe "standalone" no <html> liga a regra CSS que a usa
+         no main (ver o CSS junto da regra do main). A medida é
+         refeita em resize, virada de tela e pageshow, pra acompanhar
+         qualquer mudança de geometria. No Safari e no desktop nada é
+         marcado nem medido: o 100dvh de sempre segue governando.
+         Roda aqui, antes do fim da montagem, então o véu de abertura
+         só levanta com a altura já certa. */
+      (function setupStandaloneHeight() {
+        var isStandalone = false;
+        try {
+          isStandalone = (window.navigator && window.navigator.standalone === true) ||
+            (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+        } catch (e) { isStandalone = false; }
+        if (!isStandalone) return;
+        document.documentElement.classList.add("standalone");
+        function applyAppHeight() {
+          document.documentElement.style.setProperty("--app-h", window.innerHeight + "px");
+        }
+        applyAppHeight();
+        window.addEventListener("resize", applyAppHeight);
+        window.addEventListener("orientationchange", function () { setTimeout(applyAppHeight, 80); });
+        window.addEventListener("pageshow", applyAppHeight);
+      })();
+
       // Aplica os padrões de fábrica (instrumento Violino, oitava 0, Lá
       // 440 Hz) antes de desenhar qualquer coisa — nenhuma preferência
       // de sessão anterior é restaurada (ver loadPrefs).
