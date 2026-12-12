@@ -2802,7 +2802,17 @@
       function streamAlive() {
         if (!micStream) return false;
         var tracks = micStream.getAudioTracks();
-        return tracks.length > 0 && tracks[0].readyState === "live";
+        // VIVA DE VERDADE (v69 — a volta pelo "k"): readyState "live"
+        // NÃO basta. Ao sair pro menu pelo "k", a pausa suspende o
+        // contexto sobre o grafo de captura vivo (o mesmo mecanismo
+        // da morte de trilha do metrônomo, v67) e o iOS pode deixar a
+        // trilha SILENCIADA (muted) sem encerrá-la: o readyState segue
+        // "live", a página "reativava" a captura, o visor dizia
+        // "Escutando…" — e o analisador só recebia silêncio, pra
+        // sempre. É a mesma morte que a autocura (healStaleListeningState)
+        // já reconhecia (encerrada OU silenciada = morta); agora o
+        // critério é um só, e captura silenciada cai no pedido novo.
+        return tracks.length > 0 && tracks[0].readyState === "live" && !tracks[0].muted;
       }
 
       /* ===== Blindagem do microfone contra o caso ATUALIZAR (v37) =====
@@ -3251,6 +3261,12 @@
         // escuta armada, orçamento esgotado ou a própria reaquisição
         // falhando (nesse caso, a faixa do pedido assume).
         if (wasArmed && autoReacquireMicAfterTrackLoss()) return;
+        // MORTE NA TELA DE ESCOLHA (v69 — a volta pelo "k"): a pausa
+        // era deliberada, então nada de reaquirir sozinho com o menu
+        // aberto — mas a intenção fica MARCADA (micReacquireOnReturn):
+        // o toque no diapasão faz o pedido novo na hora, dentro do
+        // gesto, sem depender da faixa de reserva abaixo.
+        if (!wasArmed && micPausedByLeave && micEverGranted) micReacquireOnReturn = true;
         micNeedsTap = true;
         setMicStatus("retry", "A escuta foi interrompida — toque aqui para reativar o microfone.", "track ended");
       }
@@ -3436,8 +3452,12 @@
         // pausada com as trilhas desativadas): reativa o que já
         // existe, sem pedido nenhum — ver reactivateHeldCapture.
         if (streamAlive()) {
-          reactivateHeldCapture();
-          return;
+          if (reactivateHeldCapture()) return;
+          // A captura mantida parecia viva mas não reativou (a trilha
+          // morreu ou silenciou entre a conferência e a reativação):
+          // desmonta o resto morto e segue pro pedido novo abaixo,
+          // em vez de voltar sem escuta nenhuma (v69).
+          teardownMicGraph();
         }
 
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -3525,6 +3545,13 @@
             micEverGranted = true;
             micDenied = false;
             micNeedsTap = false;
+            // Pedido novo com o afinador na tela: a pausa deliberada
+            // acabou (v69) — sem limpar micPausedByLeave, a flag
+            // envenenada bloqueava a reativação das trilhas depois
+            // de um tom (reacquireMicAfterTone) e fazia a volta pra
+            // página cair no convite de espera sobre uma escuta viva.
+            micPausedByLeave = false;
+            micReacquireOnReturn = false;
             freqHistory = [];
             setMicStatus("on", "Ouvindo — a escuta pausa só enquanto um tom do app toca");
             // PRIMEIRO TOQUE NA NOTA (correção pedida pelo Jonas,
@@ -4655,6 +4682,7 @@
         metroOpen = false;
         metroMain.classList.remove("metro-mode");
         metroScreen.hidden = true;
+        var heldReactivated = false;
         if (toTuner && micEverGranted && streamAlive()) {
           // Volta do metrônomo pro afinador (v60): cancela e
           // invalida QUALQUER suspend agendado pendente ANTES de
@@ -4663,8 +4691,11 @@
           // volta rápida). O reactivateHeldCapture também cancela;
           // a chamada explícita aqui é a garantia deste caminho.
           cancelPendingExitSuspend();
-          reactivateHeldCapture();
-        } else if (toTuner && micEverGranted && micReacquireOnReturn) {
+          heldReactivated = reactivateHeldCapture();
+        }
+        if (heldReactivated) {
+          // A escuta religou pela captura mantida: nada mais a fazer.
+        } else if (toTuner && micEverGranted && (micReacquireOnReturn || !streamAlive())) {
           // A TRILHA MORREU COM O METRÔNOMO ABERTO (v67): a captura
           // mantida não existe mais pra reativar — mas a volta é um
           // TOQUE do usuário no diapasão, então o pedido novo sai
@@ -4790,11 +4821,17 @@
         // contexto e a análise, sem getUserMedia e sem
         // InvalidStateError neste caminho. O click soa como
         // retorno do aperto, como nos demais controles.
-        if (micEverGranted && streamAlive()) {
-          reactivateHeldCapture();
+        if (micEverGranted && streamAlive() && reactivateHeldCapture()) {
           playUiClick();
           return;
         }
+        // Captura mantida morta ou silenciada (v69 — a volta pelo
+        // "k" pra tela de escolha): o ramo acima NÃO pode ser beco
+        // sem saída. Se a reativação falhou (ou a captura já não
+        // estava viva), desmonta qualquer resto dela e o pedido
+        // novo sai NESTE toque, como partida fria — a escuta religa
+        // sozinha no ato da volta, sem depender da faixa âmbar.
+        if (micStream) teardownMicGraph();
         requestMicWithRetry()
           .then(function (stream) {
             // O stream chegou: a partir daqui, o fluxo é o de sempre.
@@ -4831,6 +4868,11 @@
             micEverGranted = true;
             micDenied = false;
             micNeedsTap = false;
+            // Idem ao startListening (v69): o pedido novo encerra a
+            // pausa deliberada da tela de escolha — micPausedByLeave
+            // limpo e a marca de reaquisição consumida.
+            micPausedByLeave = false;
+            micReacquireOnReturn = false;
             freqHistory = [];
             setMicStatus("on", "Ouvindo — a escuta pausa só enquanto um tom do app toca");
             // PRIMEIRO TOQUE NA NOTA (correção pedida pelo Jonas,
