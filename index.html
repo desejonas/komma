@@ -600,7 +600,8 @@
          e o topo com o respiro maior da área segura. */
       @media (min-width: 900px) {
         main {
-          max-width: 1320px;
+          max-width: none;
+          width: 100%;
           padding: max(24px, calc(env(safe-area-inset-top, 0px) + 24px)) 28px calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
           display: grid;
           grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
@@ -1867,11 +1868,23 @@
       }
 
       function startListening(fromUserTap) {
-        ensureCtx();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-
+        // ORDEM DO PEDIDO (correção de 2026-12-11): o getUserMedia é a
+        // PRIMEIRA operação real desta função — chamado de forma
+        // síncrona, ainda dentro do gesto do usuário, antes de criar
+        // ou retomar o AudioContext e antes de ajustar a sessão de
+        // áudio. Até esta correção, o caminho do toque criava e
+        // retomava o AudioContext (ensureCtx/resume, via unlockAudio
+        // na fase de captura do pointerdown e no topo desta função) e
+        // tocava um buffer silencioso ANTES de pedir o microfone: o
+        // WebKit perdia a janela de autorização do gesto e recusava o
+        // pedido em silêncio, sem mostrar aviso nenhum — a mesma
+        // recusa no Safari do iPhone, no Safari do Mac e nas webviews
+        // do Muse, mesmo com a permissão liberada nos aparelhos.
+        // Agora o contexto de áudio, o grafo e a análise só nascem
+        // DEPOIS que o stream chega (ver o .then do pedido abaixo).
         // Stream vivo: reutiliza o que já existe, sem pedido nenhum.
         if (streamAlive()) {
+          ensureCtx();
           attachStream(micStream);
           listening = true;
           micDenied = false;
@@ -1926,6 +1939,9 @@
           if (attempt !== micAttemptSeq) return; // uma tentativa mais nova assumiu: nem o texto é desta
           setMicStatus("retry", "O microfone está demorando para responder — toque aqui para tentar de novo.");
         }, 4000);
+        // O PEDIDO, enfim — a primeira operação de áudio do gesto,
+        // síncrona a partir do toque, sem nenhum await, criação de
+        // contexto ou resume antes dele neste caminho.
         navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
           .then(function (stream) {
             if (attempt !== micAttemptSeq) {
@@ -1943,6 +1959,14 @@
               micPausedByLeave = true;
               listening = false;
               return;
+            }
+            // O stream chegou: SÓ AGORA o contexto de áudio é criado
+            // ou retomado e o grafo de análise é montado sobre o
+            // stream — nada de áudio existia antes do pedido.
+            ensureCtx();
+            if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
+              var rp = audioCtx.resume();
+              if (rp && rp.catch) rp.catch(function () { /* retoma no próximo toque */ });
             }
             attachStream(stream);
             listening = true;
@@ -2003,14 +2027,25 @@
       window.addEventListener("beforeunload", stopListeningForLeave);
       document.addEventListener("freeze", stopListeningForLeave);
       window.addEventListener("focus", function () { if (!micPausedByLeave) resumeAudio(); });
-      window.addEventListener("pointerdown", function () {
+      // Este handler roda na fase de CAPTURA e é registrado ANTES do
+      // unlockAudio (também captura, mais abaixo): dentro do gesto, o
+      // pedido do microfone sai primeiro e o desbloqueio do contexto
+      // de áudio vem depois — nunca o contrário (ver a correção em
+      // startListening). Os botões do metrônomo calam o próprio
+      // pointerdown com stopPropagation, mas isso não segura um
+      // handler de captura na janela, que roda antes de o evento
+      // chegar ao botão: eles são poupados aqui pelo alvo do toque —
+      // tocar no metrônomo nunca arma a escuta.
+      window.addEventListener("pointerdown", function (e) {
+        var t = e && e.target;
+        if (t && t.closest && t.closest("#waitMetroBtn, #modeMetroBtn")) return;
         if (micPausedByLeave && document.visibilityState === "visible") resumeListeningAfterLeave();
         // Primeiro toque na página (e qualquer toque com a escuta caída
         // ou bloqueada): é este gesto que liga o microfone — na abertura
         // e ao voltar para a tela, nenhum pedido é feito sem ele.
         else if (micDenied || micNeedsTap) startListening(true);
         else if (!micPausedByLeave) resumeAudio();
-      });
+      }, true);
 
       /* ================= Desbloqueio do áudio no primeiro toque =================
          Quem abre o afinador por um link (navegador comum ou navegador
@@ -2034,6 +2069,9 @@
           src.start(0);
         } catch (e) { /* contexto ainda indisponível */ }
       }
+      // Captura, mas registrado DEPOIS do handler que arma a escuta:
+      // no mesmo pointerdown, o getUserMedia já foi chamado quando o
+      // contexto é criado/retomado aqui — a ordem é a da correção.
       window.addEventListener("pointerdown", unlockAudio, true);
       window.addEventListener("touchend", unlockAudio, true);
 
@@ -2078,7 +2116,10 @@
       /* ================= Inicialização ================= */
       // O aviso do microfone é tocável: o toque chama o pedido de novo,
       // já dentro do gesto do usuário.
-      el("micNotice").addEventListener("click", function () { playPizzicato(UI_PIZZ_FREQ); startListening(true); });
+      // O pedido vem ANTES do pizzicato: tocar o som primeiro criaria/
+      // retomaria o AudioContext antes do getUserMedia — a ordem que
+      // a correção de 2026-12-11 eliminou de todos os caminhos.
+      el("micNotice").addEventListener("click", function () { startListening(true); playPizzicato(UI_PIZZ_FREQ); });
       // Ícones do estado de espera: o DIAPASÃO faz exatamente o que o
       // toque no visor sempre fez — liga o microfone e abre o afinador
       // (o pointerdown global já cuida do toque; este clique cobre o
