@@ -928,10 +928,12 @@
          Fileira 1: as 8 figuras da subdivisão. Fileira 2: a
          fórmula — numerador 1–7, a barra da fração, denominador
          2/4/8/16. Tudo recuado em cinza sobre a caixa do fundo; a
-         escolha vigente se marca em neutro de alto contraste
-         (fundo na cor do texto), nunca em cor cheia: o azul cheio
-         é só do tocar/parar. A altura total do cartão fica na
-         mesma faixa do cartão do Lá (~108px). */
+         escolha vigente se marca em azul cheio #1877F2 com o
+         conteúdo (figura, número) em branco — o MESMO padrão de
+         seleção do seletor de instrumento do afinador (pedido do
+         Jonas: nenhum preenchimento de seleção na cor do texto,
+         que no tema claro virava bloco preto). A altura total do
+         cartão fica na mesma faixa do cartão do Lá (~108px). */
       .metro-options { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
       .sub-bar { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
       .sub-bar-cell {
@@ -942,7 +944,7 @@
       }
       .sub-bar-cell:active { transform: scale(0.92); }
       .sub-bar-cell svg { width: 27px; height: 23px; display: block; }
-      .sub-bar-cell.active { background: var(--text); color: var(--bg); }
+      .sub-bar-cell.active { background: var(--blue); color: #fff; }
       .sig-bar { display: flex; align-items: stretch; gap: 6px; }
       .sig-group { display: flex; gap: 4px; min-width: 0; }
       .sig-group.nums { flex: 7 1 0; }
@@ -954,7 +956,7 @@
         transition: transform .12s ease, color .15s ease, background .15s ease;
       }
       .sig-bar-opt:active { transform: scale(0.92); }
-      .sig-bar-opt.active { color: var(--bg); background: var(--text); font-size: 17px; }
+      .sig-bar-opt.active { color: #fff; background: var(--blue); font-size: 17px; }
       .sig-slash { align-self: center; color: var(--text-faint); font-size: 16px; font-weight: 600; padding: 0 1px; }
 
       /* ---------- SEM FOLHAS no metrônomo ----------
@@ -1502,6 +1504,7 @@
       }
 
       function startTone(freq, key) {
+        cancelPendingExitSuspend(); // som novo dentro da janela da saída: o contexto não dorme
         toneSwitching = true;
         stopTone();
         toneSwitching = false;
@@ -1662,15 +1665,19 @@
           playTickBody(ctx, ctx.destination, t, 520, 0.10, 0.032);
         } catch (e) { /* sem áudio disponível: o toque segue sem som */ }
       }
-      function stopTone() {
+      function stopTone(fast) {
         if (!toneNodes) { playingKey = null; refreshPlayingUI(); reacquireMicAfterTone(); return; }
         var nodes = toneNodes; toneNodes = null; playingKey = null;
         var t = audioCtx.currentTime;
+        // Fade normal de 250 ms; na saída pra tela de escolha
+        // (fast), um fade curto de 120 ms — termina bem antes do
+        // suspend agendado da saída (250 ms), sem corte seco.
+        var fade = fast ? 0.12 : 0.25;
         try {
           nodes.gain.gain.cancelScheduledValues(t);
           nodes.gain.gain.setValueAtTime(nodes.gain.gain.value, t);
-          nodes.gain.gain.linearRampToValueAtTime(0, t + 0.25);
-          nodes.oscs.forEach(function (o) { o.stop(t + 0.3); });
+          nodes.gain.gain.linearRampToValueAtTime(0, t + fade);
+          nodes.oscs.forEach(function (o) { o.stop(t + fade + 0.05); });
         } catch (e) { /* contexto já fechado */ }
         refreshPlayingUI();
         if (listening) setDisplayIdle("Escutando… toque uma corda");
@@ -2459,18 +2466,47 @@
           try { var p = audioCtx.suspend(); if (p && p.catch) p.catch(function () { /* segue como está */ }); } catch (e) { /* sem contexto */ }
         }
       }
+      /* ===== SAÍDA DE ÁUDIO SEQUENCIADA (volta à tela de escolha) =====
+         Suspender o contexto NO MESMO INSTANTE em que o fade do tom
+         começa cortava o fade no meio — e o corte seco era o chiado
+         que o Jonas ouvia ao tocar no "k" com um tom soando. Na
+         saída pra tela de escolha, então, o suspend é AGENDADO pra
+         ~250 ms depois do início da saída (scheduleExitSuspend):
+         tempo de o fade curto do tom (120 ms, ver stopTone(true))
+         terminar e de os cliques do metrônomo já agendados na
+         janela de lookahead (0,12 s) acabarem — tudo em silêncio
+         antes de o contexto dormir. Se o usuário voltar ao afinador
+         (ou fizer qualquer som novo) dentro dessa janela, o suspend
+         pendente é CANCELADO (cancelPendingExitSuspend, chamado de
+         reactivateHeldCapture, startListening, startTone e
+         metroStart) e o contexto segue acordado, sem corte. */
+      var exitSuspendTimer = null;
+      function cancelPendingExitSuspend() {
+        if (exitSuspendTimer) { clearTimeout(exitSuspendTimer); exitSuspendTimer = null; }
+      }
+      function scheduleExitSuspend() {
+        cancelPendingExitSuspend();
+        exitSuspendTimer = setTimeout(function () {
+          exitSuspendTimer = null;
+          suspendAudioContext();
+        }, 250);
+      }
       /* Pausa a escuta MANTENDO a captura: o loop de análise para,
          as trilhas são desativadas e o contexto é suspenso — sem
          parar trilha nenhuma e sem fechar o contexto. É a pausa da
          tela de escolha e da saída da vista (stopListeningForLeave);
          a volta é reactivateHeldCapture, sem pedido novo. */
-      function pauseListeningKeepCapture() {
+      function pauseListeningKeepCapture(deferSuspend) {
         listening = false;
         loopActive = false;
         if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
         micReleasedForTone = false;
         disableMicTracks();
-        suspendAudioContext();
+        // Na saída pra tela de escolha (deferSuspend), o suspend é
+        // agendado — nunca imediato — pra não cortar o fade do tom
+        // (ver scheduleExitSuspend). Nas demais pausas, imediato.
+        if (deferSuspend) scheduleExitSuspend();
+        else suspendAudioContext();
       }
       /* Reativa a captura mantida viva: trilhas ligadas de novo,
          contexto retomado, grafo conferido sobre o stream que já
@@ -2479,6 +2515,7 @@
          não há captura viva pra reativar (aí quem chama segue pro
          pedido de verdade). */
       function reactivateHeldCapture() {
+        cancelPendingExitSuspend(); // voltou dentro da janela da saída: o contexto não dorme
         if (!streamAlive()) return false;
         micReleasedForTone = false;
         enableMicTracks();
@@ -2934,11 +2971,11 @@
          ao voltar à tela de escolha, via returnToChoice: o toque
          seguinte no diapasão reativa a mesma captura, sem
          getUserMedia e sem InvalidStateError. */
-      function stopListeningForLeave() {
+      function stopListeningForLeave(deferSuspend) {
         if (!listening && !micStream && !micPausedByLeave) return;
         if (listening || micStream) micPausedByLeave = true;
-        if (toneNodes) stopTone();
-        pauseListeningKeepCapture();
+        if (toneNodes) stopTone(deferSuspend);
+        pauseListeningKeepCapture(deferSuspend);
         freqHistory = [];
         if (micPausedByLeave) setWaitingInvite();
       }
@@ -2964,6 +3001,7 @@
          vista não é sair da página. */
       function releaseCaptureOnPageExit() {
         metroStop(); // a página está saindo: o clique do metrônomo para junto
+        cancelPendingExitSuspend(); // o contexto vai FECHAR: nenhum suspend agendado resta
         listening = false;
         loopActive = false;
         if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
@@ -2999,6 +3037,34 @@
         }
       }
 
+      /* ===== GANCHO PRA CASCA NATIVA (app em segundo plano) =====
+         Dentro do app (WKWebView), se o processo é morto enquanto
+         a página segura a captura, o pagehide NÃO roda — e a
+         próxima abertura encontra a sessão de captura do WebKit
+         travada (InvalidStateError no primeiro pedido). A casca
+         nativa chama window.__kommaReleaseForExit quando o app vai
+         pra segundo plano, ANTES de qualquer morte do processo:
+         a função executa a MESMA liberação completa da saída real
+         da página — para o metrônomo (metroStop), registra a
+         liberação (stampCaptureRelease, pra próxima escada de
+         pedido saber que sucede uma captura) e faz o reset
+         completo do microfone (resetMicStateForBfcache: para TODAS
+         as trilhas, solta o stream, FECHA o contexto e devolve
+         todas as flags ao repouso, com micNeedsTap marcado e o
+         visor de volta ao convite de espera). Sem recarregar a
+         página e sem trocar de tela: ao voltar ao app, o próximo
+         toque no diapasão é uma partida fria, como fechar e abrir.
+         IDEMPOTENTE: cada peça já é segura sem captura ativa, sem
+         contexto e sem tom — chamar a qualquer momento, inclusive
+         duas vezes seguidas, não muda nada além da liberação. */
+      window.__kommaReleaseForExit = function () {
+        try {
+          metroStop();
+          stampCaptureRelease();
+          resetMicStateForBfcache();
+        } catch (e) { /* liberação é melhor esforço: nunca lança pra casca */ }
+      };
+
       /* Volta à tela de escolha (botão "k" no canto do visor): para
          um tom que esteja tocando e PAUSA a escuta mantendo a
          captura viva — a mesma pausa de stopListeningForLeave:
@@ -3007,13 +3073,19 @@
          mostrar os dois ícones, que é a tela de entrada da página.
          micPausedByLeave marcado ANTES de parar o tom impede que
          a escuta desativada pelo tom seja reativada no meio do
-         caminho; daí em diante: tocar no diapasão reativa a captura
+         caminho (o reacquireMicAfterTone do stopTone respeita a
+         flag e não religa captura nenhuma durante a saída); daí
+         em diante: tocar no diapasão reativa a captura
          mantida (sem pedido novo) e tocar no metrônomo abre o
-         metrônomo. */
+         metrônomo. O DESLIGAMENTO DO ÁUDIO É SEQUENCIADO (a troca
+         de tela, não — ela é imediata): o tom sai com o fade curto
+         de 120 ms e o suspend do contexto é agendado pra 250 ms
+         (deferSuspend), quando tudo já está em silêncio — sem o
+         corte seco que virava chiado. */
       function returnToChoice() {
         micPausedByLeave = true;
-        if (toneNodes) stopTone();
-        stopListeningForLeave();
+        if (toneNodes) stopTone(true);
+        stopListeningForLeave(true);
         micNeedsTap = true;
         micReleasedForTone = false;
         setMicStatus("off");
@@ -3034,6 +3106,7 @@
       }
 
       function startListening(fromUserTap) {
+        cancelPendingExitSuspend(); // volta dentro da janela da saída: o suspend agendado não vale mais
         // ORDEM DO PEDIDO (correção de 2026-12-11): o getUserMedia é a
         // PRIMEIRA operação real desta função — chamado de forma
         // síncrona, ainda dentro do gesto do usuário, antes de criar
@@ -3859,6 +3932,7 @@
         requestAnimationFrame(metroDrawLoop);
       }
       function metroStart() {
+        cancelPendingExitSuspend(); // som novo dentro da janela da saída: o contexto não dorme
         var ctx = ensureCtx();
         if (ctx.state === "suspended" || ctx.state === "interrupted") {
           var p = ctx.resume();
@@ -4097,14 +4171,30 @@
       var brandKBtn = el("brandKBtn");
       brandKBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
       brandKBtn.addEventListener("click", function () {
-        playUiClick();
-        if (displayEl && displayEl.classList.contains("is-waiting")) return;
+        if (displayEl && displayEl.classList.contains("is-waiting")) { playUiClick(); return; }
+        // Saída sequenciada: a tela troca na hora, mas o clique da
+        // interface NÃO toca por cima do tom em volume cheio — com
+        // um tom soando, ele espera o fade curto da saída acabar
+        // (~150 ms) e só então soa, sozinho.
+        var wasSounding = !!toneNodes;
         returnToChoice();
+        if (wasSounding) setTimeout(playUiClick, 150);
+        else playUiClick();
       });
       // O "k" do metrônomo: sai do modo direto pra tela de escolha.
       var metroHomeBtn = el("metroHomeBtn");
       metroHomeBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
-      metroHomeBtn.addEventListener("click", function () { playUiClick(); exitMetronome(false); });
+      metroHomeBtn.addEventListener("click", function () {
+        // Idem ao "k" do afinador: com o metrônomo tocando, o
+        // agendamento para na hora (metroStop, dentro de
+        // exitMetronome), mas os cliques já agendados na janela de
+        // lookahead (0,12 s) ainda soam — o clique da interface
+        // espera eles acabarem (~150 ms) em vez de se empilhar.
+        var wasPlaying = metro.playing;
+        exitMetronome(false);
+        if (wasPlaying) setTimeout(playUiClick, 150);
+        else playUiClick();
+      });
       // O diapasão do metrônomo: volta ao afinador.
       var metroForkBtn = el("metroForkBtn");
       metroForkBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
