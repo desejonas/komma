@@ -2512,16 +2512,42 @@
          antes de o contexto dormir. Se o usuário voltar ao afinador
          (ou fizer qualquer som novo) dentro dessa janela, o suspend
          pendente é CANCELADO (cancelPendingExitSuspend, chamado de
-         reactivateHeldCapture, startListening, startTone e
-         metroStart) e o contexto segue acordado, sem corte. */
+         reactivateHeldCapture, startListening, startTone,
+         metroStart, reacquireMicAfterTone, resumeAudio e do
+         caminho de volta do metrônomo em exitMetronome) e o
+         contexto segue acordado, sem corte. */
       var exitSuspendTimer = null;
+      /* GERAÇÃO DA ESCUTA (v60 — a corrida do "às vezes trava"):
+         cada cancelamento INCREMENTA o contador, e o suspend
+         agendado carrega a geração do instante em que foi marcado.
+         Ao disparar, ele confere a geração: se qualquer retomada
+         da escuta (ou som novo) cancelou depois da marca, a
+         geração mudou e o suspend NASCE MORTO — ele se
+         autoinvalida em vez de suspender o contexto no meio da
+         escuta retomada. Era exatamente a falha intermitente da
+         volta do metrônomo: openMetronome agenda o suspend pra
+         250 ms (deferSuspend); numa volta RÁPIDA ao afinador, a
+         escuta retomava antes e o suspend pendente caía DEPOIS,
+         por cima dela — a página achava que escutava, com o
+         contexto suspenso. Volta lenta funcionava; rápida,
+         travava. O clearTimeout sozinho não bastava como única
+         defesa (um callback já enfileirado/uma retomada por um
+         caminho sem cancelamento escapava dele); a geração +
+         a conferência de "listening" na hora de disparar fecham
+         os dois lados. O deferimento em si NÃO muda: ele existe
+         pra não cortar o fade do tom (ver o bloco acima). */
+      var exitSuspendGen = 0;
       function cancelPendingExitSuspend() {
+        exitSuspendGen++; // invalida qualquer suspend já agendado, mesmo um cujo callback já esteja na fila
         if (exitSuspendTimer) { clearTimeout(exitSuspendTimer); exitSuspendTimer = null; }
       }
       function scheduleExitSuspend() {
         cancelPendingExitSuspend();
+        var gen = exitSuspendGen;
         exitSuspendTimer = setTimeout(function () {
           exitSuspendTimer = null;
+          if (gen !== exitSuspendGen) return; // a escuta foi retomada depois da marca: este suspend não vale mais
+          if (listening) return; // rede extra: com a escuta ativa, o contexto nunca dorme por um agendamento velho
           suspendAudioContext();
         }, 250);
       }
@@ -2605,6 +2631,7 @@
         micReleasedForTone = false;
         if (micPausedByLeave || micDenied || !micEverGranted) return;
         if (document.visibilityState === "hidden" || document.hidden) return;
+        cancelPendingExitSuspend(); // retomada da escuta (v60): nenhum suspend agendado pode cair depois dela
         enableMicTracks();
         if (audioCtx && (audioCtx.state === "suspended" || audioCtx.state === "interrupted")) {
           var rp = audioCtx.resume();
@@ -3090,13 +3117,27 @@
          toque no diapasão é uma partida fria, como fechar e abrir.
          IDEMPOTENTE: cada peça já é segura sem captura ativa, sem
          contexto e sem tom — chamar a qualquer momento, inclusive
-         duas vezes seguidas, não muda nada além da liberação. */
+         duas vezes seguidas, não muda nada além da liberação.
+         RETORNO (v60): a função devolve um BOOLEANO pra casca —
+         true se, NA HORA DA CHAMADA, havia captura viva ou grafo/
+         contexto de captura aberto e a liberação desmontou algo
+         (stream presente, fonte/analisador montados ou escuta
+         ativa); false se não havia nada pra soltar (microfone
+         nunca ligado nesta página, ou uma chamada anterior já
+         liberou tudo). A moldura nativa usa esse retorno pra
+         decidir se reconstrói a página ao voltar de segundo
+         plano: só reconstrói quando havia captura pra soltar.
+         O valor é medido ANTES da desmontagem e a função segue
+         sem lançar exceções pra casca, aconteça o que acontecer. */
       window.__kommaReleaseForExit = function () {
+        var hadCapture = false;
         try {
+          hadCapture = !!(micStream || micSource || analyser || listening);
           metroStop();
           stampCaptureRelease();
           resetMicStateForBfcache();
         } catch (e) { /* liberação é melhor esforço: nunca lança pra casca */ }
+        return hadCapture;
       };
 
       /* Volta à tela de escolha (botão "k" no canto do visor): para
@@ -3130,6 +3171,7 @@
       // voltar para a tela, sozinho, nunca religa o microfone.
       function resumeListeningAfterLeave() {
         if (!micPausedByLeave) return;
+        cancelPendingExitSuspend(); // retomada da escuta (v60): nenhum suspend agendado pode cair depois dela
         micPausedByLeave = false;
         // O pedido anterior foi encerrado de propósito ao sair da tela,
         // então este toque pode pedir o microfone uma vez de novo.
@@ -3234,6 +3276,10 @@
             // O stream chegou: SÓ AGORA o contexto de áudio é criado
             // ou retomado e o grafo de análise é montado sobre o
             // stream — nada de áudio existia antes do pedido.
+            // Retomada assíncrona (v60): uma saída durante o pedido
+            // pode ter agendado um suspend — ele é cancelado e
+            // invalidado aqui, antes da retomada do contexto.
+            cancelPendingExitSuspend();
             ensureCtx();
             if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
               var rp = audioCtx.resume();
@@ -3277,6 +3323,7 @@
       // Dentro da tela, voltar o foco (ou tocar) só retoma o contexto de áudio.
       // Sair da tela é diferente: o microfone desliga (ver stopListeningForLeave).
       function resumeAudio() {
+        cancelPendingExitSuspend(); // retomada do contexto (v60): cancela e invalida qualquer suspend agendado pendente
         if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
       }
       document.addEventListener("visibilitychange", function () {
@@ -4215,6 +4262,13 @@
         metroMain.classList.remove("metro-mode");
         metroScreen.hidden = true;
         if (toTuner && micEverGranted && streamAlive()) {
+          // Volta do metrônomo pro afinador (v60): cancela e
+          // invalida QUALQUER suspend agendado pendente ANTES de
+          // retomar — era aqui a corrida intermitente (o suspend
+          // deferido da ENTRADA no metrônomo caindo depois da
+          // volta rápida). O reactivateHeldCapture também cancela;
+          // a chamada explícita aqui é a garantia deste caminho.
+          cancelPendingExitSuspend();
           reactivateHeldCapture();
         } else {
           micNeedsTap = true;
@@ -4330,6 +4384,9 @@
         requestMicWithRetry()
           .then(function (stream) {
             // O stream chegou: a partir daqui, o fluxo é o de sempre.
+            // Retomada assíncrona (v60): cancela/invalida qualquer
+            // suspend agendado durante o pedido, antes de retomar.
+            cancelPendingExitSuspend();
             micRequested = true;
             micAttemptSeq++; // invalida qualquer tentativa anterior ainda pendente
             micAttemptPending = false;
