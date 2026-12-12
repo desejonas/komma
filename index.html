@@ -773,6 +773,7 @@
       var micNeedsTap = false;   // a escuta caiu e só um toque do usuário reativa
       var micPausedByLeave = false; // microfone desligado porque saiu da tela do espaço
       var micEverGranted = false;  // o microfone já foi concedido nesta abertura
+      var micAttemptSeq = 0;     // número da tentativa atual de getUserMedia: respostas tardias de tentativas antigas não mudam o estado
       var micReleasedForTone = false; // microfone solto enquanto um tom do app toca
       var toneSwitching = false;   // troca interna de tom (não é uma parada de verdade)
       var loopActive = false;    // o loop de análise já está rodando
@@ -1657,10 +1658,21 @@
       // aviso tocável aparece — sem ele, quem abre o app pela tela de início
       // do iOS (onde o pedido automático, sem toque, pode falhar ou nem
       // responder) ficava sem escuta, sem aviso e sem como reativar.
+      // REGRA DO ESTADO "blocked" (correção de 2026-12-11): a faixa de
+      // "Microfone bloqueado" só pode aparecer depois que uma tentativa
+      // REAL de getUserMedia, feita nesta sessão, voltar NEGADA por
+      // permissão (NotAllowedError/SecurityError) — ver o catch de
+      // startListening. Nenhuma outra via mostra esse estado: nem leitura
+      // de permissão (permissions.query — removida do app: no Safari ela
+      // diverge do comportamento real do getUserMedia e marcava
+      // "bloqueado" um microfone já liberado nas configurações), nem
+      // pedido sem resposta, nem trilha encerrada, nem API ausente.
+      // Essas outras falhas usam o estado "retry": a mesma faixa, com
+      // texto neutro de nova tentativa, sem afirmar bloqueio.
       function setMicStatus(state, msg) {
         var n = el("micNotice");
         if (!n) return;
-        if (state === "denied") {
+        if (state === "blocked" || state === "retry") {
           n.textContent = msg || "Microfone desligado — toque para ativar a escuta.";
           n.hidden = false;
         } else {
@@ -1689,19 +1701,16 @@
          na mão, ouve "nada". Soltando as trilhas do microfone enquanto o
          tom soa, a sessão volta a ser só de reprodução e o tom sai pelo
          alto-falante, alto. A escuta volta sozinha quando o tom para.
-         Só solta quando a permissão já consta como concedida no navegador
-         (Permissions API): nesses casos, retomar a escuta não mostra pedido
-         nenhum. Sem essa garantia, o stream fica exatamente como está. */
+         Só solta quando a escuta já foi concedida DE VERDADE nesta
+         sessão (micEverGranted: um getUserMedia real já voltou com
+         sucesso) — nesses casos, retomar a escuta não mostra pedido
+         nenhum. Sem essa garantia, o stream fica exatamente como está.
+         A decisão NUNCA vem de leitura de permissão (permissions.query):
+         no Safari ela diverge do comportamento real do getUserMedia. */
       function releaseMicForTone() {
         if (micReleasedForTone || !streamAlive()) return;
-        if (!navigator.permissions || !navigator.permissions.query) return;
-        var q;
-        try { q = navigator.permissions.query({ name: "microphone" }); }
-        catch (e) { return; }
-        if (!q || !q.then) return;
-        q.then(function (st) {
-          if (st && st.state === "granted") releaseMicTracksNow();
-        }).catch(function () { /* sem como confirmar: mantém o stream */ });
+        if (!micEverGranted) return;
+        releaseMicTracksNow();
       }
 
       function releaseMicTracksNow() {
@@ -1780,7 +1789,7 @@
         // Nada de pedido automático: um toque no aviso reativa a escuta.
         listening = false;
         micNeedsTap = true;
-        setMicStatus("denied", "A escuta foi interrompida — toque aqui para reativar o microfone.");
+        setMicStatus("retry", "A escuta foi interrompida — toque aqui para reativar o microfone.");
       }
 
       /* Desliga o microfone de verdade ao sair da tela do espaço:
@@ -1854,8 +1863,10 @@
         }
 
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          micDenied = true;
-          setMicStatus("denied", "Este navegador não permite acesso ao microfone aqui — os tons de referência continuam disponíveis.");
+          // API ausente NÃO é permissão negada: faixa neutra, sem
+          // marcar bloqueio — nenhum getUserMedia real foi tentado.
+          micNeedsTap = true;
+          setMicStatus("retry", "Este navegador não permite acesso ao microfone aqui — os tons de referência continuam disponíveis.");
           return;
         }
 
@@ -1863,21 +1874,33 @@
         if (micRequested && !fromUserTap) return; // o pedido único desta abertura já foi feito
         micRequested = true;
         micInFlight = true;
+        // Cada tentativa ganha um número: se o usuário tocar de novo e
+        // uma tentativa mais nova assumir, a resposta tardia desta aqui
+        // (sucesso ou erro) não pode mexer no estado — em especial, não
+        // pode transformar em "bloqueado" uma escuta que já armou.
+        var attempt = ++micAttemptSeq;
         // Em alguns navegadores o pedido de microfone às vezes nem
         // resolve nem recusa: fica pendurado para sempre e a escuta nunca
         // começa. Se nada responder em 4 s, o estado é liberado e o aviso
-        // tocável aparece: um novo toque tenta de novo.
+        // tocável aparece: um novo toque tenta de novo. Pedido sem
+        // resposta NÃO é bloqueio: a faixa é a neutra, de nova tentativa.
         var settled = false;
         var watchdog = setTimeout(function () {
           if (settled) return;
           micInFlight = false;
           micNeedsTap = true;
-          setMicStatus("denied", "O microfone não respondeu — toque aqui para ativar a escuta.");
+          setMicStatus("retry", "O microfone não respondeu — toque aqui para ativar a escuta.");
         }, 4000);
         navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
           .then(function (stream) {
             settled = true;
             clearTimeout(watchdog);
+            if (attempt !== micAttemptSeq) {
+              // Resposta tardia de uma tentativa antiga: uma mais nova
+              // já assumiu. Só desliga o stream desta e não toca no estado.
+              try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* sem trilhas */ }
+              return;
+            }
             micInFlight = false;
             // Se saiu da tela enquanto o pedido estava em andamento, desliga na hora.
             if (document.visibilityState === "hidden" || document.hidden) {
@@ -1896,12 +1919,26 @@
             if (!toneNodes) setDisplayIdle("Escutando… toque uma corda");
             startLoop();
           })
-          .catch(function () {
+          .catch(function (err) {
             settled = true;
             clearTimeout(watchdog);
+            if (attempt !== micAttemptSeq) return; // erro tardio de uma tentativa antiga: ignora
             micInFlight = false;
-            micDenied = true;
-            setMicStatus("denied", "Microfone bloqueado — toque aqui para tentar de novo, ou libere a permissão nas configurações do navegador.");
+            if (err && (err.name === "NotAllowedError" || err.name === "SecurityError")) {
+              // Negação de permissão DE VERDADE, desta sessão, vinda de
+              // um getUserMedia real: é a ÚNICA via que pode mostrar a
+              // faixa de "bloqueado".
+              micDenied = true;
+              setMicStatus("blocked", "Microfone bloqueado — toque aqui para tentar de novo, ou libere a permissão nas configurações do navegador.");
+            } else {
+              // Qualquer outra rejeição (interrupção, aparelho ocupado,
+              // contexto sem acesso ao microfone...) NÃO é bloqueio e
+              // nunca é rotulada como tal: faixa neutra de nova
+              // tentativa — tocar nela (ou no diapasão) chama o
+              // getUserMedia de verdade outra vez.
+              micNeedsTap = true;
+              setMicStatus("retry", "Não consegui ligar o microfone agora — toque aqui para tentar de novo.");
+            }
           });
       }
 
