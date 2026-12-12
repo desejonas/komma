@@ -860,18 +860,38 @@
          pedido do Jonas), SEM os tracinhos de relógio em volta,
          com o arco do andamento em azul no aro e as duas frases do
          aro em tinta escura própria do disco (--dial-ink). A cada
-         batida marcada, o disco pisca FORTE, quase como uma
-         lanterna no ritmo do tempo (pedido do Jonas, 2026-12-12 —
-         o círculo .dial-glow sobre a face, com pico de opacidade
-         proporcional ao nível do acento; ver metroVisualPulse).
+         batida marcada, o disco pisca (o círculo .dial-glow sobre
+         a face, com pico de opacidade proporcional ao nível do
+         acento; ver metroVisualPulse) — e nas batidas FORTES o
+         flash vira LANTERNA de verdade (pedido do Jonas,
+         2026-12-12): a bola branca sólida a 100% (gradiente radial
+         branco puro, opaco até perto da borda, que amacia no rim)
+         mais um HALO de luz colado nela — o box-shadow animado do
+         .dial-halo, um círculo invisível do tamanho EXATO do
+         disco (252/340 da largura do dial) centrado atrás dele.
+         Só a bola e o halo acendem; o resto da tela não clareia.
          O gesto é dele (girar = arrastar em círculo, com feedback
          tátil a cada BPM cruzado; tocar = tap tempo, também com
          feedback tátil): touch-action none pra o arrasto circular
          não disputar com nenhum gesto da página. */
-      .metro-dial-wrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: pointer; }
+      .metro-dial-wrap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: pointer; }
       .metro-dial { width: min(244px, 66vw, 36vh); height: auto; display: block; }
+      /* Halo da lanterna: círculo do tamanho exato do disco
+         (252/340 × a largura do dial = min(181px, 48.9vw,
+         26.7vh)), centrado no wrap, SEM fundo — quem aparece é só
+         o box-shadow branco que o metroVisualPulse anima nas
+         batidas fortes. Fica ATRÁS do SVG: a sombra que cai sobre
+         o disco é coberta pela face opaca e só o anel de luz em
+         volta da bola se vê. */
+      .dial-halo {
+        position: absolute; left: 50%; top: 50%;
+        width: min(181px, 48.9vw, 26.7vh); aspect-ratio: 1;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        pointer-events: none;
+      }
       .dial-face { fill: var(--dial-face); }
-      .dial-glow { fill: #ffffff; opacity: 0; pointer-events: none; }
+      .dial-glow { opacity: 0; pointer-events: none; }
       .dial-arc { stroke: var(--blue); stroke-width: 5.5; stroke-linecap: round; }
       .dial-hint { font-size: 9.5px; font-weight: 600; letter-spacing: 0.12em; fill: var(--dial-ink); opacity: 0.8; }
       /* AÇÃO PRIMÁRIA — tocar/parar na FAIXA INTERMEDIÁRIA, dentro
@@ -1298,13 +1318,23 @@
             <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 12.5 L20 41.5 Q20 44 22.5 44 L25.5 44 Q28 44 28 46.5 L28 50.5 Q28 53 30.5 53 L33.5 53 Q36 53 36 50.5 L36 46.5 Q36 44 38.5 44 L41.5 44 Q44 44 44 41.5 L44 12.5 Q44 10 41.5 10 L38.5 10 Q36 10 36 12.5 L36 33.5 Q36 36 33.5 36 L30.5 36 Q28 36 28 33.5 L28 12.5 Q28 10 25.5 10 L22.5 10 Q20 10 20 12.5 Z" fill="currentColor"/></svg>
           </button>
           <div class="metro-dial-wrap" id="metroDialWrap">
+            <div class="dial-halo" id="dialHalo" aria-hidden="true"></div>
             <svg class="metro-dial" id="metroDial" viewBox="0 0 340 340" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true">
               <defs>
                 <path id="dialArcTop" d="M 51.3 70.3 A 155 155 0 0 1 288.7 70.3" fill="none" />
                 <path id="dialArcBot" d="M 51.3 269.7 A 155 155 0 0 0 288.7 269.7" fill="none" />
+                <!-- Bola branca da lanterna: branco puro OPACO do
+                     centro até 80% do raio (o disco inteiro acende
+                     sólido) e queda suave até transparente no rim —
+                     a borda macia da bola acesa. -->
+                <radialGradient id="dialGlowGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+                  <stop offset="80%" stop-color="#ffffff" stop-opacity="1" />
+                  <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+                </radialGradient>
               </defs>
               <circle class="dial-face" cx="170" cy="170" r="126" />
-              <circle class="dial-glow" id="dialGlow" cx="170" cy="170" r="126" />
+              <circle class="dial-glow" id="dialGlow" cx="170" cy="170" r="126" fill="url(#dialGlowGrad)" />
               <path class="dial-arc" id="dialArc" d="" fill="none" />
               <text class="dial-hint"><textPath href="#dialArcTop" xlink:href="#dialArcTop" startOffset="50%" text-anchor="middle">TOQUE PARA MARCAR O TEMPO</textPath></text>
               <text class="dial-hint"><textPath href="#dialArcBot" xlink:href="#dialArcBot" startOffset="50%" text-anchor="middle">GIRE PARA AJUSTAR</textPath></text>
@@ -3991,13 +4021,22 @@
       }
       /* Pulso da batida (hierarquia visual): nada de piscar a tela
          inteira — o número no centro do dial e o arco NÃO pulsam.
-         O FLASH DO DIAL é FORTE (pedido do Jonas, 2026-12-12 —
-         "quase tipo uma lanterna no ritmo do tempo"): um véu
-         branco que acende sobre a face clara com ataque rápido
-         (pico em ~12% da animação) e some em ~300 ms, com o pico
-         de opacidade PROPORCIONAL ao nível do acento — forte
-         ≈ 0,95, médio ≈ 0,6, fraco ≈ 0,35 e a batida
-         muda/subdivisão (nível 0) mantém só um sopro de ≈ 0,15.
+         O FLASH DO DIAL nas batidas comuns é um véu branco que
+         acende sobre a face clara com ataque rápido (pico em ~12%
+         da animação) e some em ~300 ms, com o pico de opacidade
+         PROPORCIONAL ao nível do acento — médio ≈ 0,6, fraco
+         ≈ 0,35 e a batida muda/subdivisão (nível 0) mantém só um
+         sopro de ≈ 0,15. Nas batidas FORTES (nível 3, o primeiro
+         tempo no padrão) o flash vira LANTERNA (pedido do Jonas,
+         2026-12-12 — "brilho cem por cento, só a bola branca,
+         bem luminoso, neon"): a bola branca sólida (o gradiente
+         radial do #dialGlow, branco puro opaco) ataca rápido até
+         100%, SEGURA o brilho máximo num platô de ~38% da
+         duração e só então apaga, em ~460 ms no total — e junto
+         acende o HALO: o box-shadow branco do #dialHalo (o
+         círculo do tamanho exato do disco, atrás do dial) com a
+         MESMA curva, que é o que dá a leitura de luz acesa. Só a
+         bola e o halo colado nela brilham; nada mais clareia.
          Em sincronia, os SEGMENTOS ACESOS do cartão da batida da
          vez piscam igual (pulso de brilho com o mesmo ataque e a
          mesma duração, pico proporcional ao acento) — SOMENTE
@@ -4011,12 +4050,32 @@
         var glow = el("dialGlow");
         if (glow && glow.animate && !reduceMotion) {
           try {
-            var glowPeak = level >= 3 ? 0.95 : level === 2 ? 0.6 : level === 1 ? 0.35 : 0.15;
-            glow.animate([
-              { opacity: 0 },
-              { opacity: glowPeak, offset: 0.12 },
-              { opacity: 0 }
-            ], { duration: 300, easing: "ease-out" });
+            if (level >= 3) {
+              // Lanterna: ataque rápido, PLATÔ no brilho máximo
+              // (de 10% a 48% dos ~460 ms) e apagada no fim.
+              glow.animate([
+                { opacity: 0 },
+                { opacity: 1, offset: 0.10 },
+                { opacity: 1, offset: 0.48 },
+                { opacity: 0 }
+              ], { duration: 460, easing: "ease-out" });
+              var halo = el("dialHalo");
+              if (halo && halo.animate) {
+                halo.animate([
+                  { boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" },
+                  { boxShadow: "0 0 46px 14px rgba(255, 255, 255, 0.9)", offset: 0.10 },
+                  { boxShadow: "0 0 46px 14px rgba(255, 255, 255, 0.9)", offset: 0.48 },
+                  { boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" }
+                ], { duration: 460, easing: "ease-out" });
+              }
+            } else {
+              var glowPeak = level === 2 ? 0.6 : level === 1 ? 0.35 : 0.15;
+              glow.animate([
+                { opacity: 0 },
+                { opacity: glowPeak, offset: 0.12 },
+                { opacity: 0 }
+              ], { duration: 300, easing: "ease-out" });
+            }
           } catch (e) { /* sem WAAPI: a batida se lê só no cartão */ }
           // Flash das barras de acento: só os segmentos acesos do
           // cartão da batida da vez, em sincronia com o flash do
