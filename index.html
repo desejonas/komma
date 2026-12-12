@@ -833,13 +833,13 @@
          44×44) — os três alinhados na horizontal. */
       .metro-display { padding-top: 10px; }
       /* O número do andamento na linha do cabeçalho: caixa de 44px
-         (a altura dos botões-gêmeos), número e rótulo BPM lado a
-         lado, centrados, com respiro lateral de 56px pra nunca
-         encostar nos botões dos cantos. A tipografia pesada do app
+         (a altura dos botões-gêmeos), só o número, centrado, com
+         respiro lateral de 56px pra nunca encostar nos botões dos
+         cantos. A tipografia pesada do app
          (Bricolage Grotesque 800) em escala de cabeçalho (36px). */
       .metro-bpm {
         height: 44px; min-height: 44px; flex: 0 0 auto;
-        display: flex; align-items: center; justify-content: center; gap: 9px;
+        display: flex; align-items: center; justify-content: center;
         margin: 0; padding: 0 56px;
       }
       .metro-bpm-num {
@@ -847,7 +847,6 @@
         font-size: 36px; font-weight: 800; line-height: 1; letter-spacing: -0.02em;
         font-variant-numeric: tabular-nums;
       }
-      .metro-bpm-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.30em; color: var(--text-faint); text-indent: 0.30em; }
       /* O dial ocupa o espaço flexível do visor, centrado: um
          DISCO CLARO e liso (branco/cinza claro, --dial-face —
          pedido do Jonas), SEM os tracinhos de relógio em volta,
@@ -913,7 +912,12 @@
       .beat-num { font-size: 13px; font-weight: 700; color: var(--text-faint); text-align: center; font-variant-numeric: tabular-nums; line-height: 1; }
       .beat-segs { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column-reverse; gap: 4px; }
       .beat-seg { flex: 1 1 0; border-radius: 8px; background: var(--track-idle); display: block; transition: background .12s ease; }
-      .beat-seg.on { background: var(--text); }
+      /* Segmento ACESO (nível do acento): azul do app nos DOIS
+         temas (pedido do Jonas) — o preenchimento em --text
+         pesava demais, principalmente no tema claro, onde virava
+         um bloco preto sólido; o azul marca a força sem pesar.
+         O segmento apagado segue em --track-idle, intacto. */
+      .beat-seg.on { background: var(--blue); }
       .beat-card.now .beat-num { color: var(--blue); }
       .beat-card.now .beat-seg { background: var(--blue); opacity: 0.35; }
       .beat-card.now .beat-seg.on { background: var(--blue); opacity: 1; }
@@ -1148,7 +1152,6 @@
            altura curta. */
         .metro-bpm { height: 40px; min-height: 40px; }
         .metro-bpm-num { font-size: 30px; }
-        .metro-bpm-label { font-size: 9.5px; }
         .metro-dial { width: min(184px, 48vh); }
         button.metro-play { height: 38px; min-height: 38px; font-size: 13.5px; gap: 7px; }
         button.metro-play svg { width: 15px; height: 15px; }
@@ -1284,7 +1287,6 @@
           </button>
           <div class="metro-bpm">
             <div class="metro-bpm-num" id="bpmNum">100</div>
-            <div class="metro-bpm-label">BPM</div>
           </div>
           <div class="metro-dial-wrap" id="metroDialWrap">
             <svg class="metro-dial" id="metroDial" viewBox="0 0 340 340" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true">
@@ -1304,7 +1306,6 @@
 
         <div class="instrument-row">
           <div class="octave-pill" aria-label="Ajuste fino do andamento">
-            <span class="oct-label">BPM</span>
             <button type="button" class="oct-btn" id="bpmMinus" aria-label="Diminuir o andamento — segure para repetir">−</button>
             <span class="oct-val" id="bpmVal">100</span>
             <button type="button" class="oct-btn" id="bpmPlus" aria-label="Aumentar o andamento — segure para repetir">+</button>
@@ -1657,8 +1658,8 @@
         try {
           var ctx = ensureCtx();
           var t = ctx.currentTime;
-          playTick(ctx, ctx.destination, t, 2900, 0.20, 0.040);
-          playTickBody(ctx, ctx.destination, t, 1560, 0.045, 0.018);
+          playTick(ctx, ctx.destination, t, 1200, 0.16, 0.045);
+          playTickBody(ctx, ctx.destination, t, 520, 0.10, 0.032);
         } catch (e) { /* sem áudio disponível: o toque segue sem som */ }
       }
       function stopTone() {
@@ -3566,30 +3567,103 @@
       var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
       /* ---------- Figuras rítmicas (SVG desenhado na hora) ----------
-         Desenho MINIMALISTA e metricamente consistente (pedido do
-         Jonas): uma geometria só pras oito figuras — cabeça cheia
-         elíptica levemente inclinada, haste fina de 1,8 à direita
-         da cabeça, travessões retos de espessura única, bandeirola
-         única e limpa na colcheia isolada e pausa de colcheia
-         reduzida ao essencial (ponto + traço inclinado). Grade de
-         48×40, cabeças sobre a linha de base y=31; o que muda de
-         figura pra figura é só contagem, travessões e pausas. */
+         REDESENHO com geometria de GRAVURA musical (pedido do
+         Jonas — a versão anterior tinha cara de rascunho: cabeças
+         de tamanhos diferentes, hastes de comprimentos variados,
+         travessões desalinhados). Agora é UMA geometria só, no
+         espírito das fontes de notação (estilo Bravura), pras oito
+         figuras — o que muda de figura pra figura é só a
+         composição (contagem, pausas, segundo travessão):
+         - cabeça cheia ÚNICA em todas: elipse 4,6×3,3 inclinada a
+           −20°, sempre sobre a mesma linha de base óptica (cy=30);
+         - haste reta de espessura única (1,3), sempre à direita da
+           cabeça e com o mesmo comprimento-alvo (~19 até a linha
+           do travessão);
+         - travessões de espessura única (3,3) com a inclinação
+           suave e constante da gravura (sobem 1,7 da esquerda pra
+           direita) e, nas semicolcheias, segundo travessão com o
+           mesmo passo (3,3 + respiro de 2,5); nos grupos, o
+           travessão cobre o grupo inteiro, inclusive sobre as
+           pausas, como se grava de verdade — haste e cabeça só
+           onde há nota;
+         - pausa de colcheia na forma do glifo: cabeça elíptica
+           inclinada no alto + haste afunilada em diagonal até a
+           linha de base (sob o travessão, desce 2,2 pra não tocar
+           nele);
+         - bandeirola da colcheia isolada em curva suave: sai do
+           topo da haste, abre pra direita e volta afinando até
+           encostar na haste.
+         Grade de 48×40 (a mesma de antes — tamanho dos botões e
+         comportamento intactos), traço minimalista na linguagem
+         dos demais símbolos do app. */
       function subdivIcon(idx) {
-        function head(cx, r) { return '<ellipse cx="' + cx + '" cy="31" rx="' + r + '" ry="' + (r * 0.72).toFixed(1) + '" transform="rotate(-16 ' + cx + ' 31)"/>'; }
-        function stem(cx, r, top) { return '<rect x="' + (cx + r - 1.7).toFixed(1) + '" y="' + top + '" width="1.8" height="' + (31 - top) + '"/>'; }
-        function beam(x1, x2, y, h) { return '<rect x="' + x1 + '" y="' + y + '" width="' + (x2 - x1).toFixed(1) + '" height="' + h + '"/>'; }
-        function rest(cx) { return '<circle cx="' + (cx + 1.5) + '" cy="16" r="2.7"/><path d="M' + (cx + 4.6) + ' 12 L' + (cx - 2) + ' 30" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/>'; }
-        function three() { return '<text x="24" y="9.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor" stroke="none">3</text>'; }
+        var CY = 30;              // linha de base óptica de todas as cabeças
+        var HRX = 4.6, HRY = 3.3; // cabeça cheia única: elipse inclinada a −20°
+        var SW = 1.3;             // espessura única da haste
+        var BT = 3.3;             // espessura única do travessão
+        var RISE = 1.7;           // inclinação única dos travessões
+        function f1(n) { return n.toFixed(1); }
+        function head(cx) {
+          return '<ellipse cx="' + cx + '" cy="' + CY + '" rx="' + HRX + '" ry="' + HRY + '" transform="rotate(-20 ' + cx + ' ' + CY + ')"/>';
+        }
+        function stemX(cx) { return cx + 3.4; }
+        function stem(cx, top) {
+          return '<rect x="' + f1(stemX(cx)) + '" y="' + f1(top) + '" width="' + SW + '" height="' + f1(CY + 0.6 - top) + '"/>';
+        }
+        /* Linha do topo do travessão na posição x (ele sobe RISE
+           ao longo do grupo): é dela que cada haste nasce, pra
+           todas encontrarem o travessão inclinado sem sobrar
+           ponta nem faltar encontro. */
+        function beamTopAt(x1, x2, yTop, x) { return yTop - RISE * (x - x1) / (x2 - x1); }
+        function beam(x1, x2, yTop) {
+          var y2 = yTop - RISE;
+          return '<path d="M' + f1(x1) + ' ' + f1(yTop) + ' L' + f1(x2) + ' ' + f1(y2) + ' L' + f1(x2) + ' ' + f1(y2 + BT) + ' L' + f1(x1) + ' ' + f1(yTop + BT) + ' Z"/>';
+        }
+        /* Grupo ligado: items = [{cx, rest}] na ordem das
+           posições; hastes desenhadas primeiro (nascem 0,4 pra
+           DENTRO do travessão, sem ponta pra fora), travessões por
+           cima delas, cabeças e pausas por último. */
+        function beamed(items, yTop, dbl) {
+          var x1 = stemX(items[0].cx), x2 = stemX(items[items.length - 1].cx) + SW;
+          var out = '';
+          items.forEach(function (it) {
+            if (!it.rest) out += stem(it.cx, beamTopAt(x1, x2, yTop, stemX(it.cx) + SW / 2) + 0.4);
+          });
+          out += beam(x1, x2, yTop);
+          if (dbl) out += beam(x1, x2, yTop + BT + 2.5);
+          items.forEach(function (it) { out += it.rest ? rest(it.cx, 2.2) : head(it.cx); });
+          return out;
+        }
+        /* Pausa de colcheia: cabeça elíptica inclinada no alto e
+           haste afunilada descendo em diagonal até a linha de base
+           das cabeças. dy desce o glifo quando ele mora sob um
+           travessão (grupo de tercina), pra cabeça da pausa não
+           encostar no travessão. */
+        function rest(cx, dy) {
+          dy = dy || 0;
+          return '<ellipse cx="' + f1(cx + 0.2) + '" cy="' + f1(15.8 + dy) + '" rx="2.8" ry="2.05" transform="rotate(-22 ' + f1(cx + 0.2) + ' ' + f1(15.8 + dy) + ')"/>' +
+            '<path d="M' + f1(cx + 0.8) + ' ' + f1(13.6 + dy) + ' L' + f1(cx + 3.1) + ' ' + f1(14.5 + dy) + ' L' + f1(cx - 0.7) + ' ' + CY + ' L' + f1(cx - 3) + ' ' + CY + ' Z"/>';
+        }
+        /* Bandeirola da colcheia isolada: curva suave a partir do
+           topo da haste, abrindo pra direita e voltando afinada
+           até a haste — silhueta de fonte de notação. */
+        function flag(cx) {
+          var sx = stemX(cx) + SW, top = 11.5;
+          return '<path d="M' + f1(sx) + ' ' + top + ' C' + f1(sx + 5.4) + ' ' + f1(top + 1.6) + ' ' + f1(sx + 7) + ' ' + f1(top + 6.2) + ' ' + f1(sx + 4.7) + ' ' + f1(top + 12.6) + ' C' + f1(sx + 3.7) + ' ' + f1(top + 9.2) + ' ' + f1(sx + 1.9) + ' ' + f1(top + 7.6) + ' ' + f1(sx) + ' ' + f1(top + 6.4) + ' Z"/>';
+        }
+        function three() { return '<text x="28" y="8.2" text-anchor="middle" font-size="8.6" font-weight="700" fill="currentColor" stroke="none">3</text>'; }
+        function N(cx) { return { cx: cx, rest: false }; }
+        function R(cx) { return { cx: cx, rest: true }; }
         var s = '<svg viewBox="0 0 48 40" aria-hidden="true" fill="currentColor">';
         switch (idx) {
-          case 0: s += head(24, 5.4) + stem(24, 5.4, 8); break;
-          case 1: s += head(14, 5.4) + head(34, 5.4) + stem(14, 5.4, 9) + stem(34, 5.4, 9) + beam(17.7, 39.5, 9, 4.2); break;
-          case 2: s += rest(12) + head(34, 5.4) + stem(34, 5.4, 9) + '<path d="M39.5 9 C44.3 11 45.8 15.2 44.3 21 C43.2 16.6 41.6 14.2 39.5 12.8 Z"/>'; break;
-          case 3: s += head(10, 4.8) + head(24, 4.8) + head(38, 4.8) + stem(10, 4.8, 13) + stem(24, 4.8, 13) + stem(38, 4.8, 13) + beam(13.1, 42.9, 13, 4) + three(); break;
-          case 4: s += rest(9) + head(24, 4.8) + head(38, 4.8) + stem(24, 4.8, 13) + stem(38, 4.8, 13) + beam(27.1, 42.9, 13, 4) + three(); break;
-          case 5: s += head(10, 4.8) + rest(23) + head(38, 4.8) + stem(10, 4.8, 13) + stem(38, 4.8, 13) + beam(13.1, 42.9, 13, 4) + three(); break;
-          case 6: s += head(10, 4.8) + head(24, 4.8) + rest(37) + stem(10, 4.8, 13) + stem(24, 4.8, 13) + beam(13.1, 28.9, 13, 4) + three(); break;
-          case 7: s += head(8, 4.4) + head(18.7, 4.4) + head(29.3, 4.4) + head(40, 4.4) + stem(8, 4.4, 7) + stem(18.7, 4.4, 7) + stem(29.3, 4.4, 7) + stem(40, 4.4, 7) + beam(10.7, 44.5, 7, 3.4) + beam(10.7, 44.5, 13, 3.4); break;
+          case 0: s += stem(23.6, 11.5) + head(23.6); break;
+          case 1: s += beamed([N(14.5), N(33.5)], 12, false); break;
+          case 2: s += rest(12.5, 0) + stem(31.5, 11.5) + flag(31.5) + head(31.5); break;
+          case 3: s += beamed([N(10.3), N(24), N(37.7)], 12.4, false) + three(); break;
+          case 4: s += beamed([R(10.3), N(24), N(37.7)], 12.4, false) + three(); break;
+          case 5: s += beamed([N(10.3), R(24), N(37.7)], 12.4, false) + three(); break;
+          case 6: s += beamed([N(10.3), N(24), R(37.7)], 12.4, false) + three(); break;
+          case 7: s += beamed([N(9.4), N(19), N(28.6), N(38.2)], 10.8, true); break;
         }
         return s + '</svg>';
       }
