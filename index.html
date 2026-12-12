@@ -1451,6 +1451,8 @@
       var playingFreq = null;      // frequência do tom tocando (pra redisparar o MESMO tom se a captura o cortar — v70)
       var toneInterrupted = false; // o contexto foi interrompido com um tom tocando: redisparar quando ele voltar a correr (v70)
       var toneSettleTimer = null;  // conferência de assentamento do tom após a chegada da captura (v70)
+      var micSilenceWatchdogTimer = null; // vigia de silêncio da volta ao afinador (v72): ~600 ms depois de a escuta (re)começar, confere se a captura voltou muda
+      var micSilenceWatchdogAttempts = 0; // readquisições da vigia já usadas neste episódio de volta (orçamento: 1 por retorno — ver checkMicSilenceWatchdog)
       var loopActive = false;    // o loop de análise já está rodando
       var rafId = null;
       var freqHistory = [];
@@ -2424,6 +2426,14 @@
         // onde TODA armação passa (pedido novo, reativação da
         // captura mantida e o diapasão da tela de escolha).
         micAutoReacquireAttempts = 0;
+        // VIGIA DE SILÊNCIO (v72): toda armação da escuta — pedido
+        // novo, reativação da captura mantida e o diapasão da tela
+        // de escolha, os três caminhos que passam por aqui — agenda
+        // a conferência de silêncio da volta (ver
+        // scheduleMicSilenceWatchdog): se a captura tiver voltado
+        // muda da permanência na tela de escolha, a vigia a derruba
+        // e readquire uma vez, sem depender de toque nenhum.
+        scheduleMicSilenceWatchdog();
         rafId = requestAnimationFrame(detectLoop);
       }
 
@@ -2701,7 +2711,13 @@
          reactivateHeldCapture, startListening, startTone,
          metroStart, reacquireMicAfterTone, resumeAudio e do
          caminho de volta do metrônomo em exitMetronome) e o
-         contexto segue acordado, sem corte. */
+         contexto segue acordado, sem corte.
+         EXCEÇÃO PERMANENTE (v72): na volta à TELA DE ESCOLHA o
+         agendamento é cancelado logo em seguida, em qualquer
+         permanência — o contexto NÃO dorme mais na escolha (ver
+         returnToChoice): o sono dele era a causa da captura muda
+         na volta pelo "k". O agendamento segue valendo pra saída
+         da vista (visibilitychange), onde a página sai de cena. */
       var exitSuspendTimer = null;
       /* GERAÇÃO DA ESCUTA (v60 — a corrida do "às vezes trava"):
          cada cancelamento INCREMENTA o contador, e o suspend
@@ -2745,6 +2761,10 @@
       function pauseListeningKeepCapture(deferSuspend) {
         listening = false;
         loopActive = false;
+        // A escuta pausou: a vigia de silêncio da volta (v72) não
+        // tem o que conferir — o timer dela é cancelado aqui e uma
+        // vigia nova só nasce quando a escuta rearmar (startLoop).
+        if (micSilenceWatchdogTimer) { clearTimeout(micSilenceWatchdogTimer); micSilenceWatchdogTimer = null; }
         if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
         micReleasedForTone = false;
         disableMicTracks();
@@ -2895,6 +2915,103 @@
         // já reconhecia (encerrada OU silenciada = morta); agora o
         // critério é um só, e captura silenciada cai no pedido novo.
         return tracks.length > 0 && tracks[0].readyState === "live" && !tracks[0].muted;
+      }
+
+      /* ===== VIGIA DE SILÊNCIO DA VOLTA AO AFINADOR (v72) =====
+         O gesto que seguia quebrado (relato do Jonas, com a v70 já
+         no ar): afinador escutando → "k" → tela de escolha →
+         diapasão → o visor dizia "Escutando…", a trilha constava
+         viva (readyState "live", muted falso — por isso nem o
+         streamAlive nem a autocura enxergavam a morte) e o
+         analisador só recebia SILÊNCIO, pra sempre. A diferença pro
+         caminho que funciona (metrônomo → afinador, v67) era o sono
+         do contexto: na tela de escolha o contexto ficava SUSPENSO
+         a permanência inteira (o scheduleExitSuspend da saída pelo
+         "k"), e o ciclo suspende→retoma sobre o grafo de captura
+         vivo devolvia a captura muda no aparelho (WKWebView +
+         AVAudioSession playAndRecord). Duas metades do reparo:
+         (1) o contexto NÃO dorme mais na tela de escolha — ver
+         returnToChoice e exitMetronome; (2) esta vigia, a rede de
+         segurança pra qualquer caminho de retorno (diapasão da
+         escolha, reativação da captura mantida ou pedido novo —
+         todos passam por startLoop, que é quem a agenda): ~600 ms
+         depois de a escuta (re)começar, ela lê o analisador
+         (getFloatTimeDomainData) e mede o RMS do buffer. Captura
+         muda entrega amostras digitalmente zeradas; microfone vivo,
+         mesmo numa sala silenciosa, entrega o ruído próprio do
+         sensor — amplificado 3× pelo micGain do caminho de análise
+         — acima do piso mínimo abaixo (RMS < 0,00012 E pico
+         < 0,0005: silêncio digital, não sala quieta). Abaixo do
+         piso, com stream presente: a captura é DERRUBADA
+         (teardownMicGraph, sem fechar o contexto — ele segue
+         acordado) e readquirida UMA vez pelo pedido de sempre
+         (startListening, cuja armação agenda a vigia de novo). Sem
+         laço: o orçamento é de UMA readquisição por episódio
+         (micSilenceWatchdogAttempts só zera quando uma conferência
+         lê sinal de verdade, ou quando a faixa honesta assume); se
+         a captura readquirida também voltar muda, a vigia derruba
+         o resto morto e mostra a faixa honesta de toque pra
+         reativar — o toque nela (ou no diapasão) faz um pedido
+         novo, porque já não há stream pra "reativar". Com um tom
+         do app tocando, as trilhas estão desativadas DE PROPÓSITO
+         e o analisador lê zero legitimamente: a conferência só se
+         adia, sem consumir orçamento. Trilha encerrada ou mutada
+         não é caso desta vigia: streamAlive falso devolve a vez à
+         autocura e ao onTrackEnded, como sempre. */
+      var MIC_SILENCE_RMS_FLOOR = 0.00012; // piso mínimo de RMS: abaixo dele (com o pico junto), é silêncio digital, não ambiente quieto
+      var MIC_SILENCE_PEAK_FLOOR = 0.0005; // pico máximo do buffer numa captura muda
+      function scheduleMicSilenceWatchdog() {
+        if (micSilenceWatchdogTimer) { clearTimeout(micSilenceWatchdogTimer); micSilenceWatchdogTimer = null; }
+        micSilenceWatchdogTimer = setTimeout(checkMicSilenceWatchdog, 600);
+      }
+      function checkMicSilenceWatchdog() {
+        micSilenceWatchdogTimer = null;
+        if (!listening || metroOpen) return;
+        if (!micStream || !analyser || !audioCtx) return;
+        if (toneNodes || micReleasedForTone) { scheduleMicSilenceWatchdog(); return; } // tom tocando: adia a conferência, sem consumir orçamento
+        if (!streamAlive()) return; // trilha encerrada/mutada: autocura e onTrackEnded cuidam, como sempre
+        var buf;
+        try {
+          buf = new Float32Array(analyser.fftSize);
+          analyser.getFloatTimeDomainData(buf);
+        } catch (e) { return; /* sem leitura confiável nesta volta: nada a derrubar */ }
+        var sum = 0, peak = 0;
+        for (var i = 0; i < buf.length; i++) {
+          var v = buf[i];
+          sum += v * v;
+          var a = Math.abs(v);
+          if (a > peak) peak = a;
+        }
+        var rms = Math.sqrt(sum / buf.length);
+        if (!(rms < MIC_SILENCE_RMS_FLOOR && peak < MIC_SILENCE_PEAK_FLOOR)) {
+          micSilenceWatchdogAttempts = 0; // sinal de verdade: episódio encerrado, orçamento reposto
+          return;
+        }
+        // Captura muda com stream presente: para o loop e desmonta
+        // o grafo morto (sem fechar o contexto) antes de decidir.
+        listening = false;
+        loopActive = false;
+        if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
+        teardownMicGraph();
+        micInFlight = false;
+        micAttemptPending = false;
+        micReleasedForTone = false;
+        micPausedByLeave = false;
+        freqHistory = [];
+        if (micSilenceWatchdogAttempts >= 1) {
+          // A readquisição deste episódio já foi usada e a captura
+          // voltou muda de novo: nada de laço de pedidos — a faixa
+          // honesta de toque pra reativar assume (e o orçamento se
+          // repõe: o toque do usuário abre um episódio novo).
+          micSilenceWatchdogAttempts = 0;
+          micNeedsTap = true;
+          setMicStatus("retry", "A escuta foi interrompida — toque aqui para reativar o microfone.", "silent capture");
+          setWaitingInvite();
+          return;
+        }
+        micSilenceWatchdogAttempts++;
+        setMicStatus("connecting", "Reconectando ao microfone…");
+        startListening(true);
       }
 
       /* ===== Blindagem do microfone contra o caso ATUALIZAR (v37) =====
@@ -3476,24 +3593,40 @@
       /* Volta à tela de escolha (botão "k" no canto do visor): para
          um tom que esteja tocando e PAUSA a escuta mantendo a
          captura viva — a mesma pausa de stopListeningForLeave:
-         análise parada, trilhas desativadas, contexto suspenso,
-         sem parar trilha nem fechar contexto — e o visor volta a
-         mostrar os dois ícones, que é a tela de entrada da página.
+         análise parada, trilhas desativadas, sem parar trilha nem
+         fechar contexto — e o visor volta a mostrar os dois ícones,
+         que é a tela de entrada da página.
          micPausedByLeave marcado ANTES de parar o tom impede que
          a escuta desativada pelo tom seja reativada no meio do
          caminho (o reacquireMicAfterTone do stopTone respeita a
          flag e não religa captura nenhuma durante a saída); daí
          em diante: tocar no diapasão reativa a captura
          mantida (sem pedido novo) e tocar no metrônomo abre o
-         metrônomo. O DESLIGAMENTO DO ÁUDIO É SEQUENCIADO (a troca
-         de tela, não — ela é imediata): o tom sai com o fade curto
-         de 120 ms e o suspend do contexto é agendado pra 250 ms
-         (deferSuspend), quando tudo já está em silêncio — sem o
-         corte seco que virava chiado. */
+         metrônomo.
+         O CONTEXTO NÃO DORME MAIS NA TELA DE ESCOLHA (v72 — a
+         causa do "volto pro afinador e o microfone tá parando"
+         que a v70 não resolveu no aparelho): até aqui, a saída
+         SEQUENCIADA agendava o suspend pra 250 ms (deferSuspend)
+         e o contexto passava a permanência inteira na escolha
+         SUSPENSO sobre o grafo de captura vivo; na volta, a
+         captura retornava MUDA — trilha viva e não mutada, só
+         silêncio no analisador — e nenhum reparo anterior a
+         enxergava. Era a diferença pro metrônomo, que funciona:
+         lá o contexto nunca dorme (v67). Agora a escolha é igual:
+         a pausa agenda como sempre (o agendamento é o que separa
+         o suspend do fade), mas o cancelPendingExitSuspend logo
+         em seguida o neutraliza e o contexto segue ACORDADO na
+         tela de escolha. A sequência de saída do som se mantém só
+         com o fade curto do tom (120 ms, stopTone(true)) — com o
+         contexto acordado, o fade toca até o fim, sem corte seco
+         e sem chiado. E se mesmo assim a captura voltar muda, a
+         vigia de silêncio da volta (v72, ver
+         checkMicSilenceWatchdog) a derruba e readquire uma vez. */
       function returnToChoice() {
         micPausedByLeave = true;
         if (toneNodes) stopTone(true);
         stopListeningForLeave(true);
+        cancelPendingExitSuspend(); // v72: o suspend agendado da saída NÃO vale na tela de escolha — o contexto segue acordado, igual ao metrônomo
         micNeedsTap = true;
         micReleasedForTone = false;
         setMicStatus("off");
@@ -4749,11 +4882,11 @@
         // Com a tela do metrônomo aberta, então, o suspend pendente
         // é cancelado e o contexto segue acordado (é o estado
         // natural de quem vai tocar cliques); o fade do tom não é
-        // cortado, porque o suspend nunca foi imediato. O sono do
-        // contexto volta a ser agendado na saída pra tela de
-        // escolha (ver exitMetronome). E se mesmo assim o sistema
-        // encerrar a trilha, a reaquisição automática (v67) religa
-        // a escuta na volta, sem toque.
+        // cortado, porque o suspend nunca foi imediato. E o
+        // contexto segue acordado também na saída pra tela de
+        // escolha (ver exitMetronome e returnToChoice, v72). E se
+        // mesmo assim o sistema encerrar a trilha, a reaquisição
+        // automática (v67) religa a escuta na volta, sem toque.
         cancelPendingExitSuspend();
         metroOpen = true;
         metroMain.classList.add("metro-mode");
@@ -4802,12 +4935,16 @@
           micReacquireOnReturn = false;
           micNeedsTap = true;
           setWaitingInvite();
-          // A escuta NÃO religou nesta saída: o contexto, que ficou
-          // acordado durante o metrônomo (v67, ver openMetronome),
-          // volta a dormir pelo agendamento de sempre — a geração e
-          // a conferência de "listening" do scheduleExitSuspend
-          // protegem qualquer retomada dentro da janela.
-          scheduleExitSuspend();
+          // A escuta NÃO religou nesta saída — e mesmo assim o
+          // contexto NÃO dorme (v72): este ramo é a saída pra tela
+          // de escolha (o "k" do metrônomo) ou pro visor de espera
+          // do afinador, e o sono do contexto sobre o grafo de
+          // captura vivo é exatamente o que devolvia a captura muda
+          // na volta pelo "k" do afinador (ver returnToChoice).
+          // Contexto acordado aqui também, igual ao metrônomo
+          // (v67) e à tela de escolha (v72): qualquer suspend
+          // pendente é cancelado, nenhum novo é agendado.
+          cancelPendingExitSuspend();
         }
       }
       /* Padrões de fábrica do metrônomo — usados na montagem e na
