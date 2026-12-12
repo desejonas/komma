@@ -246,14 +246,28 @@
          "standalone" + variável --app-h medidas por script), que
          foi removido: o fixed resolve sozinho em todos os modos.
          O layout interno não muda: mesma coluna flexível, mesmos
-         paddings e vãos. */
+         paddings e vãos.
+         MARGEM INFERIOR IGUAL ÀS LATERAIS (correção do Jonas, com
+         captura num iPhone alto): a fórmula antiga media a margem
+         inferior a partir da área segura e somava a reserva
+         --bottom-padding do invólucro — no aparelho, isso virava
+         uma faixa preta morta de ~107pt embaixo do cartão do Lá,
+         contra 14px nas laterais. Agora o padding-bottom do main
+         é EXATAMENTE a margem uniforme (14px no celular, 28px no
+         desktop), igual às laterais: a coluna preenche 100% da
+         altura da janela em todas as telas (escolha, afinador e
+         metrônomo) e quem absorve qualquer sobra é o VISOR — a
+         .side-col é a ÚNICA região que cresce; a área das cordas
+         fica na altura natural dela e só encolhe em tela baixa —
+         sem faixa morta embaixo, sem rolagem e sem esticar os
+         demais cartões. */
       main {
         position: fixed;
         inset: 0;
         max-width: 560px;
         margin: 0 auto;
         overflow: hidden;
-        padding: max(14px, calc(env(safe-area-inset-top, 0px) + 24px)) 14px calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        padding: max(14px, calc(env(safe-area-inset-top, 0px) + 24px)) 14px 14px;
         display: flex;
         flex-direction: column;
         gap: 11px;
@@ -262,10 +276,11 @@
          dele, como faixa na parte inferior).
          No celular é só um agrupamento transparente (mesmo vão de 11px);
          no desktop vira a coluna esquerda inteira da grade.
-         No celular ela é uma das regiões flexíveis da coluna principal:
-         cresce (flex: 1 1 auto) pra repartir a altura que sobra na
-         tela com a área das cordas — e encolhe (min-height: 0) em
-         telas baixas, pra página nunca rolar. */
+         No celular ela é A região flexível da coluna principal: é ela
+         quem cresce (flex: 1 1 auto) pra absorver TODA a altura que
+         sobra na janela — a área das cordas não cresce mais (ver a
+         nota da margem inferior junto do main) — e encolhe
+         (min-height: 0) em telas baixas, pra página nunca rolar. */
       .side-col { display: flex; flex-direction: column; gap: 11px; min-width: 0; min-height: 0; flex: 1 1 auto; }
       .glass {
         background: var(--surface);
@@ -281,36 +296,55 @@
          dele. Em tela baixa ele encolhe junto (min-height: 0), sem
          gerar rolagem. A geometria interna (linhas de altura travada) não muda. */
       .display { padding: 20px 18px 16px; text-align: center; position: relative; overflow: hidden; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
-      /* Logo discreta do Komma no canto superior esquerdo do visor:
-         só o glifo "k" azul #1877F2 (recorte transparente da logo
-         oficial, sem o quadrado preto e sem texto), pequeno (24px
-         de altura), equilibrando o botão do metrônomo que fica no
-         canto superior direito — centrada na mesma linha dele
-         (topo 12px + metade dos seus 38px). Não é botão: não recebe
-         toque (pointer-events: none) e fica acima da camada de
-         espera, então a marca acompanha toda a sessão de afinação
-         sem competir com nota, frequência nem régua de cents. */
-      .brand-k {
-        position: absolute; top: 19px; left: 20px; z-index: 2;
-        height: 24px; width: auto; display: block;
-        pointer-events: none;
+      /* ---------- Cabeçalho do visor: o par alinhado (k × glifo) ----------
+         Os dois cantos superiores do cartão do visor carregam o MESMO
+         par em todas as telas (afinador e metrônomo): à esquerda, o
+         "k" azul da logo; à direita, o glifo do outro modo (metrônomo
+         no afinador, diapasão no metrônomo). ALINHAMENTO ÓTICO
+         (pedido do Jonas): os dois vivem em botões-gêmeos de 44×44 na
+         mesma posição espelhada (topo 10px, 12px de cada lado) e os
+         glifos têm a MESMA altura desenhada e a MESMA linha de base:
+         - o PNG do "k" (238×348) tem o glifo ocupando 94,25% da
+           altura, centrado na vertical (2,87% a 97,13%): exibido a
+           25,5px, o glifo desenhado mede 24,0px, centrado na caixa;
+         - os glifos SVG (grade 64) ocupam 42 unidades de altura
+           (metrônomo: y 11→53; diapasão: y 10→53), centrados na
+           grade: exibidos a 36,6px, desenham os mesmos ~24,0px,
+           centrados na mesma caixa de 44×44.
+         Centros e bases coincidem, um de cada lado — mesmo peso e
+         altura ótica. O "k" é BOTÃO: tocar nele volta à tela de
+         escolha a partir de qualquer modo (ver brandKBtn e
+         metroHomeBtn no script); o glifo da direita troca de modo. */
+      .brand-k-btn {
+        position: absolute; top: 10px; left: 12px; z-index: 2;
+        width: 44px; height: 44px; min-height: 44px; border-radius: 50%;
+        border: none; background: transparent; padding: 0;
+        cursor: pointer; font-family: inherit;
+        display: flex; align-items: center; justify-content: center;
+        transition: transform .12s ease;
       }
-      /* Botão de troca de modo no canto superior direito do visor
-         ATIVO: o glifo do metrônomo na redução geométrica crua dos
-         dois símbolos (pirâmide truncada só em CONTORNO: a mesma
-         forma, o mesmo tamanho e a mesma espessura de 8 aprovados,
-         desenhados como contorno preenchido com o interior VAZADO
-         recortado por evenodd — aparece o fundo do cartão — e o
-         quebra-canto padrão de 2,5 aplicado nos DOIS contornos, o
-         de fora e o de dentro, que delimita o vazado),
-         pequeno e discreto, sozinho no canto. Só aparece com o afinador aberto — na tela de
-         escolha ele some, porque lá o metrônomo já ocupa a sua
-         metade do cartão. Tocar nele volta à tela de escolha com a
-         escuta pausada e a captura mantida viva (ver returnToChoice); quando o modo
-         metrônomo existir, este mesmo botão troca direto pra ele. */
+      .brand-k-btn:active { transform: scale(0.92); }
+      .brand-k-btn img { height: 25.5px; width: auto; display: block; pointer-events: none; }
+      /* Botão de troca de modo no canto superior direito do visor:
+         o botão-gêmeo do "k" (mesma caixa de 44×44, mesma posição
+         espelhada, glifo SVG exibido a 36,6px pra desenhar os
+         mesmos ~24px de altura do "k" — ver o bloco do cabeçalho
+         acima). No afinador, o glifo é o do metrônomo na redução
+         geométrica crua dos dois símbolos (pirâmide truncada só em
+         CONTORNO: a mesma forma, o mesmo tamanho e a mesma
+         espessura de 8 aprovados, desenhados como contorno
+         preenchido com o interior VAZADO recortado por evenodd —
+         aparece o fundo do cartão — e o quebra-canto padrão de 2,5
+         aplicado nos DOIS contornos, o de fora e o de dentro, que
+         delimita o vazado), discreto, sozinho no canto. Só aparece
+         com o afinador aberto — na tela de escolha ele some, porque
+         lá o metrônomo já ocupa a sua metade do cartão. Tocar nele
+         ABRE O METRÔNOMO (a escuta pausa com a captura mantida
+         viva; ver openMetronome). No metrônomo, o mesmo botão
+         mostra o DIAPASÃO e volta ao afinador. */
       .mode-btn {
-        position: absolute; top: 12px; right: 12px; z-index: 2;
-        width: 38px; height: 38px; min-height: 38px; border-radius: 50%;
+        position: absolute; top: 10px; right: 12px; z-index: 2;
+        width: 44px; height: 44px; min-height: 44px; border-radius: 50%;
         border: none; background: var(--surface);
         color: var(--text-dim); cursor: pointer; font-family: inherit;
         display: flex; align-items: center; justify-content: center;
@@ -319,7 +353,7 @@
         transition: transform .12s ease, background .15s ease, color .15s ease;
       }
       .mode-btn:active { transform: scale(0.92); background: var(--blue); color: var(--text); }
-      .mode-btn svg { width: 21px; height: 21px; display: block; }
+      .mode-btn svg { width: 36.6px; height: 36.6px; display: block; }
       .display.is-waiting .mode-btn { display: none; }
       .note-row { display: flex; align-items: baseline; justify-content: center; gap: 6px; }
       .note-letter {
@@ -527,23 +561,24 @@
       /* ---------- Cordas / notas ---------- */
       /* pan-y: a página não rola (app estático); na horizontal, o
          arrasto troca a oitava.
-         Segunda região flexível da coluna: cresce (flex: 1 1 auto) pra
-         repartir a altura que sobra na tela com o visor — e encolhe
+         NÃO cresce: fica na altura natural das fileiras (flex: 0 1
+         auto, base de 208px — ver .strings) — quem absorve a sobra
+         de altura da janela é só o visor, pra margem de baixo ficar
+         igual às laterais sem esticar os cartões de corda. Encolhe
          (min-height: 0) em telas baixas, sem gerar rolagem. */
-      .strings-viewport { position: relative; touch-action: pan-y; cursor: grab; flex: 1 1 auto; min-height: 0; display: flex; max-height: 340px; }
+      .strings-viewport { position: relative; touch-action: pan-y; cursor: grab; flex: 0 1 auto; height: 208px; min-height: 0; display: flex; }
       .strings-viewport:active { cursor: grabbing; }
       /* Área das cordas com a MESMA caixa nos três modos: trocar de
          instrumento nunca muda a altura nem a posição da região, e
-         nada abaixo dela se move. A altura de referência (208px) é a
-         que violino e violão ocupam naturalmente (2 fileiras de ~98px
-         + o vão); quando a tela tem altura de sobra, a caixa cresce
-         junto com o visor até um teto de 340px — crescimento contido,
-         sem esticar os cartões de forma desproporcional — e em tela
-         baixa ela encolhe abaixo dos 208px (min-height: 0) em vez de
-         rolar a página. As fileiras dividem o espaço por igual (1fr)
-         em qualquer altura, com os cartões do cromático compactos
-         cabendo nas 3 fileiras dentro da mesma caixa, sem empurrar
-         o cartão do Lá. */
+         nada abaixo dela se move. A caixa tem a altura natural de
+         referência (208px, fixada na .strings-viewport): a que
+         violino e violão ocupam naturalmente (2 fileiras de ~98px
+         + o vão); o cromático, mais compacto, distribui as suas 3
+         fileiras dentro da MESMA caixa pelas fileiras de 1fr. A
+         caixa NÃO cresce em telas altas — quem absorve a sobra da
+         janela é só o visor (ver a nota da margem inferior junto
+         do main) — e em tela baixa ela encolhe abaixo dos 208px
+         (min-height: 0) em vez de rolar a página. */
       .strings { display: grid; gap: 11px; flex: 1 1 auto; width: 100%; min-height: 0; }
       .strings.violin { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
       .strings.guitar { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
@@ -715,6 +750,162 @@
       .mic-notice .mic-tele { display: inline; font-size: 0.84em; font-weight: 500; opacity: 0.72; }
       .mic-notice .mic-tele::before { content: "· "; }
 
+
+      /* ---------- Metrônomo ----------
+         Tela própria no mesmo esqueleto do app: com o modo aberto
+         (main.metro-mode), os cartões do afinador somem e a
+         .metro-screen ocupa a coluna inteira — o cartão do visor
+         cresce (flex) absorvendo a sobra, como no afinador, e o
+         cartão de volume fica embaixo, na mesma linguagem chapada
+         (superfície sobre o fundo, sem bordas, sem gradientes).
+         O dial é um disco chapado na cor do FUNDO sobre o cartão,
+         com tiques no aro e o arco do andamento em azul #1877F2
+         sólido — a versão Komma do arco colorido do app de
+         referência, sem brilho neon. */
+      main.metro-mode .side-col,
+      main.metro-mode .instrument-row,
+      main.metro-mode .strings-viewport,
+      main.metro-mode .controls { display: none; }
+      .metro-screen { display: flex; flex-direction: column; gap: 11px; flex: 1 1 auto; min-height: 0; }
+      .metro-screen[hidden] { display: none; }
+      /* Linha de estado (como na referência): fórmula de compasso,
+         figura da batida e padrão de acentos em barrinhas — cada
+         item é um botão que abre a sua folha inferior. Fica abaixo
+         do cabeçalho (os botões-gêmeos de 44px terminam em 54px;
+         a linha começa em 20px de padding + 44px de margem). */
+      .metro-state { display: flex; align-items: flex-end; gap: 20px; margin-top: 44px; padding: 0 4px; }
+      .metro-state-btn {
+        background: transparent; border: none; color: var(--text); cursor: pointer; font-family: inherit;
+        padding: 4px 2px; min-height: 0;
+        display: flex; align-items: flex-end;
+        transition: transform .12s ease, opacity .12s ease;
+      }
+      .metro-state-btn:active { transform: scale(0.93); opacity: 0.75; }
+      .metro-sig { flex-direction: column; align-items: center; line-height: 0.98; font-weight: 700; font-size: 21px; font-variant-numeric: tabular-nums; }
+      #stateBeatFig { display: flex; align-items: flex-end; }
+      #stateBeatFig svg { width: 17px; height: 26px; display: block; }
+      .metro-accbars { display: flex; align-items: flex-end; gap: 4px; height: 24px; }
+      .mini-bar { width: 5px; border-radius: 2.5px; background: var(--text-dim); display: block; }
+      .mini-bar.lvl3 { height: 22px; }
+      .mini-bar.lvl2 { height: 15px; }
+      .mini-bar.lvl1 { height: 9px; }
+      .mini-bar.lvl0 { height: 4px; background: var(--text-faint); }
+      .mini-bar.now { background: var(--blue); }
+      /* Número do andamento: bem grande, com o rótulo BPM embaixo —
+         a tipografia pesada do app (Bricolage Grotesque 800, a
+         mesma carregada pro restante do visor). */
+      .metro-bpm { text-align: center; margin-top: 12px; }
+      .metro-bpm-num {
+        font-family: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 84px; font-weight: 800; line-height: 1; letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+      .metro-bpm-label { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; color: var(--text-faint); margin-top: 3px; }
+      /* O dial ocupa o espaço flexível do visor, centrado. O gesto
+         é dele (girar = arrastar em círculo; tocar = tap tempo):
+         touch-action none pra o arrasto circular não disputar com
+         nenhum gesto da página. */
+      .metro-dial-wrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: pointer; }
+      .metro-dial { width: min(320px, 82vw, 44vh); height: auto; display: block; }
+      .dial-face { fill: var(--bg); }
+      .dial-arc { stroke: var(--blue); stroke-width: 7; stroke-linecap: round; }
+      .dial-hint { font-size: 11.5px; font-weight: 700; letter-spacing: 0.22em; fill: var(--text-faint); }
+      #dialTicks .tick { stroke: var(--tick); stroke-width: 2; }
+      #dialTicks .tick-major { stroke: var(--tick-major); stroke-width: 2.6; }
+      /* Tocar/parar: botão grande chapado em azul, ícone branco —
+         triângulo (tocar) ou quadrado (parar), trocados pela
+         classe .playing. */
+      .metro-play {
+        align-self: center; flex: 0 0 auto;
+        width: 76px; height: 76px; min-height: 76px; border-radius: 50%;
+        border: none; background: var(--blue); color: #fff; cursor: pointer; font-family: inherit;
+        display: flex; align-items: center; justify-content: center;
+        margin: 4px 0 6px;
+        transition: transform .12s ease;
+      }
+      .metro-play:active { transform: scale(0.93); }
+      .metro-play svg { width: 30px; height: 30px; display: block; }
+      .metro-play .ic-play { margin-left: 3px; }
+      .metro-play .ic-stop { display: none; }
+      .metro-play.playing .ic-play { display: none; }
+      .metro-play.playing .ic-stop { display: block; }
+
+      /* ---------- Folhas inferiores do metrônomo ----------
+         Bottom sheets no padrão visual do app: superfície chapada,
+         cantos superiores de 28px, título + X redondo, subindo da
+         parte inferior sobre um fundo escurecido. São controles
+         ancorados embaixo: o respiro inferior soma a área segura
+         e a reserva do invólucro, como manda a regra das barras
+         inferiores. */
+      .sheet-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.45); }
+      .sheet-backdrop[hidden] { display: none; }
+      .sheet {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 41;
+        margin: 0 auto; max-width: 560px;
+        background: var(--surface); border-radius: 28px 28px 0 0;
+        padding: 20px 20px calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translateY(103%);
+        transition: transform .32s cubic-bezier(0.32, 1.1, 0.44, 1);
+      }
+      .sheet.open { transform: none; }
+      .sheet[hidden] { display: none; }
+      .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+      .sheet-title { font-size: 19px; font-weight: 700; margin: 0; }
+      .sheet-x {
+        width: 38px; height: 38px; min-height: 38px; border-radius: 50%;
+        border: none; background: var(--bg); color: var(--text); cursor: pointer; font-family: inherit;
+        display: flex; align-items: center; justify-content: center;
+        transition: transform .12s ease;
+      }
+      .sheet-x:active { transform: scale(0.9); }
+      .sheet-x svg { width: 17px; height: 17px; display: block; }
+      .sheet-note { font-size: 13px; color: var(--text-dim); margin: 14px 2px 0; line-height: 1.4; }
+      /* Acentos: uma barrinha por batida, três segmentos empilhados
+         (a força = quantos segmentos acendem, de baixo pra cima);
+         tocar alterna forte → média → fraca → muda → forte. */
+      .acc-bars { display: flex; gap: 10px; }
+      .acc-bar {
+        flex: 1 1 0; height: 118px; min-height: 118px;
+        border: none; border-radius: 18px; background: var(--bg);
+        padding: 8px; cursor: pointer; font-family: inherit;
+        display: flex; flex-direction: column-reverse; gap: 4px;
+        transition: transform .12s ease;
+      }
+      .acc-bar:active { transform: scale(0.96); }
+      .acc-seg { flex: 1 1 0; border-radius: 9px; background: var(--track-idle); display: block; }
+      .acc-seg.on { background: var(--text); }
+      /* Subdivisão: grade 4×2 das figuras, a escolhida em azul. */
+      .sub-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+      .sub-cell {
+        border: none; border-radius: 16px; background: var(--bg); color: var(--text-dim);
+        height: 64px; min-height: 64px; cursor: pointer; font-family: inherit;
+        display: flex; align-items: center; justify-content: center;
+        transition: transform .12s ease, background .15s ease, color .15s ease;
+      }
+      .sub-cell:active { transform: scale(0.94); }
+      .sub-cell svg { width: 40px; height: 34px; display: block; }
+      .sub-cell.active { background: var(--blue); color: #fff; }
+      /* Fórmula de compasso: numerador 1–7 em cima, denominador
+         2/4/8/16 embaixo; o escolhido acende na caixa do fundo. */
+      .sig-row { display: flex; gap: 6px; }
+      .sig-row + .sig-row { margin-top: 6px; }
+      .sig-opt {
+        flex: 1 1 0; border: none; background: transparent; color: var(--text-faint);
+        font-family: inherit; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums;
+        height: 52px; min-height: 52px; border-radius: 14px; cursor: pointer;
+        transition: transform .12s ease, color .15s ease, background .15s ease;
+      }
+      .sig-opt:active { transform: scale(0.92); }
+      .sig-opt.active { color: var(--text); background: var(--bg); font-size: 24px; }
+
+      @media (min-width: 900px) {
+        /* No desktop o main é grade: no modo metrônomo ele volta a
+           ser coluna flexível e a tela do metrônomo o preenche. */
+        main.metro-mode { display: flex; }
+        .metro-dial { width: min(360px, 82vw, 46vh); }
+        .metro-bpm-num { font-size: 96px; }
+      }
+
       @media (max-width: 380px) {
         main { padding-left: 14px; padding-right: 14px; }
         .strings { gap: 10px; }
@@ -745,7 +936,7 @@
         main {
           max-width: none;
           width: 100%;
-          padding: max(24px, calc(env(safe-area-inset-top, 0px) + 24px)) 28px calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          padding: max(24px, calc(env(safe-area-inset-top, 0px) + 24px)) 28px 28px;
           display: grid;
           grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
           grid-template-areas:
@@ -758,7 +949,7 @@
           align-items: stretch;
         }
         .side-col { grid-area: side; align-self: stretch; }
-        .mode-btn { top: 12px; right: 12px; }
+        .mode-btn { top: 10px; right: 12px; }
         .display {
           padding: 28px 26px 22px;
         }
@@ -778,9 +969,9 @@
         .meter-track { height: 44px; border-radius: 14px; }
         .verdict { font-size: 16px; margin-top: 14px; }
         .instrument-row { grid-area: topcontrols; }
-        /* Sem o teto de 340px do celular: no desktop a área das cordas
+        /* Sem a altura fixa de 208px do celular: no desktop a área das cordas
            ocupa a linha flexível inteira, alinhada ao visor. */
-        .strings-viewport { grid-area: strings; max-height: none; }
+        .strings-viewport { grid-area: strings; max-height: none; height: auto; }
         .controls { grid-area: controls; }
         /* Área das cordas com a MESMA caixa nos três modos, pra trocar
            de instrumento não empurrar os cartões de baixo: a caixa é a
@@ -808,8 +999,10 @@
            escolha é a que vale — nunca depende de JavaScript rodar
            depois pra esconder a camada inativa. -->
       <section class="glass display is-waiting" aria-label="Nota detectada">
-        <img class="brand-k" src="assets/komma-k.png" alt="Komma" />
-        <button type="button" class="mode-btn" id="modeMetroBtn" aria-label="Metrônomo — voltar à escolha">
+        <button type="button" class="brand-k-btn" id="brandKBtn" aria-label="Voltar à tela de escolha">
+          <img src="assets/komma-k.png" alt="" />
+        </button>
+        <button type="button" class="mode-btn" id="modeMetroBtn" aria-label="Metrônomo">
           <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M29.48 11 L34.52 11 Q37.02 11 37.7 13.4 L48.32 50.6 Q49 53 46.5 53 L17.5 53 Q15 53 15.68 50.6 L26.3 13.4 Q26.98 11 29.48 11 Z M31.9 19 L32.1 19 Q33.02 19 33.52 21.45 L37.89 42.55 Q38.4 45 35.9 45 L28.1 45 Q25.6 45 26.11 42.55 L30.48 21.45 Q30.98 19 31.9 19 Z"/></svg>
         </button>
         <div class="waiting-choice">
@@ -881,7 +1074,95 @@
       </section>
       </div>
 
+
+      <!-- Tela do metrônomo: o mesmo esqueleto do afinador — cartão
+           do visor com o cabeçalho alinhado (o "k" à esquerda, o
+           DIAPASÃO à direita, nas mesmas proporções do afinador) e
+           o cartão de volume embaixo. Nasce escondida; quem mostra
+           é o openMetronome do script (main ganha .metro-mode e os
+           cartões do afinador somem). -->
+      <div class="metro-screen" id="metroScreen" hidden>
+        <section class="glass display metro-display" aria-label="Metrônomo">
+          <button type="button" class="brand-k-btn" id="metroHomeBtn" aria-label="Voltar à tela de escolha">
+            <img src="assets/komma-k.png" alt="" />
+          </button>
+          <button type="button" class="mode-btn" id="metroForkBtn" aria-label="Afinador">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 12.5 L20 41.5 Q20 44 22.5 44 L25.5 44 Q28 44 28 46.5 L28 50.5 Q28 53 30.5 53 L33.5 53 Q36 53 36 50.5 L36 46.5 Q36 44 38.5 44 L41.5 44 Q44 44 44 41.5 L44 12.5 Q44 10 41.5 10 L38.5 10 Q36 10 36 12.5 L36 33.5 Q36 36 33.5 36 L30.5 36 Q28 36 28 33.5 L28 12.5 Q28 10 25.5 10 L22.5 10 Q20 10 20 12.5 Z" fill="currentColor"/></svg>
+          </button>
+          <div class="metro-state">
+            <button type="button" class="metro-state-btn metro-sig" id="stateSigBtn" aria-label="Fórmula de compasso">
+              <span id="stateSigNum">4</span><span id="stateSigDen">4</span>
+            </button>
+            <button type="button" class="metro-state-btn" id="stateSubBtn" aria-label="Subdivisão">
+              <span id="stateBeatFig"></span>
+            </button>
+            <button type="button" class="metro-state-btn" id="stateAccBtn" aria-label="Acentos">
+              <span class="metro-accbars" id="stateAccBars"></span>
+            </button>
+          </div>
+          <div class="metro-bpm">
+            <div class="metro-bpm-num" id="bpmNum">100</div>
+            <div class="metro-bpm-label">BPM</div>
+          </div>
+          <div class="metro-dial-wrap" id="metroDialWrap">
+            <svg class="metro-dial" id="metroDial" viewBox="0 0 340 340" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true">
+              <defs>
+                <path id="dialArcTop" d="M 51.3 70.3 A 155 155 0 0 1 288.7 70.3" fill="none" />
+                <path id="dialArcBot" d="M 51.3 269.7 A 155 155 0 0 0 288.7 269.7" fill="none" />
+              </defs>
+              <circle class="dial-face" cx="170" cy="170" r="126" />
+              <g id="dialTicks"></g>
+              <path class="dial-arc" id="dialArc" d="" fill="none" />
+              <text class="dial-hint"><textPath href="#dialArcTop" xlink:href="#dialArcTop" startOffset="50%" text-anchor="middle">TOQUE PARA MARCAR O TEMPO</textPath></text>
+              <text class="dial-hint"><textPath href="#dialArcBot" xlink:href="#dialArcBot" startOffset="50%" text-anchor="middle">GIRE PARA AJUSTAR</textPath></text>
+            </svg>
+          </div>
+          <button type="button" class="metro-play" id="metroPlayBtn" aria-label="Tocar">
+            <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5 L19 12 L8 18.5 Z" fill="currentColor"/></svg>
+            <svg class="ic-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>
+          </button>
+        </section>
+        <section class="glass card metro-vol" aria-label="Volume dos cliques">
+          <div class="card-head">
+            <div class="card-title">Volume</div>
+            <div class="card-value"><span id="metroVolValue">80</span> <span>%</span></div>
+          </div>
+          <div class="slider-row">
+            <button type="button" class="round-btn" id="metroVolMinus" aria-label="Diminuir o volume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 H20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+            <input type="range" id="metroVol" min="0" max="100" step="1" value="80" aria-label="Volume dos cliques do metrônomo" />
+            <button type="button" class="round-btn" id="metroVolPlus" aria-label="Aumentar o volume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 H20 M12 4 V20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+          </div>
+        </section>
+      </div>
     </main>
+
+    <!-- Folhas inferiores do metrônomo (acentos, subdivisão e
+         fórmula de compasso): ficam fora do main, ancoradas na
+         parte inferior da janela, sobre o fundo escurecido. -->
+    <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+    <section class="sheet" id="sheetAccents" hidden aria-label="Acentos">
+      <div class="sheet-head">
+        <h2 class="sheet-title">Acentos</h2>
+        <button type="button" class="sheet-x" data-close-sheet aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 L19 19 M19 5 L5 19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></button>
+      </div>
+      <div class="acc-bars" id="accBars"></div>
+      <p class="sheet-note">Toque numa barrinha para alternar a força da batida: forte, média, fraca, muda.</p>
+    </section>
+    <section class="sheet" id="sheetSub" hidden aria-label="Subdivisão">
+      <div class="sheet-head">
+        <h2 class="sheet-title">Subdivisão</h2>
+        <button type="button" class="sheet-x" data-close-sheet aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 L19 19 M19 5 L5 19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></button>
+      </div>
+      <div class="sub-grid" id="subGrid"></div>
+    </section>
+    <section class="sheet" id="sheetSig" hidden aria-label="Fórmula de compasso">
+      <div class="sheet-head">
+        <h2 class="sheet-title">Fórmula de compasso</h2>
+        <button type="button" class="sheet-x" data-close-sheet aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 L19 19 M19 5 L5 19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></button>
+      </div>
+      <div class="sig-row" id="sigNums"></div>
+      <div class="sig-row" id="sigDens"></div>
+    </section>
 
     <script>
       "use strict";
@@ -1014,7 +1295,7 @@
       /* ================= Áudio: tom de referência (mais alto) ================= */
       /* Sessão de áudio "ambient": no iPhone, é a categoria que
          RESPEITA o modo silencioso do aparelho — com o telefone no
-         silencioso, nenhum som do app sai (nem o pizzicato dos
+         silencioso, nenhum som do app sai (nem o click dos
          controles, nem os tons); fora dele, tudo soa como sempre.
          É comportamento do sistema (Audio Session API do Safari),
          sem nenhum interruptor na interface. Com detecção de
@@ -1123,137 +1404,84 @@
         showToneDisplay(freq);
       }
 
-      /* ================= Pizzicato: som de clique da interface =================
-         Corda pinçada sintetizada com capricho, pra soar como corda de
-         verdade e não como bipe: ataque imediato com um estalo curto de
-         "dedo soltando a corda", fundamental quente com harmônicos que
-         apagam cada vez mais rápido, um triângulo discreto na fundamental
-         dando corpo, e um filtro que FECHA ao longo do decaimento — o
-         brilho do ataque vira calor, como num pizzicato real. Um toque de
-         reverb curto e discreto (resposta de impulso gerada na hora, mix
-         bem baixo) dá ar e naturalidade sem molhar o som. Volume moderado
-         (0,16): é feedback do toque, sem competir com o tom de referência
-         nem com a afinação. Não usa o caminho do tom sustentado
-         (toneNodes): tocar ou parar um tom não é afetado por ele, e ele
-         não pausa a análise do microfone.
-         Só soa nos controles que NÃO emitem som próprio — stepper de
-         oitava, troca de instrumento, calibração (botões +/− e o
-         "padrão 440"), aviso do microfone e os botões
-         de MODO (v39): o metrônomo da tela de escolha e o do canto do
-         visor soam no toque, como os demais; o DIAPASÃO é a exceção
-         de ordem — o pizzicato dele só soa com o stream do microfone
-         já em mãos e o contexto de áudio já criado, NUNCA antes do
-         pedido getUserMedia, que continua sendo a primeira operação
-         do toque (ver o handler de waitTunerBtn). O slider
-         do Lá de referência NÃO usa pizzicato: o
-         arrasto dele soa um tom contínuo na frequência sob o dedo
-         (ver startDragTone). No stepper de oitava há uma condição extra:
-         com um tom sustentado tocando, ele NÃO dispara — o reafinamento
-         do tom é o retorno (ver os handlers de octMinus/octPlus). Nos cartões de corda/nota NÃO há pizzicato: o som que sai já é o da
-         própria nota. A altura fixa dos controles é o Lá 3 (220 Hz), uma
-         oitava abaixo do Lá de referência: mais grave, encorpado e
-         discreto. */
-      var UI_PIZZ_FREQ = 220; // Lá 3: altura fixa do pizzicato dos controles
-
-      /* Barramento do pizzicato com reverb: o som seco vai direto à saída
-         e, em paralelo, um convolver com impulso curto gerado (ruído com
-         decaimento exponencial, ~0,4 s) entra em mix bem baixo (0,13) —
-         só um ar no fundo. Criado uma vez por contexto e reaproveitado
-         em todos os disparos. */
-      var pizzBus = null;
-      function makeImpulse(ctx, dur, decay) {
-        var rate = ctx.sampleRate || 44100;
-        var len = Math.max(1, Math.floor(rate * dur));
-        var buf = ctx.createBuffer(2, len, rate);
-        for (var ch = 0; ch < 2; ch++) {
-          var d = buf.getChannelData(ch);
-          for (var i = 0; i < len; i++) {
-            d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
-          }
-        }
+      /* ================= Click da interface (substitui o click) =================
+         Troca pedida pelo Jonas: sai a corda pinçada, entra um CLICK
+         moderno, tech e discreto — um tique curto, seco e suave,
+         sintetizado na hora via WebAudio (sem arquivos): um estalo
+         de ruído filtrado em banda (2,9 kHz) com decaimento de
+         ~40 ms e um sopro senoidal curtíssimo (1.560 Hz, ~18 ms)
+         por baixo, só pra dar corpo — SEM cauda tonal, sem reverb,
+         volume baixo (pico 0,20). É o retorno sonoro de todos os
+         controles que não emitem som próprio: botões de modo
+         (diapasão/metrônomo da tela de escolha, metrônomo/diapasão
+         do canto do visor, o "k" do cabeçalho), stepper de oitava
+         (só sem tom sustentado — com tom, o reafinamento do tom é
+         o retorno), troca de instrumento, calibração (botões +/−
+         e "padrão 440"), aviso do microfone e os controles do
+         metrônomo (folhas, volume). NÃO entra nos cartões de
+         corda/nota (o som deles é a própria nota) nem no arrasto
+         do slider do Lá (tom contínuo próprio, que não muda).
+         O clique de batida do metrônomo é da MESMA família (ruído
+         em banda + sopro senoidal curto; ver playMetroClick):
+         batida normal discreta, acentuada um pouco mais presente
+         e aguda, subdivisão mais fraca — sem estridência. Tudo
+         passa pelo contexto único do app, com a sessão "ambient"
+         aplicada (ensureCtx): no modo silencioso do iPhone, nada
+         soa — nem click, nem batida, nem tons.
+         ORDEM NO DIAPASÃO (mantida da época do click): o click
+         dele só soa com o stream do microfone já em mãos e o
+         contexto já criado — NUNCA antes do pedido getUserMedia,
+         que continua sendo a primeira operação do toque (ver o
+         handler de waitTunerBtn no fim do script). */
+      var uiClickNoise = null; // { ctx, buf }: buffer de ruído curto, um por contexto
+      function clickNoiseBuffer(ctx) {
+        if (uiClickNoise && uiClickNoise.ctx === ctx) return uiClickNoise.buf;
+        var len = Math.max(1, Math.floor(ctx.sampleRate * 0.08));
+        var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        var d = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        uiClickNoise = { ctx: ctx, buf: buf };
         return buf;
       }
-      function getPizzBus(ctx) {
-        if (pizzBus && pizzBus.ctx === ctx) return pizzBus.input;
-        var input = ctx.createGain();
-        input.connect(ctx.destination); // caminho seco
-        try {
-          var conv = ctx.createConvolver();
-          conv.buffer = makeImpulse(ctx, 0.4, 2.6);
-          var wet = ctx.createGain();
-          wet.gain.value = 0.13; // bem pouquinho: só um ar no fundo
-          input.connect(conv);
-          conv.connect(wet);
-          wet.connect(ctx.destination);
-        } catch (e) { /* sem convolver disponível: fica só o seco */ }
-        pizzBus = { ctx: ctx, input: input };
-        return input;
+      /* Um tique da família do click: ruído em banda com decaimento
+         exponencial rápido — seco, sem cauda tonal. Frequência,
+         pico e duração variam por uso (interface, batida normal,
+         batida acentuada, subdivisão). */
+      function playTick(ctx, dest, time, freq, peak, dur) {
+        var src = ctx.createBufferSource();
+        src.buffer = clickNoiseBuffer(ctx);
+        var bp = ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = freq;
+        bp.Q.value = 1.0;
+        var g = ctx.createGain();
+        g.gain.setValueAtTime(0, time);
+        g.gain.linearRampToValueAtTime(peak, time + 0.002);
+        g.gain.exponentialRampToValueAtTime(0.0008, time + dur);
+        src.connect(bp); bp.connect(g); g.connect(dest);
+        src.start(time);
+        src.stop(time + dur + 0.03);
       }
-
-      function playPizzicato(freq) {
+      /* Sopro senoidal curtíssimo que dá corpo ao tique — some em
+         ~20–30 ms, sem virar nota (nada de cauda tonal). */
+      function playTickBody(ctx, dest, time, freq, peak, dur) {
+        var o = ctx.createOscillator();
+        o.type = "sine";
+        o.frequency.value = freq;
+        var g = ctx.createGain();
+        g.gain.setValueAtTime(0, time);
+        g.gain.linearRampToValueAtTime(peak, time + 0.001);
+        g.gain.exponentialRampToValueAtTime(0.0008, time + dur);
+        o.connect(g); g.connect(dest);
+        o.start(time);
+        o.stop(time + dur + 0.03);
+      }
+      function playUiClick() {
         try {
           var ctx = ensureCtx();
           var t = ctx.currentTime;
-          var out = getPizzBus(ctx);
-          var master = ctx.createGain();
-          master.gain.value = 0.16;
-          // Filtro que fecha com o decaimento: ataque brilhante, cauda morna
-          var filter = ctx.createBiquadFilter();
-          filter.type = "lowpass";
-          filter.Q.value = 0.3;
-          filter.frequency.setValueAtTime(Math.min(9000, Math.max(1800, freq * 9)), t);
-          filter.frequency.setTargetAtTime(Math.max(700, freq * 2.2), t, 0.07);
-          filter.connect(master);
-          master.connect(out);
-          // Corpo da corda: fundamental + harmônicos, cada um apagando
-          // mais rápido que o anterior — o timbre "amacia" ao decair
-          var partials = [
-            { mult: 1, gain: 1.00, tau: 0.130 },
-            { mult: 2, gain: 0.55, tau: 0.075 },
-            { mult: 3, gain: 0.30, tau: 0.048 },
-            { mult: 4, gain: 0.16, tau: 0.032 },
-            { mult: 5, gain: 0.08, tau: 0.022 },
-            { mult: 6, gain: 0.04, tau: 0.016 }
-          ];
-          partials.forEach(function (p) {
-            var o = ctx.createOscillator();
-            o.type = "sine";
-            o.frequency.value = freq * p.mult;
-            var g = ctx.createGain();
-            g.gain.setValueAtTime(0, t);
-            g.gain.linearRampToValueAtTime(p.gain, t + 0.003);
-            g.gain.setTargetAtTime(0, t + 0.003, p.tau);
-            o.connect(g); g.connect(filter);
-            o.start(t);
-            o.stop(t + 0.7);
-          });
-          // Calor do corpo do instrumento: um triângulo curto e discreto
-          // na fundamental, por baixo das senoides
-          var body = ctx.createOscillator();
-          body.type = "triangle";
-          body.frequency.value = freq;
-          var bg = ctx.createGain();
-          bg.gain.setValueAtTime(0, t);
-          bg.gain.linearRampToValueAtTime(0.18, t + 0.004);
-          bg.gain.setTargetAtTime(0, t + 0.004, 0.05);
-          body.connect(bg); bg.connect(filter);
-          body.start(t);
-          body.stop(t + 0.4);
-          // Estalo do dedo soltando a corda: ruído curtíssimo filtrado
-          var nLen = Math.max(1, Math.floor(ctx.sampleRate * 0.015));
-          var nBuf = ctx.createBuffer(1, nLen, ctx.sampleRate);
-          var nd = nBuf.getChannelData(0);
-          for (var i = 0; i < nLen; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / nLen);
-          var noise = ctx.createBufferSource();
-          noise.buffer = nBuf;
-          var bp = ctx.createBiquadFilter();
-          bp.type = "bandpass";
-          bp.frequency.value = Math.min(6000, Math.max(1500, freq * 8));
-          bp.Q.value = 0.8;
-          var ng = ctx.createGain();
-          ng.gain.value = 0.20;
-          noise.connect(bp); bp.connect(ng); ng.connect(out);
-          noise.start(t);
+          playTick(ctx, ctx.destination, t, 2900, 0.20, 0.040);
+          playTickBody(ctx, ctx.destination, t, 1560, 0.045, 0.018);
         } catch (e) { /* sem áudio disponível: o toque segue sem som */ }
       }
       function stopTone() {
@@ -1324,7 +1552,7 @@
             '<span class="s-hz">' + fmtHz(f) + " Hz</span>";
           btn.addEventListener("click", function () {
             if (Date.now() < suppressClickUntil) return; // foi um arrastar, não um toque
-            // Sem pizzicato aqui: o cartão já emite o som da própria nota.
+            // Sem click aqui: o cartão já emite o som da própria nota.
             toggleTone(freqFromMidi(midi), "midi:" + midi);
           });
           stringsGrid.appendChild(btn);
@@ -1372,13 +1600,13 @@
         }
         renderStrings(dir);
       }
-      /* No stepper de oitava, o pizzicato só dispara quando NENHUM tom
+      /* No stepper de oitava, o click só dispara quando NENHUM tom
          está tocando: com um tom sustentado ativo, a mudança de oitava
          reafina o próprio tom (ver setOctave) e esse reafinamento já é
          o retorno sonoro — pinçar por cima seria ruído a mais. Sem tom,
-         o stepper mantém o pizzicato em 220 Hz como retorno do toque. */
-      el("octMinus").addEventListener("click", function () { if (!toneNodes) playPizzicato(UI_PIZZ_FREQ); setOctave(octaveShift - 1); });
-      el("octPlus").addEventListener("click", function () { if (!toneNodes) playPizzicato(UI_PIZZ_FREQ); setOctave(octaveShift + 1); });
+         o stepper mantém o click em 220 Hz como retorno do toque. */
+      el("octMinus").addEventListener("click", function () { if (!toneNodes) playUiClick(); setOctave(octaveShift - 1); });
+      el("octPlus").addEventListener("click", function () { if (!toneNodes) playUiClick(); setOctave(octaveShift + 1); });
 
       /* Arrastar para o lado troca a oitava. O gesto é só medido —
          a grade NÃO acompanha o dedo nem desliza de volta: cartões
@@ -1415,7 +1643,7 @@
       /* Segmented control */
       document.querySelectorAll(".segmented button").forEach(function (b) {
         b.addEventListener("click", function () {
-          playPizzicato(UI_PIZZ_FREQ);
+          playUiClick();
           document.querySelectorAll(".segmented button").forEach(function (x) { x.classList.remove("active"); });
           b.classList.add("active");
           currentInstrument = b.dataset.inst;
@@ -1509,7 +1737,7 @@
         a4PointerDown = true;
         snappedDetent = null;
         // O tom contínuo de arrasto começa na
-        // frequência de calibração atual, sem pizzicato. Se um tom
+        // frequência de calibração atual, sem click. Se um tom
         // sustentado já está tocando, ele é a referência: nenhum
         // segundo tom por cima (e o setA4 já reafina esse tom a cada
         // mudança de valor).
@@ -1534,12 +1762,12 @@
           dragIdleTimer = setTimeout(stopDragTone, 700);
         }
       });
-      el("a4Minus").addEventListener("click", function () { playPizzicato(UI_PIZZ_FREQ); setA4(a4 - 1); });
-      el("a4Plus").addEventListener("click", function () { playPizzicato(UI_PIZZ_FREQ); setA4(a4 + 1); });
-      el("a4Reset").addEventListener("click", function () { playPizzicato(UI_PIZZ_FREQ); setA4(440); });
+      el("a4Minus").addEventListener("click", function () { playUiClick(); setA4(a4 - 1); });
+      el("a4Plus").addEventListener("click", function () { playUiClick(); setA4(a4 + 1); });
+      el("a4Reset").addEventListener("click", function () { playUiClick(); setA4(440); });
 
       /* ===== Arrasto do slider do Lá: tom contínuo cromático =====
-         No slider do Lá de referência NÃO há pizzicato: enquanto o
+         No slider do Lá de referência NÃO há click: enquanto o
          dedo arrasta, soa um tom contínuo cuja altura é exatamente a
          frequência de calibração sob o dedo, deslizando de forma
          contínua — passando pelas comas, os microtons entre os
@@ -1549,7 +1777,7 @@
          soltar; volume moderado (0,22), pra servir de referência da
          frequência sendo escolhida. É um caminho separado do tom de
          referência (toneNodes): não pausa
-         a escuta e não interfere no pizzicato dos demais controles. */
+         a escuta e não interfere no click dos demais controles. */
       var dragTone = null; // { oscs: [{ o, mult }], gain }
       var dragIdleTimer = null;
       function startDragTone(freq) {
@@ -1682,7 +1910,7 @@
       }
       /* Feedback tátil em TODOS os botões do app: um pulso curto e
          discreto (12 ms) a cada toque, junto do som onde ele existir
-         (pizzicato, tom da nota, tom contínuo do arrasto). Delegado no
+         (click, tom da nota, tom contínuo do arrasto). Delegado no
          documento, então vale também pros cartões de nota criados na
          hora. Onde a plataforma não oferece vibração pra páginas web
          (iPhone/Safari), a chamada simplesmente não faz nada. */
@@ -2340,7 +2568,7 @@
       }
       /* Fecha o contexto de áudio por inteiro (não só suspende) e
          descarta os nós que viviam nele (tom, arrasto, barramento
-         do pizzicato): é o fechamento que os caminhos de partida
+         do click): é o fechamento que os caminhos de partida
          fria já faziam (reset do bfcache e entrega na saída da
          página). Um contexto apenas SUSPENSO que já hospedou uma
          fonte de stream mantém a sessão de captura do WebKit
@@ -2355,7 +2583,7 @@
         toneNodes = null;
         playingKey = null;
         dragTone = null;
-        pizzBus = null;
+        uiClickNoise = null;
         if (dragIdleTimer) { clearTimeout(dragIdleTimer); dragIdleTimer = null; }
         if (audioCtx) {
           var oldCtx = audioCtx;
@@ -2398,13 +2626,13 @@
         loopActive = false;
         if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
         teardownMicGraph();
-        // Tons e pizzicato viviam no contexto que vai fechar: descarta
+        // Tons e click viviam no contexto que vai fechar: descarta
         // os nós sem tentar rampas num contexto morto.
         toneNodes = null;
         playingKey = null;
         dragTone = null;
         if (dragIdleTimer) { clearTimeout(dragIdleTimer); dragIdleTimer = null; }
-        pizzBus = null;
+        uiClickNoise = null;
         if (audioCtx) {
           var oldCtx = audioCtx;
           audioCtx = null;
@@ -2557,6 +2785,7 @@
          com stopListeningForLeave, sem fechar o contexto — sair da
          vista não é sair da página. */
       function releaseCaptureOnPageExit() {
+        metroStop(); // a página está saindo: o clique do metrônomo para junto
         listening = false;
         loopActive = false;
         if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
@@ -2581,7 +2810,7 @@
         toneNodes = null;
         playingKey = null;
         dragTone = null;
-        pizzBus = null;
+        uiClickNoise = null;
         if (dragIdleTimer) { clearTimeout(dragIdleTimer); dragIdleTimer = null; }
         // Fecha o contexto de áudio se ele existir.
         if (audioCtx) {
@@ -2592,18 +2821,17 @@
         }
       }
 
-      /* Volta à tela de escolha (botão do metrônomo no canto do visor
-         ativo): para um tom que esteja tocando e PAUSA a escuta
-         mantendo a captura viva — a mesma pausa de
-         stopListeningForLeave: análise parada, trilhas desativadas,
-         contexto suspenso, sem parar trilha nem fechar contexto — e
-         o visor volta a mostrar os dois ícones, que é a tela de
-         entrada da página. micPausedByLeave marcado ANTES de parar
-         o tom impede que a escuta desativada pelo tom seja reativada
-         no meio do caminho; daí em diante: tocar no diapasão reativa
-         a captura mantida (sem pedido novo), tocar no metrônomo não
-         faz nada. Quando o modo metrônomo existir, este botão troca
-         pra ele. */
+      /* Volta à tela de escolha (botão "k" no canto do visor): para
+         um tom que esteja tocando e PAUSA a escuta mantendo a
+         captura viva — a mesma pausa de stopListeningForLeave:
+         análise parada, trilhas desativadas, contexto suspenso,
+         sem parar trilha nem fechar contexto — e o visor volta a
+         mostrar os dois ícones, que é a tela de entrada da página.
+         micPausedByLeave marcado ANTES de parar o tom impede que
+         a escuta desativada pelo tom seja reativada no meio do
+         caminho; daí em diante: tocar no diapasão reativa a captura
+         mantida (sem pedido novo) e tocar no metrônomo abre o
+         metrônomo. */
       function returnToChoice() {
         micPausedByLeave = true;
         if (toneNodes) stopTone();
@@ -2768,6 +2996,7 @@
       }
       document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "hidden" || document.hidden) {
+          metroStop(); // o clique do metrônomo não atravessa a saída da vista
           stopListeningForLeave();
         } else if (document.visibilityState === "visible") {
           // AUTOCURA (v37): "escutando" com trilhas mortas volta à espera.
@@ -2806,8 +3035,12 @@
       // chegar ao botão: eles são poupados aqui pelo alvo do toque —
       // tocar no metrônomo nunca arma a escuta.
       window.addEventListener("pointerdown", function (e) {
+        // Metrônomo aberto: nenhum toque arma a escuta — a tela é do
+        // metrônomo; a volta ao afinador reativa a captura pelo botão
+        // do diapasão, no clique dele (ver exitMetronome).
+        if (metroOpen) return;
         var t = e && e.target;
-        if (t && t.closest && t.closest("#waitMetroBtn, #modeMetroBtn")) return;
+        if (t && t.closest && t.closest("#waitMetroBtn, #modeMetroBtn, #brandKBtn")) return;
         // EXPERIMENTO DIAGNÓSTICO (2026-12-11): o DIAPASÃO também é
         // poupado aqui — o toque nele NÃO arma a escuta por este
         // handler global. Quem pede o microfone é o handler de clique
@@ -2925,6 +3158,10 @@
          flag é só limpa e vale o repouso. Junto, em segundo plano,
          pede a verificação de atualização do service worker. */
       function fullResetApp() {
+        // Metrônomo: para o clique, fecha as folhas, sai do modo e
+        // volta aos padrões de fábrica dele (100 BPM, 4/4, sem
+        // subdivisão, acento só na primeira batida, volume 80%).
+        resetMetronomeToFactory();
         // Invalida qualquer tentativa de microfone ainda pendente:
         // a resposta tardia dela não pode reabrir o afinador depois
         // da reinicialização (ver micAttemptSeq em startListening).
@@ -3043,7 +3280,9 @@
         }, true);
         window.addEventListener("pointerup", function (e) {
           if (ptrId === null || e.pointerId !== ptrId) return;
-          var shouldReset = isPull && lastDY >= PULL_THRESHOLD;
+          // Com o metrônomo aberto, o gesto é do dial (girar/tocar):
+          // o puxar para atualizar não dispara nele.
+          var shouldReset = isPull && lastDY >= PULL_THRESHOLD && !metroOpen;
           ptrId = null; isPull = false; abandoned = false; lastDY = 0;
           if (shouldReset) {
             resetting = true;
@@ -3094,18 +3333,535 @@
         document.addEventListener("touchcancel", endTouch);
       })();
 
+      /* ================= Metrônomo =================
+         Tela própria, no mesmo esqueleto do afinador. Estado SEM
+         persistência: nasce no padrão de fábrica a cada carga da
+         página (100 BPM, 4/4, sem subdivisão, acento forte só na
+         primeira batida, volume 80%) e os ajustes vivem só na
+         memória da sessão — ir e voltar entre afinador e metrônomo
+         os mantém; atualizar (fullResetApp) os repõe.
+         O clique é da mesma família do click da interface (ruído em
+         banda + sopro senoidal curto, ver playTick/playTickBody):
+         batida normal discreta (2,6 kHz), acentuada um pouco mais
+         presente e aguda (3,4 kHz + corpo a 1.760 Hz), subdivisão
+         mais fraca (2.050 Hz) — tudo pelo ganho de volume do
+         metrônomo, no MESMO contexto do app (sessão "ambient":
+         respeita o modo silencioso do iPhone).
+         AGENDAMENTO PRECISO (lookahead, o padrão dos metrônomos
+         web): um timer curto (25 ms) agenda os cliques com 120 ms
+         de antecedência direto no relógio do AudioContext — o som
+         nunca depende do setInterval sozinho; o timer só ENCHE a
+         fila de agendamento. O pulso visual anda numa fila própria
+         (metroQueue) conferida por requestAnimationFrame contra o
+         mesmo relógio, então número, arco e barrinha pulsam NA
+         batida, não no timer. */
+      var SUBDIVS = [
+        { name: "Semínima", pattern: [1] },
+        { name: "Duas colcheias", pattern: [1, 1] },
+        { name: "Pausa e colcheia", pattern: [0, 1] },
+        { name: "Tercina", pattern: [1, 1, 1] },
+        { name: "Tercina com pausa no início", pattern: [0, 1, 1] },
+        { name: "Tercina com pausa no meio", pattern: [1, 0, 1] },
+        { name: "Tercina com pausa no fim", pattern: [1, 1, 0] },
+        { name: "Quatro semicolcheias", pattern: [1, 1, 1, 1] }
+      ];
+      var metro = { bpm: 100, bpmFloat: 100, num: 4, den: 4, sub: 0, accents: [3, 1, 1, 1], volume: 0.8, playing: false };
+      var metroOpen = false;
+      var metroTimer = null;      // timer do agendador (lookahead)
+      var metroNextTime = 0;      // próximo instante a agendar, no relógio do contexto
+      var metroBeatIdx = 0;       // batida atual do compasso (0-based)
+      var metroSubIdx = 0;        // passo atual dentro da batida
+      var metroQueue = [];        // pulsos visuais agendados: { time, beat, level }
+      var metroGainCache = null;  // { ctx, node }: ganho de volume dos cliques, um por contexto
+      var metroMain = document.querySelector("main");
+      var metroScreen = el("metroScreen");
+      var bpmNum = el("bpmNum");
+      var dialArc = el("dialArc");
+      var metroPlayBtn = el("metroPlayBtn");
+      var metroVolInput = el("metroVol");
+      var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+      /* ---------- Figuras rítmicas (SVG desenhado na hora) ---------- */
+      function subdivIcon(idx) {
+        function head(cx, r) { return '<ellipse cx="' + cx + '" cy="30" rx="' + r + '" ry="' + (r * 0.74).toFixed(1) + '" transform="rotate(-18 ' + cx + ' 30)"/>'; }
+        function stem(cx, r, top) { return '<rect x="' + (cx + r - 1.4).toFixed(1) + '" y="' + top + '" width="2.2" height="' + (30 - top) + '"/>'; }
+        function beam(x1, x2, y) { return '<rect x="' + x1 + '" y="' + y + '" width="' + (x2 - x1).toFixed(1) + '" height="4.6"/>'; }
+        function rest(cx) { return '<circle cx="' + (cx + 2) + '" cy="13" r="3.1"/><path d="M' + (cx + 4.5) + ' 10 L' + (cx - 1.5) + ' 30" stroke="currentColor" stroke-width="3.2" fill="none" stroke-linecap="round"/>'; }
+        function three() { return '<text x="24" y="9" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor" stroke="none">3</text>'; }
+        var s = '<svg viewBox="0 0 48 40" aria-hidden="true" fill="currentColor">';
+        switch (idx) {
+          case 0: s += head(22, 5.6) + stem(22, 5.6, 7); break;
+          case 1: s += head(13, 5.2) + head(35, 5.2) + stem(13, 5.2, 7) + stem(35, 5.2, 7) + beam(17.8, 39.8, 7); break;
+          case 2: s += rest(12) + head(34, 5.2) + stem(34, 5.2, 7) + '<path d="M38.8 7c4.5 1.8 6 5.4 4.6 10.4-1-4.4-2.4-6.4-4.6-7.4z"/>'; break;
+          case 3: s += head(9, 4.6) + head(24, 4.6) + head(39, 4.6) + stem(9, 4.6, 12) + stem(24, 4.6, 12) + stem(39, 4.6, 12) + beam(12.8, 42.8, 12) + three(); break;
+          case 4: s += rest(8) + head(24, 4.6) + head(39, 4.6) + stem(24, 4.6, 12) + stem(39, 4.6, 12) + beam(27.8, 42.8, 12) + three(); break;
+          case 5: s += head(9, 4.6) + rest(23) + head(39, 4.6) + stem(9, 4.6, 12) + stem(39, 4.6, 12) + beam(12.8, 42.8, 12) + three(); break;
+          case 6: s += head(9, 4.6) + head(24, 4.6) + rest(38) + stem(9, 4.6, 12) + stem(24, 4.6, 12) + beam(12.8, 27.8, 12) + three(); break;
+          case 7: s += head(7, 4.2) + head(18.5, 4.2) + head(30, 4.2) + head(41.5, 4.2) + stem(7, 4.2, 5) + stem(18.5, 4.2, 5) + stem(30, 4.2, 5) + stem(41.5, 4.2, 5) + beam(10.4, 44.9, 5) + beam(10.4, 44.9, 12.5); break;
+        }
+        return s + '</svg>';
+      }
+      /* A figura da batida na linha de estado segue o denominador:
+         2 = mínima (cabeça vazada), 4 = semínima, 8 = colcheia
+         (uma bandeirola), 16 = semicolcheia (duas bandeirolas). */
+      function beatFigSVG(den) {
+        var s = '<svg viewBox="0 0 24 36" aria-hidden="true">';
+        if (den === 2) {
+          s += '<ellipse cx="8.5" cy="29" rx="5.2" ry="3.9" transform="rotate(-18 8.5 29)" fill="none" stroke="currentColor" stroke-width="2.4"/>';
+        } else {
+          s += '<ellipse cx="8.5" cy="29" rx="5.2" ry="3.9" transform="rotate(-18 8.5 29)" fill="currentColor"/>';
+        }
+        s += '<rect x="12.9" y="4" width="2.2" height="25" fill="currentColor"/>';
+        if (den === 8 || den === 16) s += '<path d="M15.1 4c4.6 1.6 6.4 5 5.2 10.2-1.2-4.2-2.8-6-5.2-7z" fill="currentColor"/>';
+        if (den === 16) s += '<path d="M15.1 11.5c4.6 1.6 6.4 5 5.2 10.2-1.2-4.2-2.8-6-5.2-7z" fill="currentColor"/>';
+        return s + '</svg>';
+      }
+
+      /* ---------- Dial: tiques do aro e arco do andamento ---------- */
+      (function buildDialTicks() {
+        var g = el("dialTicks"), html = "";
+        for (var i = 0; i < 120; i++) {
+          var a = i * 3 * Math.PI / 180, major = i % 10 === 0;
+          var r1 = major ? 99 : 104, r2 = 115;
+          html += '<line x1="' + (170 + r1 * Math.cos(a)).toFixed(1) + '" y1="' + (170 + r1 * Math.sin(a)).toFixed(1) +
+                  '" x2="' + (170 + r2 * Math.cos(a)).toFixed(1) + '" y2="' + (170 + r2 * Math.sin(a)).toFixed(1) +
+                  '" class="' + (major ? "tick-major" : "tick") + '"/>';
+        }
+        g.innerHTML = html;
+      })();
+      function dialPolar(r, deg) {
+        var a = deg * Math.PI / 180;
+        return [170 + r * Math.cos(a), 170 + r * Math.sin(a)];
+      }
+      /* Arco chapado em azul: varre 270° a partir da base esquerda
+         (135°) até a base direita (45°), como o botão giratório da
+         referência — 30 BPM = arco vazio, 300 BPM = arco cheio, com
+         o vão embaixo. */
+      function updateDialArc() {
+        var f = (metro.bpm - 30) / 270;
+        var p0 = dialPolar(134, 135), p1 = dialPolar(134, 135 + 270 * f);
+        dialArc.setAttribute("d", "M " + p0[0].toFixed(1) + " " + p0[1].toFixed(1) +
+          " A 134 134 0 " + (270 * f > 180 ? 1 : 0) + " 1 " + p1[0].toFixed(1) + " " + p1[1].toFixed(1));
+      }
+      function setBpm(v) {
+        metro.bpmFloat = Math.max(30, Math.min(300, v));
+        metro.bpm = Math.round(metro.bpmFloat);
+        bpmNum.textContent = metro.bpm;
+        updateDialArc();
+      }
+
+      /* ---------- Dial: girar (arrastar em círculo) e tap tempo ---------- */
+      var tapTimes = [];
+      function dialTap() {
+        var now = performance.now();
+        tapTimes = tapTimes.filter(function (t) { return now - t <= 2200; });
+        tapTimes.push(now);
+        if (tapTimes.length > 6) tapTimes.shift();
+        if (tapTimes.length >= 2) {
+          var sum = 0;
+          for (var i = 1; i < tapTimes.length; i++) sum += tapTimes[i] - tapTimes[i - 1];
+          var avg = sum / (tapTimes.length - 1);
+          if (avg > 0) setBpm(60000 / avg);
+        }
+        if (bpmNum.animate && !reduceMotion) {
+          try { bpmNum.animate([{ transform: "scale(1.04)" }, { transform: "scale(1)" }], { duration: 110, easing: "ease-out" }); } catch (e) { /* sem WAAPI: só o número muda */ }
+        }
+      }
+      (function dialGestures() {
+        var wrap = el("metroDialWrap");
+        var pid = null, cx = 0, cy = 0, lastA = 0, accum = 0, moved = false, downT = 0, sx = 0, sy = 0;
+        function ang(x, y) { return Math.atan2(y - cy, x - cx); }
+        wrap.addEventListener("pointerdown", function (e) {
+          if (pid !== null) return;
+          pid = e.pointerId;
+          var r = wrap.getBoundingClientRect();
+          cx = r.left + r.width / 2; cy = r.top + r.height / 2;
+          lastA = ang(e.clientX, e.clientY);
+          accum = 0; moved = false; downT = performance.now(); sx = e.clientX; sy = e.clientY;
+          try { wrap.setPointerCapture(pid); } catch (err) { /* sem captura: o gesto segue pelos eventos da janela */ }
+          e.preventDefault();
+        });
+        wrap.addEventListener("pointermove", function (e) {
+          if (pid === null || e.pointerId !== pid) return;
+          var a = ang(e.clientX, e.clientY);
+          var d = a - lastA;
+          while (d > Math.PI) d -= 2 * Math.PI;
+          while (d < -Math.PI) d += 2 * Math.PI;
+          lastA = a;
+          accum += d;
+          if (Math.abs(accum) > 0.09 || Math.hypot(e.clientX - sx, e.clientY - sy) > 14) moved = true;
+          if (moved) setBpm(metro.bpmFloat + d * 57.2958 * 0.45); // ~0,45 BPM por grau girado
+        });
+        function end(e) {
+          if (pid === null || e.pointerId !== pid) return;
+          var wasMoved = moved, dt = performance.now() - downT;
+          pid = null;
+          if (!wasMoved && dt < 500) dialTap(); // toque curto e parado: tap tempo
+        }
+        wrap.addEventListener("pointerup", end);
+        wrap.addEventListener("pointercancel", function () { pid = null; });
+      })();
+
+      /* ---------- Cliques: síntese, agendador e pulso visual ---------- */
+      function getMetroGain(ctx) {
+        if (metroGainCache && metroGainCache.ctx === ctx) return metroGainCache.node;
+        var node = ctx.createGain();
+        node.gain.value = metro.volume;
+        node.connect(ctx.destination);
+        metroGainCache = { ctx: ctx, node: node };
+        return node;
+      }
+      function playMetroClick(time, kind) {
+        if (!audioCtx) return;
+        var ctx = audioCtx, out = getMetroGain(ctx);
+        if (kind === "accent") {
+          playTick(ctx, out, time, 3400, 0.95, 0.055);
+          playTickBody(ctx, out, time, 1760, 0.10, 0.030);
+        } else if (kind === "beat") {
+          playTick(ctx, out, time, 2600, 0.60, 0.045);
+        } else { // subdivisão: mais fraca e mais grave
+          playTick(ctx, out, time, 2050, 0.32, 0.035);
+        }
+      }
+      function metroScheduleStep(beat, subIdx, time) {
+        var pat = SUBDIVS[metro.sub].pattern;
+        var level = metro.accents[beat] || 0;
+        if (subIdx === 0) {
+          // O pulso visual entra na fila mesmo com a batida muda
+          // (level 0): a barrinha da vez continua andando, sem som
+          // e sem pulso no número.
+          metroQueue.push({ time: time, beat: beat, level: level });
+          if (level > 0 && pat[0]) playMetroClick(time, level >= 3 ? "accent" : "beat");
+        } else if (level > 0 && pat[subIdx]) {
+          playMetroClick(time, "sub");
+        }
+      }
+      function metroSchedulerTick() {
+        if (!metro.playing || !audioCtx) return;
+        while (metroNextTime < audioCtx.currentTime + 0.12) {
+          metroScheduleStep(metroBeatIdx, metroSubIdx, metroNextTime);
+          var steps = SUBDIVS[metro.sub].pattern.length;
+          metroNextTime += (60 / metro.bpm) / steps;
+          metroSubIdx++;
+          if (metroSubIdx >= steps) {
+            metroSubIdx = 0;
+            metroBeatIdx = (metroBeatIdx + 1) % metro.num;
+          }
+        }
+      }
+      function metroVisualPulse(beat, level) {
+        var bars = el("stateAccBars").children;
+        for (var i = 0; i < bars.length; i++) bars[i].classList.toggle("now", i === beat);
+        if (level <= 0) return;
+        var accent = level >= 3;
+        if (bpmNum.animate) {
+          try {
+            if (accent) {
+              var baseCol = window.getComputedStyle ? window.getComputedStyle(bpmNum).color : "";
+              bpmNum.animate([
+                { transform: reduceMotion ? "scale(1)" : "scale(1.10)", color: "#1877f2" },
+                { transform: "scale(1)", color: baseCol }
+              ], { duration: 180, easing: "ease-out" });
+            } else {
+              bpmNum.animate([
+                { transform: reduceMotion ? "scale(1)" : "scale(1.05)" },
+                { transform: "scale(1)" }
+              ], { duration: 130, easing: "ease-out" });
+            }
+          } catch (e) { /* sem WAAPI: o pulso é só a barrinha */ }
+        }
+        if (dialArc.animate && !reduceMotion) {
+          try { dialArc.animate([{ opacity: 1 }, { opacity: 0.45 }, { opacity: 1 }], { duration: 160, easing: "ease-out" }); } catch (e) { /* idem */ }
+        }
+      }
+      function metroDrawLoop() {
+        if (!metro.playing) return;
+        if (audioCtx) {
+          var now = audioCtx.currentTime;
+          while (metroQueue.length && metroQueue[0].time <= now + 0.005) {
+            var q = metroQueue.shift();
+            metroVisualPulse(q.beat, q.level);
+          }
+        }
+        requestAnimationFrame(metroDrawLoop);
+      }
+      function metroStart() {
+        var ctx = ensureCtx();
+        if (ctx.state === "suspended" || ctx.state === "interrupted") {
+          var p = ctx.resume();
+          if (p && p.catch) p.catch(function () { /* retoma no próximo toque */ });
+        }
+        metro.playing = true;
+        metroBeatIdx = 0;
+        metroSubIdx = 0;
+        metroQueue = [];
+        metroNextTime = ctx.currentTime + 0.08;
+        if (metroTimer) clearInterval(metroTimer);
+        metroTimer = setInterval(metroSchedulerTick, 25);
+        metroPlayBtn.classList.add("playing");
+        metroPlayBtn.setAttribute("aria-label", "Parar");
+        requestAnimationFrame(metroDrawLoop);
+      }
+      function metroStop() {
+        if (metroTimer) { clearInterval(metroTimer); metroTimer = null; }
+        metro.playing = false;
+        metroQueue = [];
+        if (metroPlayBtn) {
+          metroPlayBtn.classList.remove("playing");
+          metroPlayBtn.setAttribute("aria-label", "Tocar");
+        }
+        var bars = el("stateAccBars");
+        if (bars) {
+          var ch = bars.children;
+          for (var i = 0; i < ch.length; i++) ch[i].classList.remove("now");
+        }
+      }
+      metroPlayBtn.addEventListener("click", function () {
+        if (metro.playing) { metroStop(); playUiClick(); }
+        else metroStart();
+      });
+
+      /* ---------- Linha de estado e folhas inferiores ---------- */
+      function renderMetroState() {
+        el("stateSigNum").textContent = metro.num;
+        el("stateSigDen").textContent = metro.den;
+        el("stateBeatFig").innerHTML = beatFigSVG(metro.den);
+        var wrap = el("stateAccBars");
+        wrap.innerHTML = "";
+        for (var i = 0; i < metro.num; i++) {
+          var s = document.createElement("span");
+          s.className = "mini-bar lvl" + (metro.accents[i] || 0);
+          wrap.appendChild(s);
+        }
+      }
+      function renderAccBars() {
+        var wrap = el("accBars");
+        wrap.innerHTML = "";
+        for (var i = 0; i < metro.num; i++) {
+          (function (idx) {
+            var lvl = metro.accents[idx] || 0;
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "acc-bar";
+            b.setAttribute("aria-label", "Batida " + (idx + 1) + ": " + ["muda", "fraca", "média", "forte"][lvl] + " — toque para alternar");
+            var segs = "";
+            for (var sIdx = 0; sIdx < 3; sIdx++) segs += '<span class="acc-seg' + (sIdx < lvl ? " on" : "") + '"></span>';
+            b.innerHTML = segs;
+            b.addEventListener("click", function () {
+              var cur = metro.accents[idx] || 0;
+              metro.accents[idx] = cur === 0 ? 3 : cur - 1; // forte → média → fraca → muda → forte
+              playUiClick();
+              renderAccBars();
+              renderMetroState();
+            });
+            wrap.appendChild(b);
+          })(i);
+        }
+      }
+      function renderSubGrid() {
+        var grid = el("subGrid");
+        grid.innerHTML = "";
+        SUBDIVS.forEach(function (sd, i) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "sub-cell" + (i === metro.sub ? " active" : "");
+          b.setAttribute("aria-label", sd.name);
+          b.innerHTML = subdivIcon(i);
+          b.addEventListener("click", function () {
+            metro.sub = i;
+            if (metroSubIdx >= SUBDIVS[i].pattern.length) metroSubIdx = 0;
+            playUiClick();
+            renderSubGrid();
+          });
+          grid.appendChild(b);
+        });
+      }
+      function setTimeSig(n, d) {
+        metro.num = n;
+        metro.den = d;
+        while (metro.accents.length < n) metro.accents.push(1);
+        metro.accents.length = n;
+        if (metroBeatIdx >= n) metroBeatIdx = 0;
+        renderSigSheet();
+        renderAccBars();
+        renderMetroState();
+      }
+      function renderSigSheet() {
+        var nums = el("sigNums"), dens = el("sigDens");
+        nums.innerHTML = "";
+        dens.innerHTML = "";
+        for (var n = 1; n <= 7; n++) {
+          (function (v) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "sig-opt" + (v === metro.num ? " active" : "");
+            b.textContent = v;
+            b.setAttribute("aria-label", v + (v === 1 ? " batida por compasso" : " batidas por compasso"));
+            b.addEventListener("click", function () { playUiClick(); setTimeSig(v, metro.den); });
+            nums.appendChild(b);
+          })(n);
+        }
+        [2, 4, 8, 16].forEach(function (v) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "sig-opt" + (v === metro.den ? " active" : "");
+          b.textContent = v;
+          b.setAttribute("aria-label", "Figura da batida: " + v);
+          b.addEventListener("click", function () { playUiClick(); setTimeSig(metro.num, v); });
+          dens.appendChild(b);
+        });
+      }
+      var sheetBackdrop = el("sheetBackdrop");
+      var SHEET_IDS = ["sheetAccents", "sheetSub", "sheetSig"];
+      function openSheet(id) {
+        closeSheets();
+        sheetBackdrop.hidden = false;
+        var sh = el(id);
+        sh.hidden = false;
+        // Dois quadros: o primeiro pinta a folha fora da tela
+        // (translateY), o segundo liga a transição de subida.
+        if (window.requestAnimationFrame) {
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () { sh.classList.add("open"); });
+          });
+        } else {
+          sh.classList.add("open");
+        }
+      }
+      function closeSheets() {
+        sheetBackdrop.hidden = true;
+        SHEET_IDS.forEach(function (id) {
+          var sh = el(id);
+          if (sh) { sh.classList.remove("open"); sh.hidden = true; }
+        });
+      }
+      sheetBackdrop.addEventListener("click", function () { closeSheets(); });
+      document.querySelectorAll("[data-close-sheet]").forEach(function (b) {
+        b.addEventListener("click", function () { playUiClick(); closeSheets(); });
+      });
+      el("stateSigBtn").addEventListener("click", function () { playUiClick(); renderSigSheet(); openSheet("sheetSig"); });
+      el("stateSubBtn").addEventListener("click", function () { playUiClick(); renderSubGrid(); openSheet("sheetSub"); });
+      el("stateAccBtn").addEventListener("click", function () { playUiClick(); renderAccBars(); openSheet("sheetAccents"); });
+
+      /* ---------- Volume dos cliques ---------- */
+      function setMetroVolume(v) {
+        v = Math.max(0, Math.min(100, Math.round(v)));
+        metro.volume = v / 100;
+        metroVolInput.value = v;
+        el("metroVolValue").textContent = v;
+        sliderFill(metroVolInput);
+        if (metroGainCache && audioCtx && metroGainCache.ctx === audioCtx) {
+          metroGainCache.node.gain.value = metro.volume;
+        }
+      }
+      function previewMetroClick() {
+        var ctx = ensureCtx();
+        playMetroClick(ctx.currentTime + 0.02, "beat");
+      }
+      metroVolInput.addEventListener("input", function () { setMetroVolume(Number(metroVolInput.value)); });
+      metroVolInput.addEventListener("change", function () { previewMetroClick(); });
+      el("metroVolMinus").addEventListener("click", function () { playUiClick(); setMetroVolume(metro.volume * 100 - 5); previewMetroClick(); });
+      el("metroVolPlus").addEventListener("click", function () { playUiClick(); setMetroVolume(metro.volume * 100 + 5); previewMetroClick(); });
+
+      /* ---------- Troca de modo: entrar e sair do metrônomo ---------- */
+      function renderMetroAll() {
+        bpmNum.textContent = metro.bpm;
+        updateDialArc();
+        renderMetroState();
+        renderAccBars();
+        renderSubGrid();
+        renderSigSheet();
+      }
+      /* Abrir o metrônomo: o clique para (se tocava), as folhas
+         fecham e a escuta do afinador PAUSA com a captura mantida
+         viva (stopListeningForLeave) — nenhum pedido novo na volta. */
+      function openMetronome() {
+        if (metroOpen) return;
+        metroStop();
+        closeSheets();
+        stopListeningForLeave();
+        metroOpen = true;
+        metroMain.classList.add("metro-mode");
+        metroScreen.hidden = false;
+        renderMetroAll();
+      }
+      /* Sair do metrônomo SEMPRE para o clique. Pro afinador
+         (toTuner, botão do diapasão): com a captura mantida viva,
+         a escuta reativa na hora, sem pedido; sem captura, o visor
+         fica na tela de escolha, como num afinador ainda não
+         iniciado. Pra escolha (botão "k"): o visor volta aos dois
+         ícones e a escuta segue pausada. */
+      function exitMetronome(toTuner) {
+        if (!metroOpen) return;
+        metroStop();
+        closeSheets();
+        metroOpen = false;
+        metroMain.classList.remove("metro-mode");
+        metroScreen.hidden = true;
+        if (toTuner && micEverGranted && streamAlive()) {
+          reactivateHeldCapture();
+        } else {
+          micNeedsTap = true;
+          setWaitingInvite();
+        }
+      }
+      /* Padrões de fábrica do metrônomo — usados na montagem e na
+         reinicialização completa (fullResetApp): para o clique,
+         fecha as folhas, sai do modo e repõe 100 BPM, 4/4, sem
+         subdivisão, acento só na primeira batida e volume 80%. */
+      function resetMetronomeToFactory() {
+        metroStop();
+        closeSheets();
+        if (metroOpen) {
+          metroOpen = false;
+          metroMain.classList.remove("metro-mode");
+          metroScreen.hidden = true;
+        }
+        metro.bpm = 100;
+        metro.bpmFloat = 100;
+        metro.num = 4;
+        metro.den = 4;
+        metro.sub = 0;
+        metro.accents = [3, 1, 1, 1];
+        metro.volume = 0.8;
+        metroVolInput.value = 80;
+        el("metroVolValue").textContent = "80";
+        sliderFill(metroVolInput);
+        renderMetroAll();
+      }
+      // O "k" do afinador: volta à tela de escolha (na escolha, o
+      // toque é só o click — já está em casa).
+      var brandKBtn = el("brandKBtn");
+      brandKBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+      brandKBtn.addEventListener("click", function () {
+        playUiClick();
+        if (displayEl && displayEl.classList.contains("is-waiting")) return;
+        returnToChoice();
+      });
+      // O "k" do metrônomo: sai do modo direto pra tela de escolha.
+      var metroHomeBtn = el("metroHomeBtn");
+      metroHomeBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+      metroHomeBtn.addEventListener("click", function () { playUiClick(); exitMetronome(false); });
+      // O diapasão do metrônomo: volta ao afinador.
+      var metroForkBtn = el("metroForkBtn");
+      metroForkBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+      metroForkBtn.addEventListener("click", function () { playUiClick(); exitMetronome(true); });
+      // Montagem da tela: desenha estado, folhas e dial no padrão.
+      sliderFill(metroVolInput);
+      renderMetroAll();
+
       /* ================= Inicialização ================= */
       // O aviso do microfone é tocável: o toque chama o pedido de novo,
       // já dentro do gesto do usuário.
-      // O pedido vem ANTES do pizzicato: tocar o som primeiro criaria/
+      // O pedido vem ANTES do click: tocar o som primeiro criaria/
       // retomaria o AudioContext antes do getUserMedia — a ordem que
       // a correção de 2026-12-11 eliminou de todos os caminhos.
-      el("micNotice").addEventListener("click", function () { startListening(true); playPizzicato(UI_PIZZ_FREQ); });
-      // Ícones do estado de espera. O METRÔNOMO, por ora, não tem função
-      // de modo nenhuma (o modo será criado depois): o toque nele é
-      // interceptado e não propaga, pra não disparar o início da
-      // escuta pelo handler global de pointerdown — o único retorno
-      // do aperto é o pizzicato, como nos demais controles (v39).
+      el("micNotice").addEventListener("click", function () { startListening(true); playUiClick(); });
+      // Ícones do estado de espera. O METRÔNOMO abre a tela do
+      // metrônomo (ver openMetronome): o toque nele é interceptado
+      // e não propaga, pra não disparar o início da escuta pelo
+      // handler global de pointerdown — o retorno do aperto é o
+      // click, como nos demais controles, e a troca de tela.
       //
       // O DIAPASÃO segue o caminho primitivo do experimento
       // diagnóstico (2026-12-11): a tela de escolha pode ter quebrado
@@ -3129,11 +3885,11 @@
         // só estava pausada na tela de escolha): tocar no diapasão de
         // novo NÃO faz pedido novo — reativa as trilhas, retoma o
         // contexto e a análise, sem getUserMedia e sem
-        // InvalidStateError neste caminho. O pizzicato soa como
+        // InvalidStateError neste caminho. O click soa como
         // retorno do aperto, como nos demais controles.
         if (micEverGranted && streamAlive()) {
           reactivateHeldCapture();
-          playPizzicato(UI_PIZZ_FREQ);
+          playUiClick();
           return;
         }
         requestMicWithRetry()
@@ -3156,14 +3912,14 @@
               var rp = audioCtx.resume();
               if (rp && rp.catch) rp.catch(function () { /* retoma no próximo toque */ });
             }
-            // PIZZICATO DO DIAPASÃO (v39): o botão de modo ganha o som
+            // CLICK DO DIAPASÃO (v39): o botão de modo ganha o som
             // de clique dos demais controles — mas SÓ aqui, com o
             // stream já em mãos e o contexto de áudio já criado: o
             // pedido getUserMedia foi despachado como PRIMEIRA
             // operação do toque (síncrono, no clique acima) e o
-            // pizzicato nunca toca o caminho do microfone antes dele;
+            // click nunca toca o caminho do microfone antes dele;
             // soa na chegada do stream, como retorno do aperto.
-            playPizzicato(UI_PIZZ_FREQ);
+            playUiClick();
             attachStream(stream);
             listening = true;
             micEverGranted = true;
@@ -3194,15 +3950,17 @@
             }
           });
       });
-      // Botão do metrônomo no canto do visor ativo: o caminho de volta
-      // à tela de escolha. O pointerdown não propaga — o handler global
-      // não pode religar a escuta no meio do gesto que a desliga.
+      // Botão do metrônomo no canto do visor ativo: ABRE O METRÔNOMO
+      // (a escuta pausa com a captura mantida viva — ver
+      // openMetronome). O pointerdown não propaga — o handler global
+      // não pode religar a escuta no meio do gesto que a pausa.
       var modeMetroBtn = el("modeMetroBtn");
       modeMetroBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
-      modeMetroBtn.addEventListener("click", function () { playPizzicato(UI_PIZZ_FREQ); returnToChoice(); });
+      modeMetroBtn.addEventListener("click", function () { playUiClick(); openMetronome(); });
+      // Cartão do metrônomo na tela de escolha: abre o metrônomo.
       var waitMetroBtn = el("waitMetroBtn");
       waitMetroBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
-      waitMetroBtn.addEventListener("click", function (e) { e.stopPropagation(); e.preventDefault(); playPizzicato(UI_PIZZ_FREQ); });
+      waitMetroBtn.addEventListener("click", function (e) { e.stopPropagation(); e.preventDefault(); playUiClick(); openMetronome(); });
       /* (O mecanismo de altura standalone da v39 — classe "standalone"
          e variável --app-h medidas por window.innerHeight — foi
          REMOVIDO na v41: o main agora é position: fixed com
