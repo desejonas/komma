@@ -2363,6 +2363,12 @@
       function startLoop() {
         if (loopActive) return;
         loopActive = true;
+        // A escuta armou de verdade: o orçamento de reaquisições
+        // automáticas após morte de trilha se repõe (v67, ver
+        // autoReacquireMicAfterTrackLoss) — startLoop é o ponto por
+        // onde TODA armação passa (pedido novo, reativação da
+        // captura mantida e o diapasão da tela de escolha).
+        micAutoReacquireAttempts = 0;
         rafId = requestAnimationFrame(detectLoop);
       }
 
@@ -3099,6 +3105,13 @@
         micNeedsTap = true;
         freqHistory = [];
         noteShown = false;
+        // REAQUISIÇÃO AUTOMÁTICA (v67): a cura detectou a mesma
+        // morte de trilha do onTrackEnded (só que ao voltar pra
+        // página, sem o evento "ended" ter disparado) — com o
+        // afinador ativo e a escuta armada, a página reaquire
+        // sozinha em vez de só anunciar; a faixa e a espera abaixo
+        // ficam como reserva (ver autoReacquireMicAfterTrackLoss).
+        if (autoReacquireMicAfterTrackLoss()) return true;
         // A cura agora se anuncia na faixa (com o motivo, pro
         // diagnóstico temporário da v39) em vez de sumir em silêncio:
         // a escuta morreu sem erro de pedido, e a faixa é o caminho
@@ -3131,16 +3144,85 @@
         if (track) track.addEventListener("ended", onTrackEnded);
       }
 
+      /* ===== REAQUISIÇÃO AUTOMÁTICA APÓS O FIM DA TRILHA (v67) =====
+         O teste do Jonas (2026-12-12, captura das 15:15): entrar no
+         metrônomo, TOCAR as pulsações e voltar ao diapasão deixava o
+         visor em "Escutando…" com a faixa âmbar "A escuta foi
+         interrompida — toque aqui para reativar o microfone. · track
+         ended": o sistema ENCERRA a trilha do microfone nessa
+         passagem (o ciclo suspende→retoma do contexto sobre o grafo
+         de captura vivo, ver openMetronome) e a página, que detectava
+         a morte, só oferecia o toque na faixa — a escuta não voltava
+         sozinha. Agora a detecção REAQUIR sozinha: se a escuta estava
+         ARMADA e o afinador é a tela ativa, a página pede o microfone
+         de novo sem toque nenhum (a permissão já foi concedida nesta
+         sessão — micEverGranted — então o pedido não mostra aviso do
+         sistema) e a escuta religa; a faixa de "toque para reativar"
+         fica só como RESERVA, quando a reaquisição não se aplica ou
+         falha (aí quem assume é a faixa honesta do próprio pedido).
+         Guardas:
+         - no METRÔNOMO, nada de reaquirir com a tela dele aberta:
+           marca-se micReacquireOnReturn e a reaquisição acontece NO
+           ATO da volta ao diapasão, dentro do toque no botão dele
+           (ver exitMetronome) — gesto real, pedido na hora;
+         - na pausa DELIBERADA (tela de escolha / fora da vista,
+           micPausedByLeave), nada muda: quem religa é o toque, como
+           sempre — reaquisição automática é só pra morte de trilha
+           com a escuta armada, nunca pra ressuscitar uma pausa;
+         - ORÇAMENTO: no máximo MIC_AUTO_REACQUIRE_LIMIT reaquisições
+           seguidas por episódio; o contador zera sempre que a escuta
+           arma de verdade (startLoop). Se a trilha morrer de novo
+           além do orçamento, a faixa de reserva volta — nada de laço
+           infinito de pedidos contra um sistema que segue matando a
+           captura. */
+      var micReacquireOnReturn = false; // a trilha morreu com o metrônomo aberto: reaquirir na volta ao diapasão
+      var micAutoReacquireAttempts = 0; // reaquisições automáticas seguidas neste episódio de morte de trilha
+      var MIC_AUTO_REACQUIRE_LIMIT = 2;
+      function autoReacquireMicAfterTrackLoss() {
+        if (!micEverGranted || micDenied) return false; // sem concessão nesta sessão (ou com bloqueio), não há o que reaquirir sozinho
+        if (document.visibilityState === "hidden" || document.hidden) return false;
+        if (metroOpen) { micReacquireOnReturn = true; return false; } // reaquire na volta, dentro do toque no diapasão
+        if (micPausedByLeave) return false; // pausa deliberada: quem religa é o toque, como sempre
+        if (micAutoReacquireAttempts >= MIC_AUTO_REACQUIRE_LIMIT) return false;
+        micAutoReacquireAttempts++;
+        setMicStatus("connecting", "Reconectando ao microfone…");
+        // Espera curta antes do pedido: o sistema termina de desfazer
+        // a captura morta — pedir no mesmo instante é o terreno do
+        // InvalidStateError (a escada do pedido absorve o resto).
+        setTimeout(function () {
+          if (listening || streamAlive()) return; // outro caminho já religou a escuta durante a espera
+          if (metroOpen) { micReacquireOnReturn = true; return; } // abriu o metrônomo na espera: reaquire na volta
+          if (micPausedByLeave) return; // virou pausa deliberada na espera: quem religa é o toque
+          startListening(true);
+        }, 350);
+        return true;
+      }
+
       function onTrackEnded() {
         // O sistema encerrou a trilha (ex.: outro app tomou o microfone).
         // A parada aqui também é a COMPLETA, como em qualquer outra
         // (releaseCaptureFully): o grafo desmonta, as demais trilhas
         // param, as flags voltam ao repouso e — sem tom tocando — o
         // contexto fecha, pra não sobrar stream nem nó pendurado
-        // segurando a captura pra próxima tentativa. Nada de pedido
-        // automático: um toque no aviso reativa a escuta.
+        // segurando a captura pra próxima tentativa.
+        // "Escuta armada" na hora da morte: ou a análise estava
+        // rodando (afinador ativo), ou o metrônomo está aberto
+        // sobre a escuta pausada por ele — nos dois casos a morte
+        // não foi uma pausa deliberada do usuário.
+        var wasArmed = listening || metroOpen;
         releaseCaptureFully();
         if (!toneNodes) closeAudioContext();
+        // REAQUISIÇÃO AUTOMÁTICA (v67): com a escuta armada e o
+        // afinador ativo, a página pede o microfone de novo SOZINHA,
+        // sem esperar o toque na faixa — ver
+        // autoReacquireMicAfterTrackLoss. (Com o metrônomo aberto,
+        // a função só marca a volta: quem reaquire é o
+        // exitMetronome, dentro do toque no diapasão, e a faixa
+        // abaixo fica posta como reserva até lá.) A faixa de "toque
+        // para reativar" abaixo é só a reserva: morte fora da
+        // escuta armada, orçamento esgotado ou a própria reaquisição
+        // falhando (nesse caso, a faixa do pedido assume).
+        if (wasArmed && autoReacquireMicAfterTrackLoss()) return;
         micNeedsTap = true;
         setMicStatus("retry", "A escuta foi interrompida — toque aqui para reativar o microfone.", "track ended");
       }
@@ -4459,6 +4541,23 @@
         if (metroOpen) return;
         metroStop();
         stopListeningForLeave(true);
+        // O CONTEXTO NÃO DORME NO METRÔNOMO (v67 — a causa provável
+        // do "track ended"): a pausa acima agenda o suspend pra
+        // 250 ms, mas o metrônomo toca pelo MESMO contexto — o
+        // metroStart o retomaria em seguida, e esse ciclo
+        // suspende→retoma SOBRE O GRAFO DE CAPTURA VIVO (trilhas só
+        // desativadas, fonte ainda ligada) é a passagem em que o
+        // iOS encerra a trilha do microfone: no teste do Jonas, era
+        // só o metrônomo TOCAR e voltar que a escuta voltava morta.
+        // Com a tela do metrônomo aberta, então, o suspend pendente
+        // é cancelado e o contexto segue acordado (é o estado
+        // natural de quem vai tocar cliques); o fade do tom não é
+        // cortado, porque o suspend nunca foi imediato. O sono do
+        // contexto volta a ser agendado na saída pra tela de
+        // escolha (ver exitMetronome). E se mesmo assim o sistema
+        // encerrar a trilha, a reaquisição automática (v67) religa
+        // a escuta na volta, sem toque.
+        cancelPendingExitSuspend();
         metroOpen = true;
         metroMain.classList.add("metro-mode");
         metroScreen.hidden = false;
@@ -4485,9 +4584,29 @@
           // a chamada explícita aqui é a garantia deste caminho.
           cancelPendingExitSuspend();
           reactivateHeldCapture();
+        } else if (toTuner && micEverGranted && micReacquireOnReturn) {
+          // A TRILHA MORREU COM O METRÔNOMO ABERTO (v67): a captura
+          // mantida não existe mais pra reativar — mas a volta é um
+          // TOQUE do usuário no diapasão, então o pedido novo sai
+          // AQUI, dentro do gesto, e a escuta religa sozinha no ato
+          // da volta, sem toque extra na faixa (ver
+          // autoReacquireMicAfterTrackLoss, que marcou a flag
+          // quando a trilha terminou). Se o pedido falhar, a faixa
+          // honesta dele assume como reserva.
+          micReacquireOnReturn = false;
+          cancelPendingExitSuspend();
+          micNeedsTap = false;
+          startListening(true);
         } else {
+          micReacquireOnReturn = false;
           micNeedsTap = true;
           setWaitingInvite();
+          // A escuta NÃO religou nesta saída: o contexto, que ficou
+          // acordado durante o metrônomo (v67, ver openMetronome),
+          // volta a dormir pelo agendamento de sempre — a geração e
+          // a conferência de "listening" do scheduleExitSuspend
+          // protegem qualquer retomada dentro da janela.
+          scheduleExitSuspend();
         }
       }
       /* Padrões de fábrica do metrônomo — usados na montagem e na
