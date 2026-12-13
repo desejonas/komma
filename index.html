@@ -4675,7 +4675,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "129";
+      var kommaPageVersionNum = "130";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -9126,15 +9126,19 @@
                 // escuro, branco como sempre. Tema efetivo =
                 // data-theme forçado, senão o do sistema — o
                 // mesmo critério do CSS que pinta os stops do
-                // #dialGlowGrad.
+                // #dialGlowGrad. RAIO DO HALO (v130, pedido do
+                // Jonas): menor e mais colado no dial, sem
+                // exagero — desfoque 74→56px e espalhamento
+                // 26→18px (alcance de 100→74px além do disco);
+                // a INTENSIDADE fica intacta (alfa 1 no platô).
                 var dtHalo = document.documentElement.getAttribute("data-theme");
                 var haloLight = dtHalo === "light" ? true : dtHalo === "dark" ? false :
                   !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
                 var haloRGB = haloLight ? "24, 119, 242" : "255, 255, 255";
                 halo.animate([
                   { boxShadow: "0 0 0 0 rgba(" + haloRGB + ", 0)" },
-                  { boxShadow: "0 0 74px 26px rgba(" + haloRGB + ", 1)", offset: 0.10 },
-                  { boxShadow: "0 0 74px 26px rgba(" + haloRGB + ", 1)", offset: 0.48 },
+                  { boxShadow: "0 0 56px 18px rgba(" + haloRGB + ", 1)", offset: 0.10 },
+                  { boxShadow: "0 0 56px 18px rgba(" + haloRGB + ", 1)", offset: 0.48 },
                   { boxShadow: "0 0 0 0 rgba(" + haloRGB + ", 0)" }
                 ], { duration: 460, easing: "ease-out" });
               }
