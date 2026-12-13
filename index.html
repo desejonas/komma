@@ -2327,6 +2327,211 @@
         .settings-footer { flex: 0 0 100%; padding-top: 3px; gap: 6px; }
         .settings-credit { margin-top: -8px; }
       }
+
+      /* ---------- ALTO RELEVO EM TODOS OS CARTÕES (teste do Jonas, v116) ----------
+         Experimento de direção visual, ISOLADO neste bloco: se o
+         Jonas não gostar, basta apagar este bloco inteiro (e as
+         variáveis --relief-*/--sheen-* que ele define) que a página
+         volta ao chapado da v115 sem tocar em mais nada.
+         A física é uma só, nos dois temas: a luz vem de CIMA —
+         um fio de luz na aresta superior interna do cartão, um
+         véu de luz que desce e some no meio da face (o --sheen,
+         um gradiente vertical claríssimo sobre a cor chapada de
+         sempre) e uma sombra suave projetada ABAIXO do cartão,
+         que o levanta da superfície do fundo. Vale pra TODOS os
+         cartões: o visor (.glass.display), o cartão do Lá e o de
+         opções do metrônomo (.glass.card), os cartões de corda
+         (.string-btn), os do Lá rápido da tela inicial (.qa-btn),
+         os de batida (.beat-card), os grupos dos Ajustes
+         (.settings-group) e as pílulas que moram direto sobre o
+         fundo (a barra de instrumento e a pílula de oitava/BPM,
+         na .instrument-row). Os estados coloridos (azul tocando,
+         verde afinado, vermelho desafinado) mudam só o fundo —
+         a sombra do relevo fica, então o cartão colorido segue
+         levantado igual aos demais.
+         As peças que moram DENTRO de um cartão (as barras de
+         Tema/Notas/Idioma dos Ajustes e o trilho da régua de
+         cents) ganham o relevo INVERSO: um sulco cavado no cartão
+         (sombra interna no topo, fio de luz na aresta de baixo) —
+         é a mesma luz, lida pelo avesso. As células da subdivisão
+         e da fórmula, que já se leem como encaixes sobre o cartão
+         de opções, ganham só um relevo pequeno e discreto.
+         O APERTO continua físico: em repouso o cartão está ALTO;
+         ao tocar (:active), a sombra projetada encolhe e a sombra
+         interna cresce — o cartão AFUNDA e o relevo achata,
+         junto do encolher que ele já fazia. */
+      :root {
+        --relief-lg:
+          inset 0 1px 0 rgba(255, 255, 255, 0.13),
+          inset 0 -1px 1px rgba(0, 0, 0, 0.55),
+          0 14px 28px rgba(0, 0, 0, 0.55),
+          0 4px 10px rgba(0, 0, 0, 0.45);
+        --relief-sm:
+          inset 0 1px 0 rgba(255, 255, 255, 0.12),
+          inset 0 -1px 1px rgba(0, 0, 0, 0.50),
+          0 9px 18px rgba(0, 0, 0, 0.50),
+          0 3px 7px rgba(0, 0, 0, 0.42);
+        --relief-pill:
+          inset 0 1px 0 rgba(255, 255, 255, 0.12),
+          inset 0 -1px 1px rgba(0, 0, 0, 0.50),
+          0 8px 16px rgba(0, 0, 0, 0.48),
+          0 2px 6px rgba(0, 0, 0, 0.40);
+        --relief-cell:
+          inset 0 1px 0 rgba(255, 255, 255, 0.07),
+          inset 0 -1px 1px rgba(0, 0, 0, 0.50),
+          0 3px 7px rgba(0, 0, 0, 0.35);
+        --relief-pressed:
+          inset 0 1px 0 rgba(255, 255, 255, 0.05),
+          inset 0 3px 8px rgba(0, 0, 0, 0.55),
+          0 3px 8px rgba(0, 0, 0, 0.40);
+        --relief-well:
+          inset 0 2px 6px rgba(0, 0, 0, 0.55),
+          inset 0 -1px 0 rgba(255, 255, 255, 0.07),
+          0 1px 0 rgba(255, 255, 255, 0.05);
+        --sheen-lg: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.015) 38%, rgba(0, 0, 0, 0.05) 100%);
+        --sheen-sm: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.045) 100%);
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --relief-lg:
+            inset 0 1px 0 rgba(255, 255, 255, 0.95),
+            inset 0 -1px 1px rgba(31, 41, 55, 0.07),
+            0 16px 30px rgba(31, 41, 55, 0.13),
+            0 4px 12px rgba(31, 41, 55, 0.09);
+          --relief-sm:
+            inset 0 1px 0 rgba(255, 255, 255, 0.95),
+            inset 0 -1px 1px rgba(31, 41, 55, 0.06),
+            0 10px 20px rgba(31, 41, 55, 0.11),
+            0 3px 8px rgba(31, 41, 55, 0.08);
+          --relief-pill:
+            inset 0 1px 0 rgba(255, 255, 255, 0.95),
+            inset 0 -1px 1px rgba(31, 41, 55, 0.06),
+            0 8px 18px rgba(31, 41, 55, 0.11),
+            0 2px 7px rgba(31, 41, 55, 0.08);
+          --relief-cell:
+            inset 0 1px 0 rgba(255, 255, 255, 0.80),
+            inset 0 -1px 1px rgba(31, 41, 55, 0.05),
+            0 3px 7px rgba(31, 41, 55, 0.08);
+          --relief-pressed:
+            inset 0 1px 0 rgba(255, 255, 255, 0.55),
+            inset 0 3px 8px rgba(31, 41, 55, 0.14),
+            0 3px 8px rgba(31, 41, 55, 0.08);
+          --relief-well:
+            inset 0 2px 6px rgba(31, 41, 55, 0.13),
+            inset 0 -1px 0 rgba(255, 255, 255, 0.85),
+            0 1px 0 rgba(255, 255, 255, 0.70);
+          --sheen-lg: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 40%, rgba(31, 41, 55, 0.035) 100%);
+          --sheen-sm: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 45%, rgba(31, 41, 55, 0.03) 100%);
+        }
+      }
+      /* Temas FORÇADOS dos Ajustes: as mesmas duas leituras do
+         relevo, vencendo o tema do sistema nos dois sentidos —
+         mesma técnica do bloco de tema manual acima (a
+         especificidade de html[data-theme] ganha do :root do
+         @media). */
+      html[data-theme="light"] {
+        --relief-lg:
+          inset 0 1px 0 rgba(255, 255, 255, 0.95),
+          inset 0 -1px 1px rgba(31, 41, 55, 0.07),
+          0 16px 30px rgba(31, 41, 55, 0.13),
+          0 4px 12px rgba(31, 41, 55, 0.09);
+        --relief-sm:
+          inset 0 1px 0 rgba(255, 255, 255, 0.95),
+          inset 0 -1px 1px rgba(31, 41, 55, 0.06),
+          0 10px 20px rgba(31, 41, 55, 0.11),
+          0 3px 8px rgba(31, 41, 55, 0.08);
+        --relief-pill:
+          inset 0 1px 0 rgba(255, 255, 255, 0.95),
+          inset 0 -1px 1px rgba(31, 41, 55, 0.06),
+          0 8px 18px rgba(31, 41, 55, 0.11),
+          0 2px 7px rgba(31, 41, 55, 0.08);
+        --relief-cell:
+          inset 0 1px 0 rgba(255, 255, 255, 0.80),
+          inset 0 -1px 1px rgba(31, 41, 55, 0.05),
+          0 3px 7px rgba(31, 41, 55, 0.08);
+        --relief-pressed:
+          inset 0 1px 0 rgba(255, 255, 255, 0.55),
+          inset 0 3px 8px rgba(31, 41, 55, 0.14),
+          0 3px 8px rgba(31, 41, 55, 0.08);
+        --relief-well:
+          inset 0 2px 6px rgba(31, 41, 55, 0.13),
+          inset 0 -1px 0 rgba(255, 255, 255, 0.85),
+          0 1px 0 rgba(255, 255, 255, 0.70);
+        --sheen-lg: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 40%, rgba(31, 41, 55, 0.035) 100%);
+        --sheen-sm: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 45%, rgba(31, 41, 55, 0.03) 100%);
+      }
+      html[data-theme="dark"] {
+        --relief-lg:
+          inset 0 1px 0 rgba(255, 255, 255, 0.13),
+          inset 0 -1px 1px rgba(0, 0, 0, 0.55),
+          0 14px 28px rgba(0, 0, 0, 0.55),
+          0 4px 10px rgba(0, 0, 0, 0.45);
+        --relief-sm:
+          inset 0 1px 0 rgba(255, 255, 255, 0.12),
+          inset 0 -1px 1px rgba(0, 0, 0, 0.50),
+          0 9px 18px rgba(0, 0, 0, 0.50),
+          0 3px 7px rgba(0, 0, 0, 0.42);
+        --relief-pill:
+          inset 0 1px 0 rgba(255, 255, 255, 0.12),
+          inset 0 -1px 1px rgba(0, 0, 0, 0.50),
+          0 8px 16px rgba(0, 0, 0, 0.48),
+          0 2px 6px rgba(0, 0, 0, 0.40);
+        --relief-cell:
+          inset 0 1px 0 rgba(255, 255, 255, 0.07),
+          inset 0 -1px 1px rgba(0, 0, 0, 0.50),
+          0 3px 7px rgba(0, 0, 0, 0.35);
+        --relief-pressed:
+          inset 0 1px 0 rgba(255, 255, 255, 0.05),
+          inset 0 3px 8px rgba(0, 0, 0, 0.55),
+          0 3px 8px rgba(0, 0, 0, 0.40);
+        --relief-well:
+          inset 0 2px 6px rgba(0, 0, 0, 0.55),
+          inset 0 -1px 0 rgba(255, 255, 255, 0.07),
+          0 1px 0 rgba(255, 255, 255, 0.05);
+        --sheen-lg: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.015) 38%, rgba(0, 0, 0, 0.05) 100%);
+        --sheen-sm: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.045) 100%);
+      }
+      /* Cartões grandes sobre o fundo da página: visor, cartão
+         do Lá, cartão de opções do metrônomo e grupos dos
+         Ajustes. */
+      .glass, .settings-group {
+        box-shadow: var(--relief-lg);
+        background-image: var(--sheen-lg);
+      }
+      .glass { transition: box-shadow .18s ease; }
+      /* Pílulas sobre o fundo: barra de instrumento (afinador e
+         a do tocar/parar do metrônomo) e pílula de oitava/BPM. */
+      .instrument-row .segmented, .instrument-row .octave-pill {
+        box-shadow: var(--relief-pill);
+        background-image: var(--sheen-sm);
+      }
+      /* Cartões pequenos: cordas, Lá rápido e batidas. As
+         transições repetem as listas que cada um já tinha,
+         somando a da sombra — o afundar do aperto achata o
+         relevo junto do encolher. */
+      .string-btn {
+        box-shadow: var(--relief-sm);
+        background-image: var(--sheen-sm);
+        transition: background .18s ease, transform .12s ease, box-shadow .18s ease;
+      }
+      .qa-btn {
+        box-shadow: var(--relief-sm);
+        background-image: var(--sheen-sm);
+        transition: background .18s ease, border-color .18s ease, transform .12s ease, box-shadow .18s ease;
+      }
+      .beat-card {
+        box-shadow: var(--relief-sm);
+        background-image: var(--sheen-sm);
+        transition: transform .12s ease, box-shadow .18s ease;
+      }
+      /* O aperto AFUNDA: sombra projetada curta e sombra
+         interna funda — o cartão encosta na superfície. */
+      .string-btn:active, .qa-btn:active, .beat-card:active { box-shadow: var(--relief-pressed); }
+      /* Sulcos dentro dos cartões: barras dos Ajustes e o
+         trilho da régua de cents leem como encaixes cavados. */
+      .segmented.seg-theme, .segmented.seg-notes, .lang-bar, .meter-track { box-shadow: var(--relief-well); }
+      /* Células do cartão de opções: relevo pequeno, discreto. */
+      .sub-bar-cell, .sig-bar-opt { box-shadow: var(--relief-cell); }
     </style>
   </head>
   <body>
@@ -3255,7 +3460,7 @@
       } catch (e) { /* sem matchMedia: sem aviso de tema do sistema */ }
       /* VERSÕES NO RODAPÉ DOS AJUSTES (pedido do Jonas): o selo
          discreto ABAIXO do crédito mostra as DUAS versões, no
-         formato compacto de siglas — "VP 115 · VM 38": VP é a
+         formato compacto de siglas — "VP 116 · VM 38": VP é a
          versão da PÁGINA, gravada AQUI no código a cada versão
          nova da página (o selo precisa aparecer também onde não
          há sw.js vizinho servido — no artefato publicado só
@@ -3268,13 +3473,13 @@
          o gancho window.__kommaVersaoMoldura(numero) ao
          carregar — só o número (ex.: "38"). Na web, sem
          moldura, ninguém chama o gancho e o selo mostra só
-         "VP 115", sem texto sobrando nem espaço vazio. Se a
+         "VP 116", sem texto sobrando nem espaço vazio. Se a
          moldura chamar o gancho com os Ajustes já abertos, o
          selo atualiza na hora (a chamada redesenha o rodapé).
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "115";
+      var kommaPageVersionNum = "116";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -3305,7 +3510,7 @@
         window.__kommaVersaoMoldura(pendingFrameVersion);
       }
       /* Desenho inicial do selo: a versão da página já é
-         conhecida (gravada acima), então o "VP 115" aparece
+         conhecida (gravada acima), então o "VP 116" aparece
          desde a montagem — sem depender do fetch do sw.js nem
          de a moldura chamar o gancho. */
       renderKommaVersions();
