@@ -1689,15 +1689,24 @@
         display: flex; align-items: center;
       }
       /* BOTÃO DE VOLTAR AO INÍCIO (pedido do Jonas, com a imagem
-         de referência dele): círculo ESCURO nos dois temas, com a
-         seta "<" branca no centro, no canto superior DIREITO do
-         cabeçalho — mesma linha do "k" e do título (mesma caixa de
-         44×44 e o mesmo top do botão-gêmeo da esquerda), com a
-         borda direita alinhada à borda dos cartões das seções.
-         Tocar nele volta à tela de escolha pelo MESMO caminho do
-         botão "k" (closeSettingsToChoice — ver a fiação no
-         script). O relevo é discreto: um fio de luz no topo
-         interno e uma sombra curta, como na referência. */
+         de referência dele): círculo com a seta "<" no centro, no
+         canto superior DIREITO do cabeçalho — mesma linha do "k"
+         e do título (mesma caixa de 44×44 e o mesmo top do
+         botão-gêmeo da esquerda), com a borda direita alinhada à
+         borda dos cartões das seções. Tocar nele volta à tela de
+         escolha pelo MESMO caminho do botão "k"
+         (closeSettingsToChoice — ver a fiação no script).
+         TEMA (correção do Jonas): a regra base é o ESCURO da
+         referência — círculo #2c2c2e, seta branca, relevo discreto
+         (um fio de luz no topo interno e uma sombra curta). No
+         CLARO, o botão acompanha o tema, como o resto da página:
+         círculo na superfície dos cartões (--surface, branca no
+         claro) e seta em tinta escura (--text), com o relevo
+         espelhado em tons claros — ver os três blocos logo abaixo
+         da regra da seta (sistema claro, claro forçado e escuro
+         forçado sobre sistema claro). A seta é desenhada em
+         currentColor, então a cor dela segue a do botão em cada
+         tema sem tocar no SVG. */
       .settings-back-btn {
         position: absolute; top: 12px; right: 0; z-index: 2;
         width: 44px; height: 44px; min-height: 44px; border-radius: 50%;
@@ -1709,6 +1718,29 @@
       }
       .settings-back-btn:active { transform: scale(0.92); }
       .settings-back-btn svg { width: 21px; height: 21px; display: block; }
+      /* CLARO do botão de voltar: círculo na superfície clara dos
+         cartões e seta em tinta escura, no mesmo contraste do
+         restante da página no claro; o relevo é o mesmo desenho
+         do escuro, com luz e sombra em tons claros. Vale pro
+         claro automático (sistema) e pro claro forçado dos
+         Ajustes (data-theme="light", que precisa vencer também
+         com o sistema escuro); o escuro forçado sobre sistema
+         claro restaura a regra base, pra o forçado vencer o
+         @media nos dois sentidos, como no bloco de tema manual. */
+      @media (prefers-color-scheme: light) {
+        .settings-back-btn {
+          background: var(--surface); color: var(--text);
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), inset 0 -1px 2px rgba(51, 51, 51, 0.10), 0 2px 8px rgba(51, 51, 51, 0.14);
+        }
+      }
+      html[data-theme="light"] .settings-back-btn {
+        background: var(--surface); color: var(--text);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), inset 0 -1px 2px rgba(51, 51, 51, 0.10), 0 2px 8px rgba(51, 51, 51, 0.14);
+      }
+      html[data-theme="dark"] .settings-back-btn {
+        background: #2c2c2e; color: #ffffff;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 2px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.28);
+      }
       .settings-group {
         background: var(--surface); border-radius: var(--radius);
         overflow: hidden; flex: 0 0 auto;
@@ -2184,12 +2216,24 @@
           <button type="button" class="brand-k-btn" id="settingsHomeBtn" aria-label="Voltar à tela de escolha">
             <span class="brand-k" aria-hidden="true"></span>
           </button>
-          <!-- Botão de voltar ao Início: círculo escuro com a
-               seta "<" branca, no canto superior direito do
-               cabeçalho, na mesma linha do "k" e do título — o
-               mesmo caminho de volta do botão "k". -->
+          <!-- Botão de voltar ao Início: círculo com a seta "<"
+               no canto superior direito do cabeçalho, na mesma
+               linha do "k" e do título — o mesmo caminho de
+               volta do botão "k". O círculo e a seta seguem o
+               tema (escuro com seta branca no escuro; superfície
+               clara com seta em tinta escura no claro — ver
+               .settings-back-btn no CSS) e a seta é currentColor.
+               CENTRAGEM DA SETA (correção do Jonas): o traço
+               antigo (x de 7,9 a 14,6) tinha o centro da caixa em
+               11,25 — deslocado pra esquerda do centro da grade
+               (12) — e a seta parecia fora do centro mesmo com o
+               botão centrando o SVG. O traço novo (x de 8,4 a
+               15,1) centra a caixa em 11,75: o centro geométrico
+               com o ajuste ÓTICO de um chevron — um toque (0,25
+               de grade) em direção à ponta, como nos chevrons de
+               sistema — e o centro vertical exato em 12. -->
           <button type="button" class="settings-back-btn" id="settingsBackBtn" aria-label="Voltar à tela de escolha">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 4.8 L7.9 12 L14.6 19.2" fill="none" stroke="#ffffff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.1 4.8 L8.4 12 L15.1 19.2" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <div class="settings-title" id="settingsTitle">Ajustes</div>
           <!-- CADA SEÇÃO NO SEU PRÓPRIO CARTÃO (pedido do Jonas):
