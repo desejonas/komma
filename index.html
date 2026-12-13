@@ -32,6 +32,13 @@
       (function () {
         try {
           var light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+          try {
+            var lp = String(navigator.language || "pt").toLowerCase().split("-")[0];
+            var sup = { pt: 1, en: 1, es: 1, fr: 1, de: 1, it: 1 };
+            var lc = sup[lp] ? lp : "en";
+            window.__kommaLang = lc;
+            document.documentElement.lang = lc === "pt" ? "pt-BR" : lc;
+          } catch (e) { /* sem navigator.language: o script principal detecta */ }
           document.documentElement.style.backgroundColor = light ? "#eef1f6" : "#000000";
         } catch (e) { /* sem matchMedia: o CSS do head assume */ }
         var appReady = false, fontsReady = false, loaded = false, revealed = false;
@@ -1081,7 +1088,7 @@
       }
       .sub-bar-cell:active { transform: scale(0.92); }
       .sub-bar-cell svg { width: 27px; height: 23px; display: block; }
-      .sub-bar-cell.active { background: var(--blue); color: #fff; }
+      .sub-bar-cell.active { color: var(--text); }
       .sig-bar { display: flex; align-items: stretch; gap: 6px; }
       .sig-group { display: flex; gap: 4px; min-width: 0; }
       .sig-group.nums { flex: 8 1 0; }
@@ -1093,8 +1100,47 @@
         transition: transform .12s ease, color .15s ease, background .15s ease;
       }
       .sig-bar-opt:active { transform: scale(0.92); }
-      .sig-bar-opt.active { color: #fff; background: var(--blue); font-size: 17px; }
+      .sig-bar-opt.active { color: var(--text); font-size: 17px; }
       .sig-slash { align-self: center; color: var(--text-faint); font-size: 16px; font-weight: 600; padding: 0 1px; }
+      /* ---------- Lente deslizante GENERALIZADA (v77) ----------
+         O mecanismo da barra de instrumento (lente de vidro que
+         segue o dedo/mouse, estica no meio do caminho e encaixa
+         na opção mais perto ao soltar) vale agora também pra
+         barra de SUBDIVISÃO e pras duas barras da FÓRMULA de
+         compasso: a lente é a seleção visual (a célula ativa fica
+         sob a lente, sem preenchimento azul permanente), com
+         Pointer Events valendo pra dedo (celular) e mouse (PC).
+         A posição de repouso é escrita pelo script (syncSegLens)
+         a partir do botão .active; durante o arrasto, o script
+         move a lente inline com a transição desligada (.dragging). */
+      .sub-bar, .sig-group { position: relative; touch-action: none; }
+      .bar-lens {
+        position: absolute; top: 0; bottom: 0; left: 0; z-index: 0;
+        border: none; border-radius: 12px; pointer-events: none;
+        background: rgba(255, 255, 255, 0.14);
+        -webkit-backdrop-filter: blur(8px) saturate(1.4);
+        backdrop-filter: blur(8px) saturate(1.4);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        transform: translateX(0);
+        transition: transform .45s var(--spring);
+        will-change: transform;
+      }
+      .sub-bar.dragging .bar-lens, .sig-group.dragging .bar-lens { transition: none; }
+      .sub-bar-cell, .sig-bar-opt { position: relative; z-index: 1; }
+      .sub-bar-cell.active { background: transparent; color: var(--text); transform: scale(1.05); }
+      .sub-bar-cell.active:active { transform: scale(1.0); }
+      .sig-bar-opt.active { background: transparent; color: var(--text); }
+      @media (prefers-color-scheme: light) {
+        .bar-lens { background: rgba(51, 51, 51, 0.10); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .bar-lens { transition: none; }
+      }
+      /* Região só para leitor de tela (anúncios do afinador) */
+      .sr-only {
+        position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+        overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+      }
 
       /* ---------- SEM FOLHAS no metrônomo ----------
          Nada no metrônomo abre caixa nova (pedido do Jonas):
@@ -1350,6 +1396,7 @@
           <div class="meter-labels"><span>−50</span><span>+50</span></div>
         </div>
         <div class="verdict" id="verdict"></div>
+        <div class="sr-only" id="liveReadout" role="status" aria-live="polite"></div>
         <!-- Aviso do microfone: escondido enquanto a escuta funciona; só aparece
              (tocável) se o microfone estiver bloqueado ou a escuta tiver caído.
              Vive DENTRO do visor, como faixa compacta na parte inferior dele. -->
@@ -1499,13 +1546,241 @@
     <script>
       "use strict";
 
+      /* ================= MULTILÍNGUE (v77) =================
+         O Komma segue o idioma do aparelho/navegador a cada carga
+         (navigator.language, casado pelo prefixo): Português
+         (língua-fonte), English, Español, Français, Deutsch e
+         Italiano; qualquer outro idioma cai no INGLÊS. Nada é
+         salvo: o idioma é detectado de novo a cada abertura, como
+         os demais padrões de fábrica. Os rótulos do dock nativo
+         são expostos em window.__kommaDockLabels, e o <html lang>
+         reflete o idioma aplicado (o script do head já o adianta;
+         aqui ele é confirmado). Nomes das notas e símbolos
+         musicais NÃO mudam entre idiomas. */
+      var LANG = (function () {
+        var raw = "";
+        try { raw = String(window.__kommaLang || navigator.language || "pt"); } catch (e) { raw = "pt"; }
+        var pfx = raw.toLowerCase().split("-")[0];
+        return ({ pt: 1, en: 1, es: 1, fr: 1, de: 1, it: 1 })[pfx] ? pfx : "en";
+      })();
+      var LOCALE = LANG === "pt" ? "pt-BR" : LANG;
+      document.documentElement.lang = LOCALE;
+      var I18N = {
+        pt: { dockTuner: "Diapasão", dockMetro: "Metrônomo", tunerName: "Afinador", metronome: "Metrônomo",
+          violin: "Violino", guitar: "Violão", chromatic: "Cromático", instrument: "Instrumento",
+          octave: "Oitava", octaveAria: "Trocar a oitava das notas", octaveDown: "Descer uma oitava", octaveUp: "Subir uma oitava",
+          detected: "Nota detectada", backToChoice: "Voltar à tela de escolha",
+          a4Title: "Lá de referência (A4)", a4Card: "Calibração do Lá de referência", a4Default: "padrão 440",
+          a4Minus: "Diminuir 1 Hz", a4Plus: "Aumentar 1 Hz", a4Slider: "Frequência do Lá 4 (392 a 466 Hz)",
+          playAString: "Toque uma corda…", listening: "Escutando… toque uma corda",
+          refPlaying: "Referência tocando · {n} — a escuta pausa enquanto o tom soa", target: "alvo",
+          tuned: "Afinado ✓", tooHigh: "Um pouco alto — afrouxe a corda", tooLow: "Um pouco baixo — aperte a corda",
+          tunedWord: "afinado", highWord: "um pouco alto", lowWord: "um pouco baixo",
+          micOff: "Microfone desligado — toque para ativar a escuta.",
+          micOn: "Ouvindo — a escuta pausa só enquanto um tom do app toca",
+          micBlocked: "Microfone bloqueado — toque aqui para tentar de novo, ou libere a permissão nas configurações do navegador.",
+          micInvalid: "O navegador travou o microfone desta aba/janela — para destravar, feche e abra de novo (a aba no Safari; o app, na tela de início).",
+          micRetry: "Não consegui ligar o microfone agora — toque aqui para tentar de novo.",
+          micInterrupted: "A escuta foi interrompida — toque aqui para reativar o microfone.",
+          micConnecting: "Conectando ao microfone…", micReconnecting: "Reconectando ao microfone…",
+          micNoAccess: "Este navegador não permite acesso ao microfone aqui — os tons de referência continuam disponíveis.",
+          micSlow: "O microfone está demorando para responder — toque aqui para tentar de novo.",
+          play: "Tocar", stop: "Parar", playStopAria: "Tocar ou parar o metrônomo",
+          bpmAria: "Ajuste fino do andamento", bpmDown: "Diminuir o andamento — segure para repetir", bpmUp: "Aumentar o andamento — segure para repetir",
+          beatsAria: "Batidas do compasso — toque num segmento de uma batida para selecionar a força do acento dela",
+          subAndSig: "Subdivisão e fórmula de compasso", subdivision: "Subdivisão", sig: "Fórmula de compasso",
+          dialTap: "TOQUE PARA MARCAR O TEMPO", dialTurn: "GIRE PARA AJUSTAR",
+          stringsTap: "Cordas · toque para ouvir o tom", notesTap: "Notas · toque para ouvir o tom",
+          subdivNames: ["Semínima", "Duas colcheias", "Pausa e colcheia", "Tercina", "Tercina com pausa no início", "Tercina com pausa no meio", "Tercina com pausa no fim", "Quatro semicolcheias"],
+          accentLevels: ["mudo", "fraco", "médio", "forte"] },
+        en: { dockTuner: "Tuning Fork", dockMetro: "Metronome", tunerName: "Tuner", metronome: "Metronome",
+          violin: "Violin", guitar: "Guitar", chromatic: "Chromatic", instrument: "Instrument",
+          octave: "Octave", octaveAria: "Change the octave of the notes", octaveDown: "Lower one octave", octaveUp: "Raise one octave",
+          detected: "Detected note", backToChoice: "Back to the home screen",
+          a4Title: "Reference A (A4)", a4Card: "Reference A calibration", a4Default: "default 440",
+          a4Minus: "Decrease 1 Hz", a4Plus: "Increase 1 Hz", a4Slider: "A4 frequency (392 to 466 Hz)",
+          playAString: "Play a string…", listening: "Listening… play a string",
+          refPlaying: "Reference playing · {n} — listening pauses while the tone sounds", target: "target",
+          tuned: "In tune ✓", tooHigh: "A little sharp — loosen the string", tooLow: "A little flat — tighten the string",
+          tunedWord: "in tune", highWord: "a little sharp", lowWord: "a little flat",
+          micOff: "Microphone off — tap to start listening.",
+          micOn: "Listening — it pauses only while an app tone plays",
+          micBlocked: "Microphone blocked — tap here to try again, or allow permission in your browser settings.",
+          micInvalid: "The browser locked this tab/window's microphone — to unlock it, close and reopen it (the tab in Safari; the app, from the home screen).",
+          micRetry: "Couldn't turn the microphone on right now — tap here to try again.",
+          micInterrupted: "Listening was interrupted — tap here to reactivate the microphone.",
+          micConnecting: "Connecting to the microphone…", micReconnecting: "Reconnecting to the microphone…",
+          micNoAccess: "This browser doesn't allow microphone access here — the reference tones remain available.",
+          micSlow: "The microphone is taking too long to respond — tap here to try again.",
+          play: "Play", stop: "Stop", playStopAria: "Play or stop the metronome",
+          bpmAria: "Fine tempo adjustment", bpmDown: "Decrease tempo — hold to repeat", bpmUp: "Increase tempo — hold to repeat",
+          beatsAria: "Beats of the measure — tap a segment of a beat to select its accent strength",
+          subAndSig: "Subdivision and time signature", subdivision: "Subdivision", sig: "Time signature",
+          dialTap: "TAP TO SET THE TEMPO", dialTurn: "TURN TO ADJUST",
+          stringsTap: "Strings · tap to hear the tone", notesTap: "Notes · tap to hear the tone",
+          subdivNames: ["Quarter note", "Two eighth notes", "Rest and eighth note", "Triplet", "Triplet with rest first", "Triplet with rest in the middle", "Triplet with rest at the end", "Four sixteenth notes"],
+          accentLevels: ["muted", "weak", "medium", "strong"] },
+        es: { dockTuner: "Diapasón", dockMetro: "Metrónomo", tunerName: "Afinador", metronome: "Metrónomo",
+          violin: "Violín", guitar: "Guitarra", chromatic: "Cromático", instrument: "Instrumento",
+          octave: "Octava", octaveAria: "Cambiar la octava de las notas", octaveDown: "Bajar una octava", octaveUp: "Subir una octava",
+          detected: "Nota detectada", backToChoice: "Volver a la pantalla de inicio",
+          a4Title: "La de referencia (A4)", a4Card: "Calibración del La de referencia", a4Default: "predeterminado 440",
+          a4Minus: "Disminuir 1 Hz", a4Plus: "Aumentar 1 Hz", a4Slider: "Frecuencia del La 4 (392 a 466 Hz)",
+          playAString: "Toca una cuerda…", listening: "Escuchando… toca una cuerda",
+          refPlaying: "Referencia sonando · {n} — la escucha se pausa mientras suena el tono", target: "objetivo",
+          tuned: "Afinado ✓", tooHigh: "Un poco alto — afloja la cuerda", tooLow: "Un poco bajo — aprieta la cuerda",
+          tunedWord: "afinado", highWord: "un poco alto", lowWord: "un poco bajo",
+          micOff: "Micrófono apagado — toca para activar la escucha.",
+          micOn: "Escuchando — la escucha se pausa solo mientras suena un tono de la app",
+          micBlocked: "Micrófono bloqueado — toca aquí para intentarlo de nuevo, o permite el acceso en los ajustes del navegador.",
+          micInvalid: "El navegador bloqueó el micrófono de esta pestaña/ventana — para desbloquearlo, ciérrala y vuelve a abrirla (la pestaña en Safari; la app, desde la pantalla de inicio).",
+          micRetry: "No pude encender el micrófono ahora — toca aquí para intentarlo de nuevo.",
+          micInterrupted: "La escucha se interrumpió — toca aquí para reactivar el micrófono.",
+          micConnecting: "Conectando con el micrófono…", micReconnecting: "Reconectando con el micrófono…",
+          micNoAccess: "Este navegador no permite el acceso al micrófono aquí — los tonos de referencia siguen disponibles.",
+          micSlow: "El micrófono está tardando en responder — toca aquí para intentarlo de nuevo.",
+          play: "Tocar", stop: "Parar", playStopAria: "Tocar o parar el metrónomo",
+          bpmAria: "Ajuste fino del tempo", bpmDown: "Disminuir el tempo — mantén para repetir", bpmUp: "Aumentar el tempo — mantén para repetir",
+          beatsAria: "Tiempos del compás — toca un segmento de un tiempo para seleccionar la fuerza de su acento",
+          subAndSig: "Subdivisión y compás", subdivision: "Subdivisión", sig: "Compás",
+          dialTap: "TOCA PARA MARCAR EL TIEMPO", dialTurn: "GIRA PARA AJUSTAR",
+          stringsTap: "Cuerdas · toca para oír el tono", notesTap: "Notas · toca para oír el tono",
+          subdivNames: ["Negra", "Dos corcheas", "Silencio y corchea", "Tresillo", "Tresillo con silencio al inicio", "Tresillo con silencio en el medio", "Tresillo con silencio al final", "Cuatro semicorcheas"],
+          accentLevels: ["mudo", "débil", "medio", "fuerte"] },
+        fr: { dockTuner: "Diapason", dockMetro: "Métronome", tunerName: "Accordeur", metronome: "Métronome",
+          violin: "Violon", guitar: "Guitare", chromatic: "Chromatique", instrument: "Instrument",
+          octave: "Octave", octaveAria: "Changer l'octave des notes", octaveDown: "Descendre d'une octave", octaveUp: "Monter d'une octave",
+          detected: "Note détectée", backToChoice: "Retour à l'écran de choix",
+          a4Title: "La de référence (A4)", a4Card: "Étalonnage du La de référence", a4Default: "défaut 440",
+          a4Minus: "Diminuer de 1 Hz", a4Plus: "Augmenter de 1 Hz", a4Slider: "Fréquence du La 4 (392 à 466 Hz)",
+          playAString: "Jouez une corde…", listening: "Écoute… jouez une corde",
+          refPlaying: "Référence en cours · {n} — l'écoute se met en pause pendant le son", target: "cible",
+          tuned: "Accordé ✓", tooHigh: "Un peu trop haut — détendez la corde", tooLow: "Un peu trop bas — tendez la corde",
+          tunedWord: "accordé", highWord: "un peu trop haut", lowWord: "un peu trop bas",
+          micOff: "Microphone éteint — touchez pour activer l'écoute.",
+          micOn: "Écoute en cours — elle se met en pause seulement pendant un son de l'app",
+          micBlocked: "Microphone bloqué — touchez ici pour réessayer, ou autorisez l'accès dans les réglages du navigateur.",
+          micInvalid: "Le navigateur a verrouillé le microphone de cet onglet/cette fenêtre — pour le déverrouiller, fermez-le et rouvrez-le (l'onglet dans Safari ; l'app, depuis l'écran d'accueil).",
+          micRetry: "Impossible d'allumer le microphone pour le moment — touchez ici pour réessayer.",
+          micInterrupted: "L'écoute a été interrompue — touchez ici pour réactiver le microphone.",
+          micConnecting: "Connexion au microphone…", micReconnecting: "Reconnexion au microphone…",
+          micNoAccess: "Ce navigateur ne permet pas l'accès au microphone ici — les sons de référence restent disponibles.",
+          micSlow: "Le microphone met trop longtemps à répondre — touchez ici pour réessayer.",
+          play: "Lire", stop: "Arrêter", playStopAria: "Lire ou arrêter le métronome",
+          bpmAria: "Réglage fin du tempo", bpmDown: "Diminuer le tempo — maintenir pour répéter", bpmUp: "Augmenter le tempo — maintenir pour répéter",
+          beatsAria: "Temps de la mesure — touchez un segment d'un temps pour choisir la force de son accent",
+          subAndSig: "Subdivision et mesure", subdivision: "Subdivision", sig: "Mesure",
+          dialTap: "TOUCHEZ POUR BATTRE LE TEMPO", dialTurn: "TOURNEZ POUR RÉGLER",
+          stringsTap: "Cordes · touchez pour entendre le son", notesTap: "Notes · touchez pour entendre le son",
+          subdivNames: ["Noire", "Deux croches", "Silence et croche", "Triolet", "Triolet avec silence au début", "Triolet avec silence au milieu", "Triolet avec silence à la fin", "Quatre doubles-croches"],
+          accentLevels: ["muet", "faible", "moyen", "fort"] },
+        de: { dockTuner: "Stimmgabel", dockMetro: "Metronom", tunerName: "Stimmgerät", metronome: "Metronom",
+          violin: "Violine", guitar: "Gitarre", chromatic: "Chromatisch", instrument: "Instrument",
+          octave: "Oktave", octaveAria: "Oktave der Noten wechseln", octaveDown: "Eine Oktave tiefer", octaveUp: "Eine Oktave höher",
+          detected: "Erkannte Note", backToChoice: "Zurück zur Auswahl",
+          a4Title: "Referenz-A (A4)", a4Card: "Kalibrierung des Referenz-A", a4Default: "Standard 440",
+          a4Minus: "1 Hz verringern", a4Plus: "1 Hz erhöhen", a4Slider: "Frequenz des A4 (392 bis 466 Hz)",
+          playAString: "Spielen Sie eine Saite…", listening: "Höre zu… spielen Sie eine Saite",
+          refPlaying: "Referenz spielt · {n} — das Hören pausiert, solange der Ton klingt", target: "Ziel",
+          tuned: "Gestimmt ✓", tooHigh: "Etwas zu hoch — lockern Sie die Saite", tooLow: "Etwas zu tief — spannen Sie die Saite",
+          tunedWord: "gestimmt", highWord: "etwas zu hoch", lowWord: "etwas zu tief",
+          micOff: "Mikrofon aus — tippen, um das Hören zu starten.",
+          micOn: "Höre zu — pausiert nur, solange ein Ton der App klingt",
+          micBlocked: "Mikrofon blockiert — tippen Sie hier, um es erneut zu versuchen, oder erlauben Sie den Zugriff in den Browser-Einstellungen.",
+          micInvalid: "Der Browser hat das Mikrofon dieses Tabs/Fensters gesperrt — zum Entsperren schließen und erneut öffnen (den Tab in Safari; die App vom Startbildschirm).",
+          micRetry: "Das Mikrofon konnte gerade nicht eingeschaltet werden — tippen Sie hier, um es erneut zu versuchen.",
+          micInterrupted: "Das Hören wurde unterbrochen — tippen Sie hier, um das Mikrofon zu reaktivieren.",
+          micConnecting: "Verbinde mit dem Mikrofon…", micReconnecting: "Verbinde erneut mit dem Mikrofon…",
+          micNoAccess: "Dieser Browser erlaubt hier keinen Mikrofonzugriff — die Referenztöne bleiben verfügbar.",
+          micSlow: "Das Mikrofon antwortet zu langsam — tippen Sie hier, um es erneut zu versuchen.",
+          play: "Start", stop: "Stopp", playStopAria: "Metronom starten oder stoppen",
+          bpmAria: "Feineinstellung des Tempos", bpmDown: "Tempo verringern — halten zum Wiederholen", bpmUp: "Tempo erhöhen — halten zum Wiederholen",
+          beatsAria: "Schläge des Takts — tippen Sie auf ein Segment eines Schlags, um seine Akzentstärke zu wählen",
+          subAndSig: "Unterteilung und Taktart", subdivision: "Unterteilung", sig: "Taktart",
+          dialTap: "TIPPEN ZUM TEMPO MARKIEREN", dialTurn: "DREHEN ZUM EINSTELLEN",
+          stringsTap: "Saiten · tippen, um den Ton zu hören", notesTap: "Noten · tippen, um den Ton zu hören",
+          subdivNames: ["Viertelnote", "Zwei Achtelnoten", "Pause und Achtelnote", "Triole", "Triole mit Pause am Anfang", "Triole mit Pause in der Mitte", "Triole mit Pause am Ende", "Vier Sechzehntelnoten"],
+          accentLevels: ["stumm", "schwach", "mittel", "stark"] },
+        it: { dockTuner: "Diapason", dockMetro: "Metronomo", tunerName: "Accordatore", metronome: "Metronomo",
+          violin: "Violino", guitar: "Chitarra", chromatic: "Cromatico", instrument: "Strumento",
+          octave: "Ottava", octaveAria: "Cambiare l'ottava delle note", octaveDown: "Scendere di un'ottava", octaveUp: "Salire di un'ottava",
+          detected: "Nota rilevata", backToChoice: "Torna alla schermata di scelta",
+          a4Title: "La di riferimento (A4)", a4Card: "Calibrazione del La di riferimento", a4Default: "predefinito 440",
+          a4Minus: "Diminuire di 1 Hz", a4Plus: "Aumentare di 1 Hz", a4Slider: "Frequenza del La 4 (da 392 a 466 Hz)",
+          playAString: "Suona una corda…", listening: "In ascolto… suona una corda",
+          refPlaying: "Riferimento in riproduzione · {n} — l'ascolto si mette in pausa mentre suona il tono", target: "obiettivo",
+          tuned: "Accordato ✓", tooHigh: "Un po' alto — allenta la corda", tooLow: "Un po' basso — tendi la corda",
+          tunedWord: "accordato", highWord: "un po' alto", lowWord: "un po' basso",
+          micOff: "Microfono spento — tocca per attivare l'ascolto.",
+          micOn: "In ascolto — si mette in pausa solo mentre suona un tono dell'app",
+          micBlocked: "Microfono bloccato — tocca qui per riprovare, o consenti l'accesso nelle impostazioni del browser.",
+          micInvalid: "Il browser ha bloccato il microfono di questa scheda/finestra — per sbloccarlo, chiudila e riaprila (la scheda in Safari; l'app, dalla schermata Home).",
+          micRetry: "Non sono riuscito ad accendere il microfono ora — tocca qui per riprovare.",
+          micInterrupted: "L'ascolto è stato interrotto — tocca qui per riattivare il microfono.",
+          micConnecting: "Connessione al microfono…", micReconnecting: "Riconnessione al microfono…",
+          micNoAccess: "Questo browser non consente l'accesso al microfono qui — i toni di riferimento restano disponibili.",
+          micSlow: "Il microfono impiega troppo a rispondere — tocca qui per riprovare.",
+          play: "Suona", stop: "Ferma", playStopAria: "Suona o ferma il metronomo",
+          bpmAria: "Regolazione fine del tempo", bpmDown: "Diminuire il tempo — tieni premuto per ripetere", bpmUp: "Aumentare il tempo — tieni premuto per ripetere",
+          beatsAria: "Battiti della misura — tocca un segmento di un battito per selezionare la forza del suo accento",
+          subAndSig: "Suddivisione e tempo in chiave", subdivision: "Suddivisione", sig: "Tempo in chiave",
+          dialTap: "TOCCA PER SEGNARE IL TEMPO", dialTurn: "GIRA PER REGOLARE",
+          stringsTap: "Corde · tocca per sentire il tono", notesTap: "Note · tocca per sentire il tono",
+          subdivNames: ["Semiminima", "Due crome", "Pausa e croma", "Terzina", "Terzina con pausa all'inizio", "Terzina con pausa nel mezzo", "Terzina con pausa alla fine", "Quattro semicrome"],
+          accentLevels: ["muto", "debole", "medio", "forte"] }
+      };
+      var T = I18N[LANG];
+      /* Rótulos do dock pra moldura nativa, no idioma ativo. */
+      window.__kommaDockLabels = { tuner: T.dockTuner, metro: T.dockMetro };
+      function stringWord(n) {
+        if (LANG === "en") { var suf = n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"; return n + suf + " string"; }
+        if (LANG === "es") return n + "ª cuerda";
+        if (LANG === "fr") return n === 1 ? "1re corde" : n + "e corde";
+        if (LANG === "de") return n + ". Saite";
+        if (LANG === "it") return n + "ª corda";
+        return n + "ª corda";
+      }
+      function beatAria(idx, lvl) {
+        var lvlName = T.accentLevels[lvl];
+        if (LANG === "en") return "Beat " + idx + ": " + lvlName + " accent — tap a segment to select the accent strength";
+        if (LANG === "es") return "Tiempo " + idx + ": acento " + lvlName + " — toca un segmento para seleccionar la fuerza del acento";
+        if (LANG === "fr") return "Temps " + idx + " : accent " + lvlName + " — touchez un segment pour choisir la force de l'accent";
+        if (LANG === "de") return "Schlag " + idx + ": Akzent " + lvlName + " — tippen Sie auf ein Segment, um die Akzentstärke zu wählen";
+        if (LANG === "it") return "Battito " + idx + ": accento " + lvlName + " — tocca un segmento per selezionare la forza dell'accento";
+        return "Batida " + idx + ": acento " + lvlName + " — toque num segmento para selecionar a força do acento";
+      }
+      function beatsPerMeasure(v) {
+        if (LANG === "en") return v + (v === 1 ? " beat per measure" : " beats per measure");
+        if (LANG === "es") return v + (v === 1 ? " tiempo por compás" : " tiempos por compás");
+        if (LANG === "fr") return v + (v === 1 ? " temps par mesure" : " temps par mesure");
+        if (LANG === "de") return v + (v === 1 ? " Schlag pro Takt" : " Schläge pro Takt");
+        if (LANG === "it") return v + (v === 1 ? " battito per misura" : " battiti per misura");
+        return v + (v === 1 ? " batida por compasso" : " batidas por compasso");
+      }
+      function beatUnit(v) {
+        if (LANG === "en") return "Beat unit: " + v;
+        if (LANG === "es") return "Figura del tiempo: " + v;
+        if (LANG === "fr") return "Figure du temps : " + v;
+        if (LANG === "de") return "Schlagfigur: " + v;
+        if (LANG === "it") return "Figura del battito: " + v;
+        return "Figura da batida: " + v;
+      }
+      function attemptsText(n, secsStr) {
+        if (LANG === "en") return n + (n === 1 ? " attempt in " : " attempts in ") + secsStr + " s";
+        if (LANG === "es") return n + (n === 1 ? " intento en " : " intentos en ") + secsStr + " s";
+        if (LANG === "fr") return n + (n === 1 ? " tentative en " : " tentatives en ") + secsStr + " s";
+        if (LANG === "de") return n + (n === 1 ? " Versuch in " : " Versuche in ") + secsStr + " s";
+        if (LANG === "it") return n + (n === 1 ? " tentativo in " : " tentativi in ") + secsStr + " s";
+        return n + (n === 1 ? " tentativa em " : " tentativas em ") + secsStr + " s";
+      }
+
       /* ================= Constantes musicais ================= */
       var NOTE_LETTERS = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
       var NOTE_NAMES_PT = ["Dó", "Dó sustenido", "Ré", "Ré sustenido", "Mi", "Fá", "Fá sustenido", "Sol", "Sol sustenido", "Lá", "Lá sustenido", "Si"];
 
       var INSTRUMENTS = {
         violin: {
-          label: "Cordas · toque para ouvir o tom",
+          label: "strings",
           cls: "violin",
           strings: [
             { midi: 55, label: "4ª corda" },
@@ -1515,7 +1790,7 @@
           ]
         },
         guitar: {
-          label: "Cordas · toque para ouvir o tom",
+          label: "strings",
           cls: "guitar",
           strings: [
             { midi: 40, label: "6ª corda" },
@@ -1527,7 +1802,7 @@
           ]
         },
         chromatic: {
-          label: "Notas · toque para ouvir o tom",
+          label: "notes",
           cls: "chromatic",
           strings: [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71].map(function (m) {
             return { midi: m, label: "" };
@@ -1573,6 +1848,8 @@
       var hapticCenterArmed = true;  // pulso duplo de "cravou no centro" pronto
       var hapticMidi = -1;           // nota alvo do último ciclo tátil
       var needleLockOn = false;      // a travazinha do centro está engatada (ímã + encaixe visual)
+      var proxMidi = -1, proxFrames = 0, proxLastBuzzAt = 0; // orientação tátil por proximidade (v77): leitura estável, cadência e direção
+      var lastLiveKey = "";          // último anúncio do leitor de tela (nota+estado) — anuncia só na mudança
 
       /* ================= Elementos ================= */
       function el(id) { return document.getElementById(id); }
@@ -1583,6 +1860,50 @@
           stringsGrid = el("stringsGrid"),
           stringsViewport = el("stringsViewport"), octVal = el("octVal"),
           displayEl = document.querySelector(".display");
+
+      /* Aplica o idioma ativo aos textos e aria-labels estáticos
+         do HTML (o script principal roda antes do véu levantar,
+         então nenhum texto em português pisca pra quem usa outro
+         idioma). Os textos dinâmicos leem T direto nas funções. */
+      function applyI18n() {
+        document.title = T.tunerName;
+        document.querySelectorAll(".segmented button[data-inst]").forEach(function (b) {
+          b.textContent = T[b.dataset.inst] || b.textContent;
+        });
+        var instSegEl = el("instSeg"); if (instSegEl) instSegEl.setAttribute("aria-label", T.instrument);
+        var octLabelEl = document.querySelector(".oct-label"); if (octLabelEl) octLabelEl.textContent = T.octave;
+        var octPill = document.querySelector(".instrument-row .octave-pill"); if (octPill) octPill.setAttribute("aria-label", T.octaveAria);
+        el("octMinus").setAttribute("aria-label", T.octaveDown);
+        el("octPlus").setAttribute("aria-label", T.octaveUp);
+        var dispSec = document.querySelector(".display"); if (dispSec) dispSec.setAttribute("aria-label", T.detected);
+        el("brandKBtn").setAttribute("aria-label", T.backToChoice);
+        el("metroHomeBtn").setAttribute("aria-label", T.backToChoice);
+        el("modeMetroBtn").setAttribute("aria-label", T.metronome);
+        el("waitTunerBtn").setAttribute("aria-label", T.tunerName);
+        el("waitMetroBtn").setAttribute("aria-label", T.metronome);
+        el("metroForkBtn").setAttribute("aria-label", T.tunerName);
+        var metroDisp = document.querySelector(".metro-display"); if (metroDisp) metroDisp.setAttribute("aria-label", T.metronome);
+        var a4Card = document.querySelector(".a4-card"); if (a4Card) a4Card.setAttribute("aria-label", T.a4Card);
+        var a4Title = document.querySelector(".a4-card .card-title"); if (a4Title) a4Title.textContent = T.a4Title;
+        el("a4Reset").textContent = T.a4Default;
+        el("a4Minus").setAttribute("aria-label", T.a4Minus);
+        el("a4Plus").setAttribute("aria-label", T.a4Plus);
+        el("a4Slider").setAttribute("aria-label", T.a4Slider);
+        var hints = document.querySelectorAll(".dial-hint textPath");
+        if (hints[0]) hints[0].textContent = T.dialTap;
+        if (hints[1]) hints[1].textContent = T.dialTurn;
+        var bpmPill = document.querySelector("#metroScreen .octave-pill"); if (bpmPill) bpmPill.setAttribute("aria-label", T.bpmAria);
+        el("bpmMinus").setAttribute("aria-label", T.bpmDown);
+        el("bpmPlus").setAttribute("aria-label", T.bpmUp);
+        var playSeg = document.querySelector("#metroScreen .segmented"); if (playSeg) playSeg.setAttribute("aria-label", T.playStopAria);
+        el("metroPlayBtn").setAttribute("aria-label", T.play);
+        var playLbl = el("metroPlayLabel"); if (playLbl) playLbl.textContent = T.play;
+        el("metroBeats").setAttribute("aria-label", T.beatsAria);
+        var metroOpts = document.querySelector(".metro-options"); if (metroOpts) metroOpts.setAttribute("aria-label", T.subAndSig);
+        el("subBar").setAttribute("aria-label", T.subdivision);
+        var sigBarEl = document.querySelector(".sig-bar"); if (sigBarEl) sigBarEl.setAttribute("aria-label", T.sig);
+      }
+      applyI18n();
 
       /* Tiques do medidor */
       (function buildTicks() {
@@ -1628,7 +1949,7 @@
         return { letter: NOTE_LETTERS[idx], name: NOTE_NAMES_PT[idx], octave: Math.floor(midi / 12) - 1 };
       }
       function fmtHz(f) {
-        return f.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        return f.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
       }
 
       /* ================= Áudio: tom de referência (mais alto) ================= */
@@ -1935,7 +2256,7 @@
           }, (fade + 0.1) * 1000);
         } catch (e) { /* contexto já fechado */ }
         refreshPlayingUI();
-        if (listening) setDisplayIdle("Escutando… toque uma corda");
+        if (listening) setDisplayIdle(T.listening);
         else if (micNeedsTap || micPausedByLeave) setWaitingInvite();
         reacquireMicAfterTone();
       }
@@ -1961,7 +2282,7 @@
         var p = noteParts(midi);
         noteLetter.innerHTML = p.letter + "<small>" + p.octave + "</small>";
         noteLetter.className = "note-letter";
-        noteName.textContent = "Referência tocando · " + p.name + " — a escuta pausa enquanto o tom soa";
+        noteName.textContent = T.refPlaying.replace("{n}", p.name);
         freqReadout.textContent = fmtHz(freq);
         centsReadout.textContent = "±0 cents";
         centsReadout.className = "cents-badge";
@@ -1988,7 +2309,7 @@
           btn.dataset.midi = midi;
           btn.innerHTML =
             '<span class="s-note">' + p.letter + "<small>" + p.octave + "</small></span>" +
-            '<span class="s-sub">' + (s.label ? s.label + " · " : "") + p.name + "</span>" +
+            '<span class="s-sub">' + (s.label ? stringWord(parseInt(s.label, 10)) + " · " : "") + p.name + "</span>" +
             '<span class="s-hz">' + fmtHz(f) + " Hz</span>";
           btn.addEventListener("click", function () {
             if (Date.now() < suppressClickUntil) return; // foi um arrastar, não um toque
@@ -2139,7 +2460,8 @@
             max: (btns.length - 1) * (w + 2),
             startX: e.clientX,
             moved: false,
-            tx: 0
+            tx: 0,
+            curIdx: (function () { var c = 0; btns.forEach(function (b, i) { if (b.classList.contains("active")) c = i; }); return c; })()
           };
           try { seg.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o move segue pelo alvo */ }
         });
@@ -2156,6 +2478,10 @@
           var frac = pos - Math.floor(pos);
           var stretch = 1 + 0.09 * Math.sin(Math.PI * Math.min(1, Math.max(0, frac)));
           lens.style.transform = "translateX(" + tx + "px) scaleX(" + stretch.toFixed(3) + ")";
+          var underI = Math.round(tx / drag.step);
+          if (underI < 0) underI = 0;
+          if (underI > btns.length - 1) underI = btns.length - 1;
+          if (underI !== drag.curIdx) { drag.curIdx = underI; buzz(8); }
         });
         function endDrag(e, commit) {
           if (!drag || e.pointerId !== drag.id) return;
@@ -2168,6 +2494,7 @@
             if (idx < 0) idx = 0;
             if (idx > btns.length - 1) idx = btns.length - 1;
             btns[idx].click();
+            buzz([12, 30, 18]);
             suppressClick = true;
             setTimeout(function () { suppressClick = false; }, 350);
           }
@@ -2238,7 +2565,7 @@
       }
       function setA4(v, fromSlider) {
         a4 = Math.min(466, Math.max(392, Math.round(v * 2) / 2));
-        a4Value.textContent = a4.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+        a4Value.textContent = a4.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
         if (!fromSlider) a4Slider.value = a4;
         sliderFill(a4Slider);
         savePrefs();
@@ -2479,6 +2806,34 @@
         hapticCenterArmed = true;
         hapticMidi = -1;
         needleLockOn = false;
+        proxMidi = -1; proxFrames = 0; proxLastBuzzAt = 0;
+      }
+      /* ORIENTAÇÃO TÁTIL POR PROXIMIDADE (v77 — linguagem tátil
+         pra pessoas cegas, como um sensor de estacionamento):
+         enquanto há leitura ESTÁVEL (a mesma nota por pelo menos
+         3 quadros de análise), pulsos discretos repetidos cuja
+         CADÊNCIA acelera ao aproximar do centro — longe
+         (|cents| > 20) a cada ~900 ms; meio (10–20) a cada
+         ~600 ms; perto (5–10) a cada ~350 ms — e cuja FORMA diz
+         a direção: abaixo do alvo (bemol, cents < 0) um pulso
+         único curto; acima (sustenido, cents > 0) um pulso duplo
+         curto. Na zona verde e no centro (|cents| ≤ 5) quem fala
+         são os padrões de sucesso já aprovados ([55,40,55] e
+         [70,45,70,45,110], em updateHaptics) — a orientação
+         cala. Nada de vibração contínua: só pulsos discretos
+         com intervalo mínimo de 350 ms. */
+      function proximityGuide(cents, midi) {
+        if (midi !== proxMidi) { proxMidi = midi; proxFrames = 0; }
+        proxFrames++;
+        if (proxFrames < 3) return;
+        var absC = Math.abs(cents);
+        if (absC <= 5) return;
+        var interval = absC > 20 ? 900 : absC > 10 ? 600 : 350;
+        var now = Date.now();
+        if (now - proxLastBuzzAt < interval) return;
+        proxLastBuzzAt = now;
+        if (cents < 0) buzz(18);
+        else buzz([14, 40, 14]);
       }
       function updateHaptics(absCents, midi) {
         if (midi !== hapticMidi) { // trocou a nota alvo: ciclo novo
@@ -2530,8 +2885,8 @@
         resetHaptics();
         noteLetter.textContent = "–";
         noteLetter.className = "note-letter idle";
-        noteName.textContent = msg || "Toque uma corda…";
-        freqReadout.textContent = "0,0";
+        noteName.textContent = msg || T.playAString;
+        freqReadout.textContent = fmtHz(0);
         centsReadout.textContent = "±0 cents";
         centsReadout.className = "cents-badge";
         needle.classList.remove("on");
@@ -2550,7 +2905,7 @@
          bloqueado (permissão negada) não passa por aqui: continua como
          está, no cartão amarelo abaixo do visor. */
       function setWaitingInvite() {
-        setDisplayIdle("Toque uma corda…");
+        setDisplayIdle(T.playAString);
         if (displayEl) displayEl.classList.add("is-waiting");
       }
 
@@ -2584,7 +2939,7 @@
         var absC = Math.abs(displayCents);
         var state = absC <= 5 ? "tuned" : (absC <= 20 ? "near" : "far");
         noteLetter.className = "note-letter" + (state === "tuned" ? " tuned" : "");
-        noteName.textContent = p.name + " · alvo " + fmtHz(freqFromMidi(midi)) + " Hz";
+        noteName.textContent = p.name + " · " + T.target + " " + fmtHz(freqFromMidi(midi)) + " Hz";
 
         freqReadout.textContent = fmtHz(freq);
         var cInt = Math.round(displayCents);
@@ -2596,11 +2951,18 @@
         needle.className = "needle on " + state;
         meterZone.classList.toggle("tuned", state === "tuned");
 
-        if (state === "tuned") { verdict.textContent = "Afinado ✓"; verdict.className = "verdict tuned"; }
-        else if (displayCents > 0) { verdict.textContent = "Um pouco alto — afrouxe a corda"; verdict.className = "verdict"; }
-        else { verdict.textContent = "Um pouco baixo — aperte a corda"; verdict.className = "verdict"; }
+        if (state === "tuned") { verdict.textContent = T.tuned; verdict.className = "verdict tuned"; }
+        else if (displayCents > 0) { verdict.textContent = T.tooHigh; verdict.className = "verdict"; }
+        else { verdict.textContent = T.tooLow; verdict.className = "verdict"; }
 
         updateHaptics(absC, midi);
+        proximityGuide(displayCents, midi);
+        var liveKey = midi + ":" + state;
+        if (liveKey !== lastLiveKey) {
+          lastLiveKey = liveKey;
+          var lr = el("liveReadout");
+          if (lr) lr.textContent = p.name + " — " + (state === "tuned" ? T.tunedWord : (displayCents > 0 ? T.highWord : T.lowWord));
+        }
         markDetectedString(midi);
       }
 
@@ -2640,6 +3002,7 @@
               freqHistory.push(f);
               if (freqHistory.length > 5) freqHistory.shift();
               var sorted = freqHistory.slice().sort(function (a, b) { return a - b; });
+              if (!noteShown) buzz([30, 45, 30]); // "achei": primeira nota detectada após o silêncio (v77)
               updateDisplay(sorted[Math.floor(sorted.length / 2)]);
             }
           }
@@ -2649,7 +3012,7 @@
             noteShown = false;
             freqHistory = [];
             displayCents = 0;
-            setDisplayIdle("Escutando… toque uma corda");
+            setDisplayIdle(T.listening);
           }
         }
         rafId = requestAnimationFrame(detectLoop);
@@ -2706,7 +3069,8 @@
         var n = el("micNotice");
         if (!n) return;
         if (state === "blocked" || state === "retry" || state === "connecting") {
-          n.textContent = msg || "Microfone desligado — toque para ativar a escuta.";
+          if (state !== "connecting") buzz([16, 45, 16, 45, 16]); // erro do microfone: três pulsos curtos (v77)
+          n.textContent = msg || T.micOff;
           // DIAGNÓSTICO TEMPORÁRIO (v39): enquanto o caso do microfone
           // pós-atualização não fecha, a faixa mostra também, em texto
           // pequeno, o NOME do erro que o navegador devolveu (o
@@ -2817,10 +3181,10 @@
         if (!micLastFailureStats) return;
         var n = el("micNotice");
         if (!n || n.hidden) return;
-        var secs = (micLastFailureStats.elapsedMs / 1000).toFixed(1).replace(".", ",");
+        var secs = (micLastFailureStats.elapsedMs / 1000).toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
         var s = document.createElement("span");
         s.className = "mic-tele";
-        s.textContent = micLastFailureStats.attempts + (micLastFailureStats.attempts === 1 ? " tentativa em " : " tentativas em ") + secs + " s";
+        s.textContent = attemptsText(micLastFailureStats.attempts, secs);
         n.appendChild(s);
         fitMicNotice(n);
       }
@@ -2832,9 +3196,9 @@
           // sem recarga automática: o teste de 29,5 s no aparelho
           // provou que a soltura não vem com o tempo, então a
           // recarga só dobrava a espera e piscava a página.
-          setMicStatus("retry", "O navegador travou o microfone desta aba/janela — para destravar, feche e abra de novo (a aba no Safari; o app, na tela de início).", name);
+          setMicStatus("retry", T.micInvalid, name);
         } else {
-          setMicStatus("retry", "Não consegui ligar o microfone agora — toque aqui para tentar de novo.", name);
+          setMicStatus("retry", T.micRetry, name);
         }
         appendMicTelemetry();
       }
@@ -2984,8 +3348,8 @@
         micNeedsTap = false;
         micPausedByLeave = false;
         freqHistory = [];
-        setMicStatus("on", "Ouvindo — a escuta pausa só enquanto um tom do app toca");
-        if (!toneNodes) setDisplayIdle("Escutando… toque uma corda");
+        setMicStatus("on", T.micOn);
+        if (!toneNodes) setDisplayIdle(T.listening);
         startLoop();
         return true;
       }
@@ -3031,7 +3395,7 @@
           var rp = audioCtx.resume();
           if (rp && rp.catch) rp.catch(function () { /* retoma no próximo toque */ });
         }
-        if (listening && !toneNodes) setDisplayIdle("Escutando… toque uma corda");
+        if (listening && !toneNodes) setDisplayIdle(T.listening);
       }
 
       /* ===== PRIMEIRO TOQUE NA NOTA: REDISPARO DO TOM (v70) =====
@@ -3225,12 +3589,12 @@
           // abre um episódio novo).
           micSilenceWatchdogAttempts = 0;
           micNeedsTap = true;
-          setMicStatus("retry", "A escuta foi interrompida — toque aqui para reativar o microfone.", "silent capture");
+          setMicStatus("retry", T.micInterrupted, "silent capture");
           setWaitingInvite();
           return;
         }
         micSilenceWatchdogAttempts++;
-        setMicStatus("connecting", "Reconectando ao microfone…");
+        setMicStatus("connecting", T.micReconnecting);
         startListening(true);
       }
 
@@ -3393,7 +3757,7 @@
               // "Conectando ao microfone…", sem nome de erro e sem
               // texto de falha — a falha honesta é só no fim de tudo.
               micLadderActive = true;
-              setMicStatus("connecting", "Conectando ao microfone…");
+              setMicStatus("connecting", T.micConnecting);
               return new Promise(function (resolve) { setTimeout(resolve, isDelay); }).then(tryOnce);
             }
             if (retryIndex >= MIC_RETRY_DELAYS.length) throw err;
@@ -3573,7 +3937,7 @@
         // diagnóstico temporário da v39) em vez de sumir em silêncio:
         // a escuta morreu sem erro de pedido, e a faixa é o caminho
         // de reativação de sempre.
-        setMicStatus("retry", "A escuta foi interrompida — toque aqui para reativar o microfone.", staleDetail);
+        setMicStatus("retry", T.micInterrupted, staleDetail);
         setWaitingInvite();
         return true;
       }
@@ -3642,7 +4006,7 @@
         if (micPausedByLeave) return false; // pausa deliberada: quem religa é o toque, como sempre
         if (micAutoReacquireAttempts >= MIC_AUTO_REACQUIRE_LIMIT) return false;
         micAutoReacquireAttempts++;
-        setMicStatus("connecting", "Reconectando ao microfone…");
+        setMicStatus("connecting", T.micReconnecting);
         // Espera curta antes do pedido: o sistema termina de desfazer
         // a captura morta — pedir no mesmo instante é o terreno do
         // InvalidStateError (a escada do pedido absorve o resto).
@@ -3687,7 +4051,7 @@
         // gesto, sem depender da faixa de reserva abaixo.
         if (!wasArmed && micPausedByLeave && micEverGranted) micReacquireOnReturn = true;
         micNeedsTap = true;
-        setMicStatus("retry", "A escuta foi interrompida — toque aqui para reativar o microfone.", "track ended");
+        setMicStatus("retry", T.micInterrupted, "track ended");
       }
 
       /* Saiu da vista (ou voltou à tela de escolha): a escuta PAUSA
@@ -3843,6 +4207,7 @@
          vigia de silêncio da volta (v72, ver
          checkMicSilenceWatchdog) a derruba e readquire uma vez. */
       function returnToChoice() {
+        buzz([18, 35, 18]); // troca de modo: pulso de confirmação (v77)
         micPausedByLeave = true;
         if (toneNodes) stopTone(true);
         stopListeningForLeave(true);
@@ -3899,7 +4264,7 @@
           // API ausente NÃO é permissão negada: faixa neutra, sem
           // marcar bloqueio — nenhum getUserMedia real foi tentado.
           micNeedsTap = true;
-          setMicStatus("retry", "Este navegador não permite acesso ao microfone aqui — os tons de referência continuam disponíveis.");
+          setMicStatus("retry", T.micNoAccess);
           return;
         }
 
@@ -3938,7 +4303,7 @@
         micWatchdogTimer = setTimeout(function () {
           if (attempt !== micAttemptSeq) return; // uma tentativa mais nova assumiu: nem o texto é desta
           if (micLadderActive) return; // a escada do InvalidStateError está repetindo: a faixa mostra "Conectando ao microfone…" e o vigia não a sobrescreve
-          setMicStatus("retry", "O microfone está demorando para responder — toque aqui para tentar de novo.");
+          setMicStatus("retry", T.micSlow);
         }, 4000);
         // O PEDIDO, enfim — a primeira operação de áudio do gesto,
         // síncrona a partir do toque, sem nenhum await, criação de
@@ -3988,7 +4353,7 @@
             micPausedByLeave = false;
             micReacquireOnReturn = false;
             freqHistory = [];
-            setMicStatus("on", "Ouvindo — a escuta pausa só enquanto um tom do app toca");
+            setMicStatus("on", T.micOn);
             // PRIMEIRO TOQUE NA NOTA (correção pedida pelo Jonas,
             // 2026-12-12): se o toque que armou esta escuta foi numa
             // nota/corda, o tom dela JÁ começou — mas o
@@ -4011,7 +4376,7 @@
             // redisparado sobre o contexto assentado — o primeiro
             // toque soa a nota, sem toque morto.
             if (toneNodes) { micReleasedForTone = false; releaseMicForTone(); scheduleToneSettleCheck(0); }
-            if (!toneNodes) setDisplayIdle("Escutando… toque uma corda");
+            if (!toneNodes) setDisplayIdle(T.listening);
             startLoop();
           })
           .catch(function (err) {
@@ -4024,7 +4389,7 @@
               // um getUserMedia real: é a ÚNICA via que pode mostrar a
               // faixa de "bloqueado".
               micDenied = true;
-              setMicStatus("blocked", "Microfone bloqueado — toque aqui para tentar de novo, ou libere a permissão nas configurações do navegador.", err && err.name ? err.name : "");
+              setMicStatus("blocked", T.micBlocked, err && err.name ? err.name : "");
             } else {
               // Qualquer outra rejeição (interrupção, aparelho ocupado,
               // contexto sem acesso ao microfone...) NÃO é bloqueio e
@@ -4270,7 +4635,7 @@
         });
         octVal.textContent = fmtOctave(octaveShift);
         a4Slider.value = a4;
-        a4Value.textContent = a4.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+        a4Value.textContent = a4.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
         sliderFill(a4Slider);
         renderStrings(0);
         freqHistory = [];
@@ -4768,6 +5133,18 @@
         var silent = !!(opts && opts.silent);
         var cards = el("metroBeats").children;
         for (var i = 0; i < cards.length; i++) cards[i].classList.toggle("now", i === beat);
+        /* BATIDA NO TATO (v77): cada batida que SOA vibra com a
+           força do seu nível — forte = padrão cheio [60,40,60];
+           média = pulso firme único (45 ms); fraca = pulso leve
+           (22 ms); subdivisão = pulso bem leve (10 ms); batida
+           muda (silent) = nada. Pra quem não ouve o clique, o
+           metrônomo existe no tato. */
+        if (!silent) {
+          if (isSub) buzz(10);
+          else if (level >= 3) buzz([60, 40, 60]);
+          else if (level === 2) buzz(45);
+          else if (level === 1) buzz(22);
+        }
         var glow = el("dialGlow");
         if (glow && glow.animate && !reduceMotion) {
           try {
@@ -4859,6 +5236,7 @@
         requestAnimationFrame(metroDrawLoop);
       }
       function metroStart() {
+        buzz([30, 45, 30, 45, 60]); // ligar o metrônomo: padrão ascendente, distinto do desligar (v77)
         cancelPendingExitSuspend(); // som novo dentro da janela da saída: o contexto não dorme
         var ctx = ensureCtx();
         if (ctx.state === "suspended" || ctx.state === "interrupted") {
@@ -4884,11 +5262,12 @@
         if (metroTimer) clearInterval(metroTimer);
         metroTimer = setInterval(metroSchedulerTick, 25);
         metroPlayBtn.classList.add("playing");
-        metroPlayBtn.setAttribute("aria-label", "Parar");
-        el("metroPlayLabel").textContent = "Parar";
+        metroPlayBtn.setAttribute("aria-label", T.stop);
+        el("metroPlayLabel").textContent = T.stop;
         requestAnimationFrame(metroDrawLoop);
       }
       function metroStop() {
+        if (metro.playing) buzz([60, 45, 30]); // desligar: padrão descendente (v77)
         if (metroTimer) { clearInterval(metroTimer); metroTimer = null; }
         metro.playing = false;
         metroQueue = [];
@@ -4911,9 +5290,9 @@
         }
         if (metroPlayBtn) {
           metroPlayBtn.classList.remove("playing");
-          metroPlayBtn.setAttribute("aria-label", "Tocar");
+          metroPlayBtn.setAttribute("aria-label", T.play);
           var lbl = el("metroPlayLabel");
-          if (lbl) lbl.textContent = "Tocar";
+          if (lbl) lbl.textContent = T.play;
         }
         var beats = el("metroBeats");
         if (beats) {
@@ -4950,7 +5329,7 @@
             var b = document.createElement("button");
             b.type = "button";
             b.className = "beat-card";
-            b.setAttribute("aria-label", "Batida " + (idx + 1) + ": acento " + ["mudo", "fraco", "médio", "forte"][lvl] + " — toque num segmento para selecionar a força do acento");
+            b.setAttribute("aria-label", beatAria(idx + 1, lvl));
             var segs = "";
             for (var sIdx = 0; sIdx < 3; sIdx++) segs += '<span class="beat-seg' + (sIdx < lvl ? " on" : "") + '"></span>';
             b.innerHTML = '<span class="beat-num">' + (idx + 1) + '</span><span class="beat-segs">' + segs + '</span>';
@@ -4997,11 +5376,14 @@
       function renderSubBar() {
         var bar = el("subBar");
         bar.innerHTML = "";
+        var lens0 = document.createElement("span");
+        lens0.className = "bar-lens"; lens0.setAttribute("aria-hidden", "true");
+        bar.appendChild(lens0);
         SUBDIVS.forEach(function (sd, i) {
           var b = document.createElement("button");
           b.type = "button";
           b.className = "sub-bar-cell" + (i === metro.sub ? " active" : "");
-          b.setAttribute("aria-label", "Subdivisão: " + sd.name);
+          b.setAttribute("aria-label", T.subdivision + ": " + (T.subdivNames[i] || sd.name));
           b.innerHTML = subdivIcon(i);
           b.addEventListener("click", function () {
             metro.sub = i;
@@ -5011,6 +5393,7 @@
           });
           bar.appendChild(b);
         });
+        syncSegLens(bar);
       }
       function setTimeSig(n, d) {
         metro.num = n;
@@ -5028,13 +5411,18 @@
         var nums = el("sigNumsBar"), dens = el("sigDensBar");
         nums.innerHTML = "";
         dens.innerHTML = "";
+        [nums, dens].forEach(function (g) {
+          var l = document.createElement("span");
+          l.className = "bar-lens"; l.setAttribute("aria-hidden", "true");
+          g.appendChild(l);
+        });
         for (var n = 1; n <= 8; n++) {
           (function (v) {
             var b = document.createElement("button");
             b.type = "button";
             b.className = "sig-bar-opt" + (v === metro.num ? " active" : "");
             b.textContent = v;
-            b.setAttribute("aria-label", v + (v === 1 ? " batida por compasso" : " batidas por compasso"));
+            b.setAttribute("aria-label", beatsPerMeasure(v));
             b.addEventListener("click", function () { playUiClick(); setTimeSig(v, metro.den); });
             nums.appendChild(b);
           })(n);
@@ -5044,11 +5432,106 @@
           b.type = "button";
           b.className = "sig-bar-opt" + (v === metro.den ? " active" : "");
           b.textContent = v;
-          b.setAttribute("aria-label", "Figura da batida: " + v);
+          b.setAttribute("aria-label", beatUnit(v));
           b.addEventListener("click", function () { playUiClick(); setTimeSig(metro.num, v); });
           dens.appendChild(b);
         });
+        syncSegLens(nums);
+        syncSegLens(dens);
       }
+
+      /* ---------- Lente + arrasto GENERALIZADOS (v77) ----------
+         O mesmo mecanismo da barra de instrumento, agora pra
+         subdivisão e pras duas barras da fórmula: Pointer Events
+         (dedo no celular, mouse no PC), limiar de ~6px pra não
+         brigar com o toque curto (que segue pelo clique normal
+         dos botões), lente centrada no dedo e presa entre a
+         primeira e a última opção, esticamento senoidal no meio
+         do caminho entre duas opções, e encaixe ao soltar na
+         opção mais perto via click() dela — as funções de
+         seleção existentes continuam sendo o único caminho de
+         mudança. O clique natural pós-arrasto é suprimido uma
+         vez (captura). TÁTIL (frente 3): um tique discreto a
+         cada fronteira de opção cruzada no arrasto, e um tique
+         de confirmação diferente no encaixe. */
+      function syncSegLens(container) {
+        if (!container) return;
+        var lens = container.querySelector(".bar-lens");
+        var btns = container.querySelectorAll("button");
+        if (!lens || !btns.length) return;
+        var idx = 0;
+        for (var i = 0; i < btns.length; i++) if (btns[i].classList.contains("active")) idx = i;
+        lens.style.width = btns[0].offsetWidth + "px";
+        lens.style.transform = "translateX(" + btns[idx].offsetLeft + "px)";
+      }
+      function attachSegDrag(container) {
+        if (!container || !window.PointerEvent) return;
+        var drag = null, suppressClick = false;
+        container.addEventListener("pointerdown", function (e) {
+          if (!e.isPrimary) return;
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          var lens = container.querySelector(".bar-lens");
+          var btns = Array.prototype.slice.call(container.querySelectorAll("button"));
+          if (!lens || btns.length < 2) return;
+          var step = btns[1].offsetLeft - btns[0].offsetLeft;
+          if (!step) return;
+          var cur = 0;
+          btns.forEach(function (b, i) { if (b.classList.contains("active")) cur = i; });
+          drag = { id: e.pointerId, rect: container.getBoundingClientRect(),
+                   firstLeft: btns[0].offsetLeft, step: step,
+                   maxRel: (btns.length - 1) * step, lensW: btns[0].offsetWidth,
+                   startX: e.clientX, moved: false, txRel: cur * step, curIdx: cur,
+                   lens: lens, btns: btns };
+          try { container.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o move segue pelo alvo */ }
+        });
+        container.addEventListener("pointermove", function (e) {
+          if (!drag || e.pointerId !== drag.id) return;
+          var tx = (e.clientX - drag.rect.left) - drag.lensW / 2;
+          var rel = tx - drag.firstLeft;
+          if (rel < 0) rel = 0;
+          if (rel > drag.maxRel) rel = drag.maxRel;
+          if (Math.abs(e.clientX - drag.startX) > 6) drag.moved = true;
+          if (!drag.moved) return;
+          container.classList.add("dragging");
+          drag.txRel = rel;
+          var pos = rel / drag.step;
+          var frac = pos - Math.floor(pos);
+          var stretch = 1 + 0.09 * Math.sin(Math.PI * Math.min(1, Math.max(0, frac)));
+          drag.lens.style.transform = "translateX(" + (drag.firstLeft + rel) + "px) scaleX(" + stretch.toFixed(3) + ")";
+          var under = Math.round(pos);
+          if (under < 0) under = 0;
+          if (under > drag.btns.length - 1) under = drag.btns.length - 1;
+          if (under !== drag.curIdx) { drag.curIdx = under; buzz(8); }
+        });
+        function endDrag(e, commit) {
+          if (!drag || e.pointerId !== drag.id) return;
+          var wasMoved = drag.moved;
+          var idx = Math.round(drag.txRel / drag.step);
+          var btns = drag.btns;
+          drag = null;
+          container.classList.remove("dragging");
+          if (commit && wasMoved) {
+            if (idx < 0) idx = 0;
+            if (idx > btns.length - 1) idx = btns.length - 1;
+            btns[idx].click();
+            buzz([12, 30, 18]);
+            suppressClick = true;
+            setTimeout(function () { suppressClick = false; }, 350);
+          }
+          syncSegLens(container);
+        }
+        container.addEventListener("pointerup", function (e) { endDrag(e, true); });
+        container.addEventListener("pointercancel", function (e) { endDrag(e, false); });
+        container.addEventListener("click", function (e) {
+          if (!suppressClick) return;
+          suppressClick = false;
+          e.stopPropagation();
+          e.preventDefault();
+        }, true);
+      }
+      attachSegDrag(el("subBar"));
+      attachSegDrag(el("sigNumsBar"));
+      attachSegDrag(el("sigDensBar"));
       /* ---------- Stepper fino de BPM (faixa intermediária) ----------
          A pílula espelho da oitava, agora À ESQUERDA da faixa: −/+
          de 1 em 1 BPM, com o valor no meio — o ajuste fino ao lado
@@ -5114,6 +5597,7 @@
          do tom no meio, o mesmo chiado da saída pelo "k". */
       function openMetronome() {
         if (metroOpen) return;
+        buzz([18, 35, 18]); // troca de modo: pulso de confirmação (v77)
         metroStop();
         stopListeningForLeave(true);
         // O CONTEXTO NÃO DORME NO METRÔNOMO (v67 — a causa provável
@@ -5146,6 +5630,7 @@
          ícones e a escuta segue pausada. */
       function exitMetronome(toTuner) {
         if (!metroOpen) return;
+        buzz([18, 35, 18]); // troca de modo: pulso de confirmação (v77)
         metroStop();
         metroOpen = false;
         metroMain.classList.remove("metro-mode");
@@ -5346,7 +5831,7 @@
             micPausedByLeave = false;
             micReacquireOnReturn = false;
             freqHistory = [];
-            setMicStatus("on", "Ouvindo — a escuta pausa só enquanto um tom do app toca");
+            setMicStatus("on", T.micOn);
             // PRIMEIRO TOQUE NA NOTA (correção pedida pelo Jonas,
             // 2026-12-12): idem ao caminho do startListening — se
             // um tom de nota já estava tocando quando este stream
@@ -5360,7 +5845,7 @@
             // startListening — tom cortado pelo nascimento da
             // captura é redisparado; o primeiro toque soa a nota.
             if (toneNodes) { micReleasedForTone = false; releaseMicForTone(); scheduleToneSettleCheck(0); }
-            if (!toneNodes) setDisplayIdle("Escutando… toque uma corda");
+            if (!toneNodes) setDisplayIdle(T.listening);
             startLoop();
           })
           .catch(function (err) {
@@ -5372,7 +5857,7 @@
               // um getUserMedia real: é a ÚNICA via que pode mostrar a
               // faixa de "bloqueado".
               micDenied = true;
-              setMicStatus("blocked", "Microfone bloqueado — toque aqui para tentar de novo, ou libere a permissão nas configurações do navegador.", err && err.name ? err.name : "");
+              setMicStatus("blocked", T.micBlocked, err && err.name ? err.name : "");
             } else {
               // Qualquer outra rejeição NÃO é bloqueio. O texto da
               // faixa depende do erro (v42): InvalidStateError ganha
@@ -5424,7 +5909,7 @@
       });
       octVal.textContent = fmtOctave(octaveShift);
       a4Slider.value = a4;
-      a4Value.textContent = a4.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+      a4Value.textContent = a4.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
       sliderFill(a4Slider);
       renderStrings(0);
       // Neste espaço, a abertura NÃO pede o microfone: o afinador fica
