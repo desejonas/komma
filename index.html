@@ -189,10 +189,16 @@
           --dial-ink: rgba(51, 51, 51, 0.50);
           --thumb-shadow: 0 0 0 1px rgba(51, 51, 51, 0.16), 0 1px 4px rgba(51, 51, 51, 0.22);
         }
-        /* O número do BPM no centro do disco do dial acompanha a
-           família da tinta no modo claro (#333333); no escuro ele
-           segue #17171d (ver .dial-bpm fora deste bloco). */
-        .dial-bpm { fill: #333333; }
+        /* Relevo do dial no tema claro (v76): o disco é branco
+           sobre o cartão branco — é a SOMBRA projetada que o
+           separa do cartão. Versão mais suave e difusa que a do
+           tema escuro (ver .metro-dial fora deste bloco), presente
+           o bastante pra peça se ler apoiada no cartão, sem pesar. */
+        .metro-dial {
+          filter:
+            drop-shadow(0 12px 16px rgba(51, 51, 51, 0.20))
+            drop-shadow(0 3px 5px rgba(51, 51, 51, 0.16));
+        }
       }
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
       /* APP ESTÁTICO, SEM ROLAGEM (direção do Jonas): a página ocupa
@@ -861,7 +867,8 @@
          Quem some no modo metrônomo são só as zonas do afinador
          (.tuner-zone), nunca as classes estruturais compartilhadas.
          Distribuição dentro das caixas existentes: o VISOR recebe
-         o dial, com o número de BPM no centro do disco; a FAIXA
+         o dial — desde a v76, o disco limpo, SEM número dentro
+         (o BPM mora só na pílula do stepper); a FAIXA
          INTERMEDIÁRIA recebe o stepper fino de BPM à esquerda
          (pílula espelho da oitava) e o tocar/parar à direita
          (pílula na barra segmentada) — posições invertidas a
@@ -882,47 +889,25 @@
       .metro-screen { display: contents; }
       .metro-screen[hidden] { display: none; }
       /* HIERARQUIA VISUAL DO METRÔNOMO (pedido do Jonas, escala
-         contida e elegante): nenhum elemento domina a tela. O
-         número de BPM mora no CENTRO DO DIAL (pedido do Jonas,
-         2026-12-12): grande e em tinta escura forte sobre o disco
-         claro, alinhado ao centro exato da "bola branca" — o
-         cabeçalho do visor fica só com os botões-gêmeos (o "k" à
-         esquerda, o diapasão à direita). MÉDIO (o tocar/parar, a
-         ação primária e o ÚNICO controle em cor cheia, uma pílula
+         contida e elegante): nenhum elemento domina a tela. Desde
+         a v76 o dial é SÓ o disco branco em alto relevo, limpo,
+         sem número — o valor do BPM aparece apenas na pílula do
+         stepper −/+ da faixa intermediária (#bpmVal); o cabeçalho
+         do visor fica só com os botões-gêmeos (o "k" à esquerda,
+         o diapasão à direita). MÉDIO (o tocar/parar, a ação
+         primária e o ÚNICO controle em cor cheia, uma pílula
          proporcional à faixa onde mora), BAIXO (o dial, superfície
          de manipulação presente mas contida) e MICRO (subdivisão
          e fórmula no cartão inferior: menores, em cinza apagado,
-         bloco configurar-e-esquecer). Contraste na mesma escala:
-         texto principal cheio só no número e na ação; todo o resto
-         recua pra --text-dim e --text-faint. O pulso da batida NÃO
+         bloco configurar-e-esquecer). O pulso da batida NÃO
          pisca a tela: ele vive contido no cartão da batida da vez
          (na caixa das cordas) e num pulso curto do próprio
          tocar/parar (ver metroVisualPulse). */
       /* O visor do metrônomo respira menos no topo (10px em vez de
-         20px): sem a fileira do número (ele mora no centro do
-         dial), o dial flexível ocupa todo o espaço do visor e os
+         20px): o dial flexível ocupa todo o espaço do visor e os
          botões-gêmeos absolutos (topo 10px, caixa de 44×44) ficam
          sozinhos no cabeçalho. */
       .metro-display { padding-top: 10px; }
-      /* O número do andamento no CENTRO EXATO DO DISCO do dial
-         (texto SVG em 170,170 com baseline central): a tipografia
-         pesada do app (Bricolage Grotesque 800) em ~64 unidades
-         do viewBox — bem maior que os 36px da antiga linha do
-         cabeçalho — em tinta escura FORTE sobre o disco claro
-         (mais presente que as frases do aro, que usam --dial-ink
-         translúcido), números tabulares. pointer-events: none (o
-         gesto é do wrap do dial) e o número NÃO pisca com o glow:
-         o véu luminoso é um círculo próprio, desenhado ABAIXO do
-         texto. transform-box: fill-box centra a origem do pulso
-         de escala do tap tempo no próprio número. */
-      .dial-bpm {
-        font-family: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        font-size: 64px; font-weight: 800; letter-spacing: -0.02em;
-        font-variant-numeric: tabular-nums;
-        fill: #17171d;
-        pointer-events: none;
-        transform-box: fill-box; transform-origin: center;
-      }
       /* O dial ocupa o espaço flexível do visor, centrado: um
          DISCO CLARO e liso (branco/cinza claro, --dial-face —
          pedido do Jonas), SEM os tracinhos de relógio em volta,
@@ -943,7 +928,40 @@
          feedback tátil): touch-action none pra o arrasto circular
          não disputar com nenhum gesto da página. */
       .metro-dial-wrap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: pointer; }
-      .metro-dial { width: min(244px, 66vw, 36vh); height: auto; display: block; }
+      /* ALTO RELEVO DO DIAL (v76, pedido do Jonas): o disco branco
+         é uma peça física POR CIMA do cartão do visor. Três camadas
+         de leitura, só nele (o resto da página segue chapado):
+         (1) a SOMBRA PROJETADA sob o disco — drop-shadow no SVG,
+         deslocada pra baixo e desfocada, seguindo o círculo exato
+         da face (o SVG só tem o disco opaco como forma cheia);
+         no tema claro a sombra é a versão suave própria (ver o
+         bloco do tema claro), porque lá ela é quem separa o disco
+         branco do cartão branco; (2) o REALCE DE LUZ na borda
+         superior interna e a SOMBRA INTERNA leve na base —
+         desenhados dentro do SVG (.dial-relief-shade,
+         .dial-relief-top, .dial-relief-bottom), sob o flash;
+         (3) o flash lanterna (#dialGlow/#dialHalo) segue por
+         cima/junto, sem brigar com a sombra do relevo. */
+      .metro-dial {
+        width: min(244px, 66vw, 36vh); height: auto; display: block;
+        filter:
+          drop-shadow(0 14px 18px rgba(0, 0, 0, 0.45))
+          drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
+      }
+      .dial-relief-top { fill: none; stroke: rgba(255, 255, 255, 0.9); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+      .dial-relief-bottom { fill: none; stroke: rgba(18, 18, 22, 0.16); stroke-width: 2.5; stroke-linecap: round; pointer-events: none; }
+      .dial-relief-rim { fill: none; stroke: rgba(18, 18, 22, 0.08); stroke-width: 1; pointer-events: none; }
+      /* Tema claro: a sombra do relevo DESTE bloco vence a base
+         escura acima por vir depois na cascata (mesma
+         especificidade) — disco branco sobre cartão branco se
+         separa do cartão por esta sombra suave. */
+      @media (prefers-color-scheme: light) {
+        .metro-dial {
+          filter:
+            drop-shadow(0 12px 16px rgba(51, 51, 51, 0.20))
+            drop-shadow(0 3px 5px rgba(51, 51, 51, 0.16));
+        }
+      }
       /* Halo da lanterna: círculo do tamanho exato do disco
          (252/340 × a largura do dial = min(181px, 48.9vw,
          26.7vh)), centrado no wrap, SEM fundo — quem aparece é só
@@ -1384,8 +1402,8 @@
            afinador e a .metro-screen é display: contents, então
            trocar de modo não move cartão nenhum: (1) a coluna do
            visor, com o cabeçalho só com os botões-gêmeos (o "k" à
-           esquerda, o DIAPASÃO à direita) e o dial, com o número
-           de BPM no centro exato do disco; (2) a faixa
+           esquerda, o DIAPASÃO à direita) e o dial — disco limpo
+           em alto relevo, sem número (v76); (2) a faixa
            intermediária, com o stepper fino de BPM na pílula
            espelho da oitava À ESQUERDA e o tocar/parar em pílula
            na barra segmentada À DIREITA (posições invertidas,
@@ -1422,13 +1440,25 @@
                   <stop offset="80%" stop-color="#ffffff" stop-opacity="1" />
                   <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
                 </radialGradient>
+                <!-- Sombreamento do alto relevo (v76): luz suave no
+                     topo do disco e sombra leve na base — o volume
+                     da peça apoiada no cartão. -->
+                <linearGradient id="dialReliefGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55" />
+                  <stop offset="34%" stop-color="#ffffff" stop-opacity="0" />
+                  <stop offset="76%" stop-color="#000000" stop-opacity="0" />
+                  <stop offset="100%" stop-color="#000000" stop-opacity="0.10" />
+                </linearGradient>
               </defs>
               <circle class="dial-face" cx="170" cy="170" r="126" />
+              <circle cx="170" cy="170" r="126" fill="url(#dialReliefGrad)" pointer-events="none" />
+              <path class="dial-relief-top" d="M 64.1 118 A 118 118 0 0 1 275.9 118" />
+              <path class="dial-relief-bottom" d="M 64.1 222 A 118 118 0 0 0 275.9 222" />
+              <circle class="dial-relief-rim" cx="170" cy="170" r="125.5" />
               <circle class="dial-glow" id="dialGlow" cx="170" cy="170" r="126" fill="url(#dialGlowGrad)" />
               <path class="dial-arc" id="dialArc" d="" fill="none" />
               <text class="dial-hint"><textPath href="#dialArcTop" xlink:href="#dialArcTop" startOffset="50%" text-anchor="middle">TOQUE PARA MARCAR O TEMPO</textPath></text>
               <text class="dial-hint"><textPath href="#dialArcBot" xlink:href="#dialArcBot" startOffset="50%" text-anchor="middle">GIRE PARA AJUSTAR</textPath></text>
-              <text class="dial-bpm" id="bpmNum" x="170" y="170" text-anchor="middle" dominant-baseline="central">100</text>
             </svg>
           </div>
         </section>
@@ -1529,7 +1559,8 @@
       var toneInterrupted = false; // o contexto foi interrompido com um tom tocando: redisparar quando ele voltar a correr (v70)
       var toneSettleTimer = null;  // conferência de assentamento do tom após a chegada da captura (v70)
       var micSilenceWatchdogTimer = null; // vigia de silêncio da volta ao afinador (v72): ~600 ms depois de a escuta (re)começar, confere se a captura voltou muda
-      var micSilenceWatchdogAttempts = 0; // readquisições da vigia já usadas neste episódio de volta (orçamento: 1 por retorno — ver checkMicSilenceWatchdog)
+      var micSilenceWatchdogAttempts = 0; // readquisições da vigia já usadas neste episódio de volta (orçamento: 2 por retorno desde a v76 — ver checkMicSilenceWatchdog)
+      var micSilenceResumeForced = false; // a conferência atual já forçou um resume do contexto fora de "running" antes de medir (v76)
       var loopActive = false;    // o loop de análise já está rodando
       var rafId = null;
       var freqHistory = [];
@@ -1665,13 +1696,16 @@
         var t = ctx.currentTime;
         var master = ctx.createGain();
         master.gain.setValueAtTime(0, t);
-        // VOLUME BEM ALTO (pedido do Jonas, 2026-12-12): o ganho do
-        // tom subiu de 0,95 pra 1,6 — o teto quem faz é o
-        // compressor/limitador da saída (abaixo), então o tom sai
-        // perto do máximo do aparelho sem clipar; baixar é no
-        // volume do próprio aparelho. Vale pras cordas E pro Lá de
+        // VOLUME AINDA MAIS ALTO (v76, pedido do Jonas, 2026-12-12):
+        // ele comparou no aparelho — o app nativo soava MAIS BAIXO
+        // que o site — e pediu os dois acima do teto anterior: o
+        // ganho do tom subiu de 1,6 pra 2,6 e o teto quem faz é o
+        // compressor/limitador mais firme da saída (abaixo), então
+        // o Lá (referência e corda Lá) sai bem alto e presente no
+        // máximo do aparelho, sem estourar; baixar é no volume de
+        // mídia do próprio aparelho. Vale pras cordas E pro Lá de
         // referência, que usam esta mesma cadeia.
-        master.gain.linearRampToValueAtTime(1.6, t + 0.03);
+        master.gain.linearRampToValueAtTime(2.6, t + 0.03);
 
         var filter = ctx.createBiquadFilter();
         filter.type = "lowpass";
@@ -1695,20 +1729,19 @@
           oscs.push(o);
           mults.push(p.mult);
         });
-        // Compressor na saída como LIMITADOR/teto (volume bem alto,
-        // pedido do Jonas): os parciais somados passam do teto e, sem
-        // ele, o tom cliparia/distorceria. Ajuste refeito pra deixar
-        // o tom sustentado sair alto — limiar perto do topo (-4 dB),
-        // razão alta (20:1) e joelho curto: ele só segura os picos
-        // que passariam do máximo, em vez de comprimir o tom inteiro
-        // pra baixo como o ajuste antigo fazia (limiar -14 segurava
-        // o tom em ~1/4 do volume possível).
+        // Compressor na saída como LIMITADOR/teto (v76): os
+        // parciais somados passam do teto e, sem ele, o tom
+        // cliparia/distorceria. Ajuste MAIS FIRME pro ganho novo
+        // de 2,6 — limiar ainda mais perto do topo (-2 dB), razão
+        // alta (20:1), ataque de 2 ms e release um pouco mais
+        // longo (0,24): ele segura a distorção nos picos sem
+        // achatar o corpo sustentado do tom.
         var comp = ctx.createDynamicsCompressor();
-        comp.threshold.value = -4;
+        comp.threshold.value = -2;
         comp.knee.value = 8;
         comp.ratio.value = 20;
         comp.attack.value = 0.002;
-        comp.release.value = 0.2;
+        comp.release.value = 0.24;
 
         filter.connect(master);
         master.connect(comp);
@@ -2268,10 +2301,9 @@
          semitons. Cada mudança de valor reafina os osciladores com
          setTargetAtTime (~30 ms), então o glide é suave, sem degraus
          nem cliques. O tom começa ao encostar no slider e para ao
-         soltar; volume BEM ALTO (0,85, com limitador na saída —
-         pedido do Jonas, 2026-12-12: o deslize do Lá acompanha o
-         volume novo das notas e do Lá de referência), pra servir
-         de referência da frequência sendo escolhida. É um caminho
+         soltar; volume AINDA MAIS ALTO (v76: 0,85 → 1,3, com o
+         limitador ajustado na mesma direção do tom de referência),
+         pra servir de referência da frequência sendo escolhida. É um caminho
          separado do tom de referência (toneNodes): não pausa
          a escuta e não interfere no click dos demais controles. */
       var dragTone = null; // { oscs: [{ o, mult }], gain, comp }
@@ -2283,7 +2315,7 @@
           var t = ctx.currentTime;
           var master = ctx.createGain();
           master.gain.setValueAtTime(0, t);
-          master.gain.linearRampToValueAtTime(0.85, t + 0.04);
+          master.gain.linearRampToValueAtTime(1.3, t + 0.04);
           var oscs = [];
           [{ mult: 1, g: 1.0 }, { mult: 2, g: 0.18 }].forEach(function (p) {
             var o = ctx.createOscillator();
@@ -2295,14 +2327,15 @@
             o.start();
             oscs.push({ o: o, mult: p.mult });
           });
-          // Limitador na saída (mesmo ajuste do tom de referência):
-          // teto pros picos da soma dos parciais no volume novo.
+          // Limitador na saída (mesmo ajuste do tom de referência,
+          // v76): teto firme pros picos da soma dos parciais no
+          // volume novo — limiar -2 dB, release 0,24.
           var comp = ctx.createDynamicsCompressor();
-          comp.threshold.value = -4;
+          comp.threshold.value = -2;
           comp.knee.value = 8;
           comp.ratio.value = 20;
           comp.attack.value = 0.002;
-          comp.release.value = 0.2;
+          comp.release.value = 0.24;
           master.connect(comp);
           comp.connect(ctx.destination);
           dragTone = { oscs: oscs, gain: master, comp: comp };
@@ -2580,13 +2613,14 @@
         // onde TODA armação passa (pedido novo, reativação da
         // captura mantida e o diapasão da tela de escolha).
         micAutoReacquireAttempts = 0;
-        // VIGIA DE SILÊNCIO (v72): toda armação da escuta — pedido
-        // novo, reativação da captura mantida e o diapasão da tela
-        // de escolha, os três caminhos que passam por aqui — agenda
-        // a conferência de silêncio da volta (ver
-        // scheduleMicSilenceWatchdog): se a captura tiver voltado
-        // muda da permanência na tela de escolha, a vigia a derruba
-        // e readquire uma vez, sem depender de toque nenhum.
+        // VIGIA DE SILÊNCIO (v72, reforçada na v76): toda armação
+        // da escuta — pedido novo, reativação da captura mantida e
+        // o diapasão da tela de escolha, os três caminhos que
+        // passam por aqui — agenda a conferência de silêncio da
+        // volta (ver scheduleMicSilenceWatchdog): se a captura
+        // tiver voltado muda da permanência na tela de escolha, a
+        // vigia a derruba e readquire até duas vezes, sem depender
+        // de toque nenhum.
         scheduleMicSilenceWatchdog();
         rafId = requestAnimationFrame(detectLoop);
       }
@@ -3098,14 +3132,19 @@
          < 0,0005: silêncio digital, não sala quieta). Abaixo do
          piso, com stream presente: a captura é DERRUBADA
          (teardownMicGraph, sem fechar o contexto — ele segue
-         acordado) e readquirida UMA vez pelo pedido de sempre
+         acordado) e readquirida pelo pedido de sempre
          (startListening, cuja armação agenda a vigia de novo). Sem
-         laço: o orçamento é de UMA readquisição por episódio
-         (micSilenceWatchdogAttempts só zera quando uma conferência
-         lê sinal de verdade, ou quando a faixa honesta assume); se
-         a captura readquirida também voltar muda, a vigia derruba
-         o resto morto e mostra a faixa honesta de toque pra
-         reativar — o toque nela (ou no diapasão) faz um pedido
+         laço: o orçamento é de DUAS readquisições por episódio
+         desde a v76 (a segunda conferência espera ~900 ms, e
+         antes de cada readquisição o grafo é desmontado por
+         completo — trilhas paradas, source/analyser
+         desconectados, referências anuladas; se o contexto
+         estiver fora de "running", a conferência força um resume
+         antes de medir). micSilenceWatchdogAttempts só zera
+         quando uma conferência lê sinal de verdade, ou quando a
+         faixa honesta assume; esgotado o orçamento, a vigia
+         derruba o resto morto e mostra a faixa honesta de toque
+         pra reativar — o toque nela (ou no diapasão) faz um pedido
          novo, porque já não há stream pra "reativar". Com um tom
          do app tocando, as trilhas estão desativadas DE PROPÓSITO
          e o analisador lê zero legitimamente: a conferência só se
@@ -3114,15 +3153,36 @@
          autocura e ao onTrackEnded, como sempre. */
       var MIC_SILENCE_RMS_FLOOR = 0.00012; // piso mínimo de RMS: abaixo dele (com o pico junto), é silêncio digital, não ambiente quieto
       var MIC_SILENCE_PEAK_FLOOR = 0.0005; // pico máximo do buffer numa captura muda
-      function scheduleMicSilenceWatchdog() {
+      function scheduleMicSilenceWatchdog(delayOverride) {
         if (micSilenceWatchdogTimer) { clearTimeout(micSilenceWatchdogTimer); micSilenceWatchdogTimer = null; }
-        micSilenceWatchdogTimer = setTimeout(checkMicSilenceWatchdog, 600);
+        // V76: a PRIMEIRA conferência segue a ~600 ms da armação;
+        // depois da primeira readquisição (attempts ≥ 1), a
+        // conferência seguinte espera ~900 ms — a captura nova
+        // ganha uma janela maior pra assentar antes do veredito.
+        var delay = (typeof delayOverride === "number") ? delayOverride
+          : (micSilenceWatchdogAttempts >= 1 ? 900 : 600);
+        micSilenceWatchdogTimer = setTimeout(checkMicSilenceWatchdog, delay);
       }
       function checkMicSilenceWatchdog() {
         micSilenceWatchdogTimer = null;
         if (!listening || metroOpen) return;
         if (!micStream || !analyser || !audioCtx) return;
         if (toneNodes || micReleasedForTone) { scheduleMicSilenceWatchdog(); return; } // tom tocando: adia a conferência, sem consumir orçamento
+        // V76 — RESUME ANTES DE MEDIR: com o contexto fora de
+        // "running" (suspenso/interrompido na volta), o analisador
+        // lê zero por causa do contexto parado, não da captura —
+        // medir assim condenaria uma captura viva. Força o resume
+        // e REMARCA a conferência pra ~400 ms depois, uma vez por
+        // episódio de conferência (micSilenceResumeForced); se na
+        // remarcação o contexto seguir parado, mede como está —
+        // nada de laço de resumes.
+        if (audioCtx.state !== "running" && !micSilenceResumeForced) {
+          micSilenceResumeForced = true;
+          try { var rrp = audioCtx.resume(); if (rrp && rrp.catch) rrp.catch(function () { /* remarca mesmo assim */ }); } catch (e) { /* idem */ }
+          scheduleMicSilenceWatchdog(400);
+          return;
+        }
+        micSilenceResumeForced = false;
         if (!streamAlive()) return; // trilha encerrada/mutada: autocura e onTrackEnded cuidam, como sempre
         var buf;
         try {
@@ -3142,7 +3202,12 @@
           return;
         }
         // Captura muda com stream presente: para o loop e desmonta
-        // o grafo morto (sem fechar o contexto) antes de decidir.
+        // o grafo morto POR COMPLETO antes de decidir/readquirir
+        // (v76): teardownMicGraph para TODAS as trilhas,
+        // desconecta source/ganho/analyser e ANULA as referências
+        // (micStream/micSource/micGain/analyser viram null dentro
+        // dela) — nenhum pedaço do grafo morto é reaproveitado na
+        // readquisição, que é um pedido novo sobre grafo novo.
         listening = false;
         loopActive = false;
         if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
@@ -3152,11 +3217,12 @@
         micReleasedForTone = false;
         micPausedByLeave = false;
         freqHistory = [];
-        if (micSilenceWatchdogAttempts >= 1) {
-          // A readquisição deste episódio já foi usada e a captura
-          // voltou muda de novo: nada de laço de pedidos — a faixa
-          // honesta de toque pra reativar assume (e o orçamento se
-          // repõe: o toque do usuário abre um episódio novo).
+        if (micSilenceWatchdogAttempts >= 2) {
+          // V76: as DUAS readquisições deste episódio já foram
+          // usadas e a captura voltou muda de novo: nada de laço
+          // de pedidos — a faixa honesta de toque pra reativar
+          // assume (e o orçamento se repõe: o toque do usuário
+          // abre um episódio novo).
           micSilenceWatchdogAttempts = 0;
           micNeedsTap = true;
           setMicStatus("retry", "A escuta foi interrompida — toque aqui para reativar o microfone.", "silent capture");
@@ -4372,7 +4438,7 @@
         { name: "Quatro semicolcheias", pattern: [1, 1, 1, 1] }
       ];
       var metro = { bpm: 100, bpmFloat: 100, num: 4, den: 4, sub: 0, accents: [3, 1, 1, 1], playing: false };
-      var METRO_CLICK_LEVEL = 1.15; // nível fixo projetado do clique — sem controle na tela; o volume é o do aparelho. BEM ALTO (pedido do Jonas, 2026-12-12): subiu de 0,8 e os picos de cada som subiram pelo MESMO fator (~1,45×) em playMetroClick, mantidas as proporções entre forte/média/fraca/subdivisão; o teto é o limitador da cadeia dos cliques (ver getMetroGain).
+      var METRO_CLICK_LEVEL = 1.6; // nível fixo projetado do clique — sem controle na tela; o volume é o do aparelho. AINDA MAIS ALTO (v76, pedido do Jonas, 2026-12-12): subiu de 1,15 pra 1,6 e os picos de cada som subiram ×~1,3 de forma uniforme em playMetroClick, mantidas as proporções entre forte/média/fraca/subdivisão; o teto é o limitador da cadeia dos cliques (ver getMetroGain).
       var metroOpen = false;
       var metroTimer = null;      // timer do agendador (lookahead)
       var metroNextTime = 0;      // próximo instante a agendar, no relógio do contexto
@@ -4382,123 +4448,106 @@
       var metroGainCache = null;  // { ctx, node }: ganho fixo dos cliques, um por contexto
       var metroMain = document.querySelector("main");
       var metroScreen = el("metroScreen");
-      var bpmNum = el("bpmNum");
       var dialArc = el("dialArc");
       var metroPlayBtn = el("metroPlayBtn");
       var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-      /* ---------- Figuras rítmicas (SVG desenhado na hora) ----------
-         REDESENHO com geometria de GRAVURA musical (pedido do
-         Jonas — a versão anterior tinha cara de rascunho: cabeças
-         de tamanhos diferentes, hastes de comprimentos variados,
-         travessões desalinhados). Agora é UMA geometria só, no
-         espírito das fontes de notação (estilo Bravura), pras oito
-         figuras — o que muda de figura pra figura é só a
-         composição (contagem, pausas, segundo travessão):
-         - cabeça cheia ÚNICA em todas: elipse 4,6×3,3 inclinada a
-           −20°, sempre sobre a mesma linha de base óptica (cy=30);
-         - haste reta de espessura única (1,3), sempre à direita da
-           cabeça e com o mesmo comprimento-alvo (~19 até a linha
-           do travessão);
-         - travessões de espessura única (3,3) com a inclinação
-           suave e constante da gravura (sobem 1,7 da esquerda pra
-           direita) e, nas semicolcheias, segundo travessão com o
-           mesmo passo (3,3 + respiro de 2,5); nos grupos, o
-           travessão cobre o grupo inteiro, inclusive sobre as
-           pausas, como se grava de verdade — haste e cabeça só
-           onde há nota;
-         - pausa de colcheia na SILHUETA CLÁSSICA das fontes de
-           notação (𝄾): cabeça redonda cheia no alto e haste que
-           desce em diagonal suave, afinando até a linha de base
-           (sob o travessão, o glifo desce 2,2 pra não tocar nele);
-         - bandeirola da colcheia isolada em curva suave: sai do
-           topo da haste, abre pra direita e volta afinando até
-           encostar na haste;
-         - CENTRALIZAÇÃO ÓPTICA (pedido do Jonas, 2026-12-12): a
-           massa visual de cada figura fica centrada nos dois
-           eixos da célula 48×40 — offsets por figura conferidos
-           um a um (inclusive o "3" das tercinas sobre o centro
-           exato do grupo, x=24).
-         Grade de 48×40 (a mesma de antes — tamanho dos botões e
-         comportamento intactos), traço minimalista na linguagem
-         dos demais símbolos do app. */
+      /* ---------- Figuras rítmicas: GLIFOS REAIS da fonte
+         Bravura (Steinberg, SIL Open Font License — a família
+         de gravura do Dorico), embutidos como caminhos vetoriais
+         extraídos do Bravura.svg oficial (v1.392; 1000 unidades
+         por em, 250 unidades = 1 espaço de pauta; coordenadas
+         da fonte com y PARA CIMA — cada glifo entra com
+         transform="translate(tx,ty) scale(s,−s)").
+         Reconstrução pedida pelo Jonas (2026-12-12) a partir da
+         foto de referência das 8 figuras em gravura limpa —
+         substituem as figuras de traço minimalista da v56.
+         Composição na caixa de sempre (viewBox 48×40):
+         - escala dos glifos s = 0,031 (espaço de pauta ≈ 7,75;
+           cabeça noteheadBlack ≈ 9,2 de largura);
+         - hastes retas de 1,1 (≈35 unidades de fonte) encostadas
+           no lado direito da cabeça, como na fonte; vigas de 3,9
+           (≈125 unidades), horizontais, cobrindo o grupo inteiro
+           — inclusive sobre as pausas, como se grava;
+         - a semínima é o noteQuarterUp INTEIRO da fonte (cabeça
+           + haste nas proporções originais);
+         - a pausa de colcheia é o rest8th da fonte, em escala um
+           pouco menor (0,027) pra caber sob a viga das tercinas
+           sem encostar nela;
+         - o "3" das tercinas é o tuplet3 da fonte, centrado
+           sobre o grupo; nas tercinas com pausa na PONTA (início
+           ou fim) ele ganha a linha de colchete horizontal da
+           foto de referência, cobrindo a largura do grupo; com
+           pausa no meio ou sem pausa, vai sem colchete;
+         - semicolcheias com as duas vigas paralelas.
+         Tudo em currentColor, como os demais símbolos. */
       function subdivIcon(idx) {
-        var CY = 29;              // linha de base óptica de todas as cabeças (a massa do conjunto centrada na célula de 40)
-        var HRX = 4.6, HRY = 3.3; // cabeça cheia única: elipse inclinada a −20°
-        var SW = 1.3;             // espessura única da haste
-        var BT = 3.3;             // espessura única do travessão
-        var RISE = 1.7;           // inclinação única dos travessões
-        function f1(n) { return n.toFixed(1); }
-        function head(cx) {
-          return '<ellipse cx="' + cx + '" cy="' + CY + '" rx="' + HRX + '" ry="' + HRY + '" transform="rotate(-20 ' + cx + ' ' + CY + ')"/>';
+        var S = 0.031;   // escala dos glifos (unidade de fonte → unidade da célula)
+        var SR = 0.027;  // escala da pausa de colcheia
+        var HEAD = "M97 -125c-54 0 -97 31 -97 83c0 86 88 167 198 167c57 0 97 -32 97 -83c0 -85 -109 -167 -198 -167z";
+        var QUARTER = "M302 115v760h30v-828c0 -95 -123 -188 -223 -188c-61 0 -109 35 -109 94c0 97 99 188 222 188c33 0 61 -9 80 -26z";
+        var FLAG = "M238 -790c-5 -17 -22 -23 -28 -19s-16 13 -16 29c0 4 1 9 3 15c17 45 24 92 24 137c0 59 -9 116 -24 150c-36 85 -131 221 -197 233v239c0 12 8 15 19 15c10 0 18 -6 21 -22c16 -96 58 -182 109 -261c63 -100 115 -218 115 -343c0 -78 -26 -173 -26 -173z";
+        var REST = "M134 107v-10c33 0 83 60 90 66c6 4 9 4 11 4c2 -1 12 -6 12 -16c-1 -5 -6 -21 -10 -39c0 0 -98 -351 -101 -353c-10 -8 -24 -10 -35 -10c-6 0 -29 1 -29 13c18 66 90 265 93 280c1 4 1 8 1 11c0 5 -1 9 -5 9c-1 0 -3 0 -5 -1c-13 -7 -22 -11 -36 -15c-11 -4 -25 -7 -39 -7c-19 0 -38 6 -54 17c-15 12 -27 30 -27 51c0 37 30 67 67 67s67 -30 67 -67z";
+        var THREE = "M122 207h11c58 0 92 38 92 91c0 22 -13 46 -52 46c-21 0 -33 -7 -33 -14c0 -3 5 -7 12 -13c5 -6 9 -14 9 -25c0 -27 -20 -47 -45 -47c-23 0 -39 17 -38 43c2 54 54 87 117 87c61 0 111 -32 111 -84c0 -40 -34 -72 -76 -89c-8 -4 -12 -6 -12 -9c0 -5 4 -6 11 -9c26 -13 39 -37 39 -62c0 -79 -70 -130 -155 -130c-71 0 -103 37 -103 77c0 33 21 58 49 58c21 0 38 -12 38 -36c0 -26 -14 -38 -25 -43c-8 -4 -13 -6 -13 -12c0 -10 16 -18 36 -18c61 0 92 61 92 105c0 32 -18 54 -55 54h-10c-13 0 -20 6 -20 15s7 15 20 15z";
+        function fmt(n) { return parseFloat(n.toFixed(2)); }
+        /* Glifo da fonte na posição (tx,ty) da célula: a fonte
+           desenha com y para cima, daí o scale(s,−s). */
+        function glyph(d, tx, ty, s) {
+          return '<g transform="translate(' + fmt(tx) + ' ' + fmt(ty) + ') scale(' + s + ' ' + (-s) + ')"><path d="' + d + '"/></g>';
         }
-        function stemX(cx) { return cx + 3.4; }
-        function stem(cx, top) {
-          return '<rect x="' + f1(stemX(cx)) + '" y="' + f1(top) + '" width="' + SW + '" height="' + f1(CY + 0.6 - top) + '"/>';
+        /* Cabeça cheia centrada em (cx,cy): o noteheadBlack tem
+           centro óptico em (147.5, 0) nas coordenadas da fonte. */
+        function head(cx, cy) { return glyph(HEAD, cx - S * 147.5, cy, S); }
+        /* Pausa de colcheia centrada em (cx,cy): o centro da
+           caixa do rest8th (U+E4E6, reextraído do codepoint
+           certo) fica em (123.5, −38.5) na fonte. */
+        function rest(cx, cy) { return glyph(REST, cx - SR * 123.5, cy - SR * 38.5, SR); }
+        function stemX(cx) { return cx + 3.6; }
+        function stem(cx, top, cy) {
+          return '<rect x="' + fmt(stemX(cx)) + '" y="' + fmt(top) + '" width="1.1" height="' + fmt(cy + 1 - top) + '"/>';
         }
-        /* Linha do topo do travessão na posição x (ele sobe RISE
-           ao longo do grupo): é dela que cada haste nasce, pra
-           todas encontrarem o travessão inclinado sem sobrar
-           ponta nem faltar encontro. */
-        function beamTopAt(x1, x2, yTop, x) { return yTop - RISE * (x - x1) / (x2 - x1); }
-        function beam(x1, x2, yTop) {
-          var y2 = yTop - RISE;
-          return '<path d="M' + f1(x1) + ' ' + f1(yTop) + ' L' + f1(x2) + ' ' + f1(y2) + ' L' + f1(x2) + ' ' + f1(y2 + BT) + ' L' + f1(x1) + ' ' + f1(yTop + BT) + ' Z"/>';
+        function beam(x1, x2, top) {
+          return '<rect x="' + fmt(x1) + '" y="' + fmt(top) + '" width="' + fmt(x2 - x1) + '" height="3.9"/>';
         }
-        /* Grupo ligado: items = [{cx, rest}] na ordem das
-           posições; hastes desenhadas primeiro (nascem 0,4 pra
-           DENTRO do travessão, sem ponta pra fora), travessões por
-           cima delas, cabeças e pausas por último. */
-        function beamed(items, yTop, dbl) {
-          var x1 = stemX(items[0].cx), x2 = stemX(items[items.length - 1].cx) + SW;
+        /* Grupo ligado por viga: hastes primeiro (só onde há
+           nota), a(s) viga(s) por cima cobrindo o grupo inteiro,
+           cabeças e pausas por último. Nas tercinas a pausa mora
+           pendurada sob a viga (centro em 22,8). */
+        function beamed(items, cy, top, dbl) {
+          var x1 = stemX(items[0].cx), x2 = stemX(items[items.length - 1].cx) + 1.1;
           var out = '';
-          items.forEach(function (it) {
-            if (!it.rest) out += stem(it.cx, beamTopAt(x1, x2, yTop, stemX(it.cx) + SW / 2) + 0.4);
-          });
-          out += beam(x1, x2, yTop);
-          if (dbl) out += beam(x1, x2, yTop + BT + 2.5);
-          items.forEach(function (it) { out += it.rest ? rest(it.cx, 2.2) : head(it.cx); });
+          items.forEach(function (it) { if (!it.rest) out += stem(it.cx, top - 0.2, cy); });
+          out += beam(x1, x2, top);
+          if (dbl) out += beam(x1, x2, top + 6.2);
+          items.forEach(function (it) { out += it.rest ? rest(it.cx, 22.8) : head(it.cx, cy); });
           return out;
         }
-        /* Pausa de colcheia REDESENHADA (pedido do Jonas,
-           2026-12-12 — a forma anterior saía como um rabisco
-           inclinado): a silhueta clássica do glifo 𝄾 das fontes
-           de notação — cabeça REDONDA cheia no alto (elipse
-           quase circular, proporcional às cabeças de nota) e
-           haste que nasce sob a cabeça e desce em diagonal suave
-           pra esquerda, afinando até pousar na linha de base das
-           cabeças, na mesma linguagem chapada das outras
-           figuras. dy desce o glifo quando ele mora sob um
-           travessão (grupo de tercina), pra cabeça da pausa não
-           encostar no travessão. */
-        function rest(cx, dy) {
-          dy = dy || 0;
-          return '<ellipse cx="' + f1(cx + 1.1) + '" cy="' + f1(14.6 + dy) + '" rx="2.95" ry="2.35" transform="rotate(-20 ' + f1(cx + 1.1) + ' ' + f1(14.6 + dy) + ')"/>' +
-            '<path d="M' + f1(cx + 2.7) + ' ' + f1(13.0 + dy) +
-            ' C' + f1(cx + 1.5) + ' ' + f1(18.6 + dy) + ' ' + f1(cx - 0.3) + ' ' + f1(24.2 + dy) + ' ' + f1(cx - 2.8) + ' ' + CY +
-            ' L' + f1(cx - 0.7) + ' ' + CY +
-            ' C' + f1(cx + 0.9) + ' ' + f1(24.6 + dy) + ' ' + f1(cx + 2.5) + ' ' + f1(18.8 + dy) + ' ' + f1(cx + 3.6) + ' ' + f1(14.0 + dy) + ' Z"/>';
+        /* O "3" da tercina (tuplet3 da fonte, U+E883
+           reextraído do codepoint certo; caixa do glifo
+           296×383, centro em (158, 183.5)) centrado em (cx,cy).
+           bracket: a linha de colchete da foto de referência, na
+           altura do meio do dígito, de bx1 a bx2, com respiro
+           dos dois lados do "3". */
+        function three(cx, cy, bracket, bx1, bx2) {
+          var out = '';
+          if (bracket) {
+            out += '<rect x="' + fmt(bx1) + '" y="' + fmt(cy - 0.45) + '" width="' + fmt(cx - 3.1 - bx1) + '" height="0.9"/>' +
+              '<rect x="' + fmt(cx + 3.1) + '" y="' + fmt(cy - 0.45) + '" width="' + fmt(bx2 - cx - 3.1) + '" height="0.9"/>';
+          }
+          return out + '<g transform="translate(' + fmt(cx) + ' ' + fmt(cy) + ') scale(0.0172 -0.0172) translate(-158 -183.5)"><path d="' + THREE + '"/></g>';
         }
-        /* Bandeirola da colcheia isolada: curva suave a partir do
-           topo da haste, abrindo pra direita e voltando afinada
-           até a haste — silhueta de fonte de notação. */
-        function flag(cx) {
-          var sx = stemX(cx) + SW, top = 11.5;
-          return '<path d="M' + f1(sx) + ' ' + top + ' C' + f1(sx + 5.4) + ' ' + f1(top + 1.6) + ' ' + f1(sx + 7) + ' ' + f1(top + 6.2) + ' ' + f1(sx + 4.7) + ' ' + f1(top + 12.6) + ' C' + f1(sx + 3.7) + ' ' + f1(top + 9.2) + ' ' + f1(sx + 1.9) + ' ' + f1(top + 7.6) + ' ' + f1(sx) + ' ' + f1(top + 6.4) + ' Z"/>';
-        }
-        function three() { return '<text x="24" y="8.2" text-anchor="middle" font-size="8.6" font-weight="700" fill="currentColor" stroke="none">3</text>'; }
         function N(cx) { return { cx: cx, rest: false }; }
         function R(cx) { return { cx: cx, rest: true }; }
         var s = '<svg viewBox="0 0 48 40" aria-hidden="true" fill="currentColor">';
         switch (idx) {
-          case 0: s += stem(24, 11.5) + head(24); break;
-          case 1: s += beamed([N(14.5), N(33.5)], 12, false); break;
-          case 2: s += rest(10.5, 0) + stem(29, 11.5) + flag(29) + head(29); break;
-          case 3: s += beamed([N(10.3), N(24), N(37.7)], 12.4, false) + three(); break;
-          case 4: s += beamed([R(10.3), N(24), N(37.7)], 12.4, false) + three(); break;
-          case 5: s += beamed([N(10.3), R(24), N(37.7)], 12.4, false) + three(); break;
-          case 6: s += beamed([N(10.3), N(24), R(37.7)], 12.4, false) + three(); break;
-          case 7: s += beamed([N(9.6), N(19.2), N(28.8), N(38.4)], 10.8, true); break;
+          case 0: s += glyph(QUARTER, 24 - S * 151, 29, S); break;
+          case 1: s += beamed([N(14.5), N(33.5)], 29, 6.6, false); break;
+          case 2: s += rest(12.5, 20.3) + stem(30.5, 2.2, 29) + glyph(FLAG, stemX(30.5) + 1.1, 2.2, S) + head(30.5, 29); break;
+          case 3: s += beamed([N(10.3), N(24), N(37.7)], 30.5, 8.3, false) + three(24, 4.2, false); break;
+          case 4: s += beamed([R(10.3), N(24), N(37.7)], 30.5, 8.3, false) + three(24, 4.2, true, 5.7, 42.4); break;
+          case 5: s += beamed([N(10.3), R(24), N(37.7)], 30.5, 8.3, false) + three(24, 4.2, false); break;
+          case 6: s += beamed([N(10.3), N(24), R(37.7)], 30.5, 8.3, false) + three(24, 4.2, true, 5.7, 42.4); break;
+          case 7: s += beamed([N(9.6), N(19.2), N(28.8), N(38.4)], 29.5, 7.1, true); break;
         }
         return s + '</svg>';
       }
@@ -4521,7 +4570,8 @@
       function setBpm(v) {
         metro.bpmFloat = Math.max(30, Math.min(300, v));
         metro.bpm = Math.round(metro.bpmFloat);
-        bpmNum.textContent = metro.bpm;
+        // V76: o BPM aparece SÓ na pílula do stepper da faixa
+        // intermediária (#bpmVal) — o dial não carrega mais número.
         var bv = el("bpmVal");
         if (bv) bv.textContent = metro.bpm;
         updateDialArc();
@@ -4551,8 +4601,11 @@
           var avg = sum / (tapTimes.length - 1);
           if (avg > 0) setBpm(60000 / avg);
         }
-        if (bpmNum.animate && !reduceMotion) {
-          try { bpmNum.animate([{ transform: "scale(1.04)" }, { transform: "scale(1)" }], { duration: 110, easing: "ease-out" }); } catch (e) { /* sem WAAPI: só o número muda */ }
+        // V76: sem número no dial, o pulso do tap tempo vai pro
+        // disco inteiro (escala breve do SVG do dial).
+        var dialSvg = el("metroDial");
+        if (dialSvg && dialSvg.animate && !reduceMotion) {
+          try { dialSvg.animate([{ transform: "scale(1.03)" }, { transform: "scale(1)" }], { duration: 110, easing: "ease-out" }); } catch (e) { /* sem WAAPI: só o andamento muda */ }
         }
       }
       (function dialGestures() {
@@ -4601,15 +4654,15 @@
         if (metroGainCache && metroGainCache.ctx === ctx) return metroGainCache.node;
         var node = ctx.createGain();
         node.gain.value = METRO_CLICK_LEVEL; // nível fixo projetado — sem controle de volume na tela
-        // LIMITADOR na cadeia dos cliques (volume bem alto, pedido
-        // do Jonas): os cliques sobem empurrados pelo ganho e pelos
-        // picos maiores, e este compressor é o teto — limiar perto
-        // do topo (-3 dB), ataque de 1 ms e razão alta seguram só
-        // os picos que passariam do máximo, sem achatar a
-        // separação entre os níveis de acento (os sons mais fracos
-        // passam abaixo do limiar, intactos).
+        // LIMITADOR na cadeia dos cliques (v76, volume ainda mais
+        // alto): os cliques sobem empurrados pelo ganho e pelos
+        // picos maiores, e este compressor é o teto — limiar ainda
+        // mais perto do topo (-2 dB), ataque de 1 ms e razão alta
+        // seguram só os picos que passariam do máximo, sem achatar
+        // a separação entre os níveis de acento (os sons mais
+        // fracos passam abaixo do limiar, intactos).
         var comp = ctx.createDynamicsCompressor();
-        comp.threshold.value = -3;
+        comp.threshold.value = -2;
         comp.knee.value = 10;
         comp.ratio.value = 16;
         comp.attack.value = 0.001;
@@ -4622,22 +4675,23 @@
       function playMetroClick(time, kind) {
         if (!audioCtx) return;
         var ctx = audioCtx, out = getMetroGain(ctx);
-        // VOLUME BEM ALTO (pedido do Jonas, 2026-12-12): todos os
-        // picos abaixo subiram pelo MESMO fator (~1,45×) — forte
-        // 1,0→1,45, woodblock 0,55→0,80, fraca 0,15→0,22,
-        // subdivisão 0,17→0,25 (e os corpos da forte na mesma
-        // proporção) — pra separação forte/média/fraca aprovada
-        // NÃO achatar; o teto é o limitador de getMetroGain.
+        // VOLUME AINDA MAIS ALTO (v76, pedido do Jonas, 2026-12-12):
+        // todos os picos abaixo subiram ×~1,3 de forma uniforme
+        // sobre a v69 — forte 1,45→1,89, woodblock 0,80→1,04,
+        // fraca 0,22→0,29, subdivisão 0,25→0,33 (e os corpos da
+        // forte na mesma proporção) — razões preservadas, pra
+        // separação forte/média/fraca aprovada NÃO achatar; o
+        // teto é o limitador de getMetroGain.
         if (kind === "accent") { // forte: o clique agudo e cheio de sempre + um corpo GRAVE curto — um "tock" com peso
-          playTick(ctx, out, time, 3400, 1.45, 0.060);
-          playTickBody(ctx, out, time, 1760, 0.20, 0.030);
-          playTickBody(ctx, out, time, 640, 0.44, 0.055);
+          playTick(ctx, out, time, 3400, 1.89, 0.060);
+          playTickBody(ctx, out, time, 1760, 0.26, 0.030);
+          playTickBody(ctx, out, time, 640, 0.57, 0.055);
         } else if (kind === "beat") { // média: WOODBLOCK — tom redondo e ressonante, outro instrumento (ver playWoodblock)
-          playWoodblock(ctx, out, time, 0.80);
+          playWoodblock(ctx, out, time, 1.04);
         } else if (kind === "weak") { // fraca: tique curto, leve e SECO — mais alto e bem mais baixo que os outros
-          playTick(ctx, out, time, 4300, 0.22, 0.024);
+          playTick(ctx, out, time, 4300, 0.29, 0.024);
         } else { // subdivisão: o tique suave de sempre, sem colidir com o woodblock da média
-          playTick(ctx, out, time, 1900, 0.25, 0.032);
+          playTick(ctx, out, time, 1900, 0.33, 0.032);
         }
       }
       function metroScheduleStep(beat, subIdx, time) {
@@ -5044,7 +5098,6 @@
 
       /* ---------- Troca de modo: entrar e sair do metrônomo ---------- */
       function renderMetroAll() {
-        bpmNum.textContent = metro.bpm;
         el("bpmVal").textContent = metro.bpm;
         updateDialArc();
         renderBeats();
