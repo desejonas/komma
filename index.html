@@ -1106,6 +1106,13 @@
             drop-shadow(0 5px 9px rgba(51, 51, 51, 0.24))
             drop-shadow(0 1px 3px rgba(51, 51, 51, 0.20));
         }
+        /* Clarão da lanterna AZUL no tema claro (pedido do
+           Jonas): sobre o disco claro o clarão branco some; o
+           pulso vira o azul Komma #1877F2, com a mesma curva e
+           intensidade — só a COR dos stops muda, os stop-opacity
+           do gradiente ficam. O halo acompanha no script
+           (metroVisualPulse). No escuro, branco como sempre. */
+        #dialGlowGrad stop { stop-color: #1877f2; }
       }
       /* Halo da lanterna: círculo do tamanho exato do disco
          (252/340 × a largura do dial = min(181px, 48.9vw,
@@ -1124,7 +1131,6 @@
       .dial-face { fill: var(--dial-face); }
       .dial-glow { opacity: 0; pointer-events: none; }
       .dial-arc { stroke: var(--blue); stroke-width: 5.5; stroke-linecap: round; }
-      .dial-hint { font-size: 9.5px; font-weight: 600; letter-spacing: 0.12em; fill: var(--dial-ink); opacity: 0.8; }
       /* AÇÃO PRIMÁRIA — tocar/parar na FAIXA INTERMEDIÁRIA, dentro
          da barra segmentada (a mesma caixa da barra de
          instrumentos do afinador): pílula de altura da faixa
@@ -1226,7 +1232,7 @@
       }
       .sub-bar-cell:active { transform: scale(0.92); }
       .sub-bar-cell svg { width: 27px; height: 23px; display: block; }
-      .sub-bar-cell.active { color: var(--text); }
+      .sub-bar-cell.active { color: var(--blue); }
       .sig-bar { display: flex; align-items: stretch; gap: 6px; }
       .sig-group { display: flex; gap: 4px; min-width: 0; }
       .sig-group.nums { flex: 8 1 0; }
@@ -1240,17 +1246,18 @@
       .sig-bar-opt:active { transform: scale(0.92); }
       .sig-bar-opt.active { color: var(--text); font-size: 17px; }
       .sig-slash { align-self: center; color: var(--text-faint); font-size: 16px; font-weight: 600; padding: 0 1px; }
-      /* ---------- Lente deslizante GENERALIZADA (v77) ----------
-         O mecanismo da barra de instrumento (lente de vidro que
-         segue o dedo/mouse, estica no meio do caminho e encaixa
-         na opção mais perto ao soltar) vale agora também pra
-         barra de SUBDIVISÃO e pras duas barras da FÓRMULA de
-         compasso: a lente é a seleção visual (a célula ativa fica
-         sob a lente, sem preenchimento azul permanente), com
-         Pointer Events valendo pra dedo (celular) e mouse (PC).
-         A posição de repouso é escrita pelo script (syncSegLens)
-         a partir do botão .active; durante o arrasto, o script
-         move a lente inline com a transição desligada (.dragging). */
+      /* ---------- Lente das barras do cartão de opções ----------
+         Nas barras do cartão de opções do metrônomo (subdivisão
+         e as duas da fórmula), a lente é só o fundo da seleção
+         visual (a célula ativa fica sob a lente): a posição de
+         repouso é escrita pelo script (syncSegLens) a partir do
+         botão .active. NENHUMA dessas barras tem gesto de
+         arrastar (pedido do Jonas: a subdivisão perdeu o arrasto
+         e se juntou às da fórmula — seleção SÓ POR TOQUE nas
+         três, com a lente indo seca pra opção tocada, sem
+         deslizar nem esticar). O arrasto da lente vive só onde
+         ele aprovou: barra de instrumentos, barra de Tema e
+         barra de Idioma (attachSegStyleDrag, no script). */
       .sub-bar, .sig-group { position: relative; touch-action: none; }
       .bar-lens {
         position: absolute; top: 0; bottom: 0; left: 0; z-index: 0;
@@ -1263,18 +1270,22 @@
         transition: transform .45s var(--spring);
         will-change: transform;
       }
-      .sub-bar.dragging .bar-lens, .sig-group.dragging .bar-lens, .lang-bar.dragging .bar-lens { transition: none; }
-      /* FÓRMULA DE COMPASSO SEM ANIMAÇÃO (pedido do Jonas): nas
-         duas barras da fórmula (quantidade de tempos e unidade
-         de tempo), a seleção troca de forma SECA e imediata — a
-         lente NÃO desliza nem estica; ela só aparece, já
-         posicionada, como fundo da opção ativa. Por isso a lente
-         das .sig-group não tem transição nenhuma, em nenhum
-         estado, e essas barras não recebem o arrasto da lente
-         (ver attachSegDrag: só a subdivisão o mantém). */
-      .sig-group .bar-lens { transition: none; }
+      .lang-bar.dragging .bar-lens { transition: none; }
+      /* BARRAS DO METRÔNOMO SEM ANIMAÇÃO DE LENTE (pedido do
+         Jonas): na subdivisão e nas duas barras da fórmula
+         (quantidade de tempos e unidade de tempo), a seleção
+         troca de forma SECA e imediata — a lente NÃO desliza nem
+         estica; ela só aparece, já posicionada, como fundo da
+         opção ativa. Por isso a lente dessas barras não tem
+         transição nenhuma, em nenhum estado, e nenhuma delas
+         recebe o arrasto da lente (seleção só por toque). */
+      .sub-bar .bar-lens, .sig-group .bar-lens { transition: none; }
       .sub-bar-cell, .sig-bar-opt { position: relative; z-index: 1; }
-      .sub-bar-cell.active { background: transparent; color: var(--text); transform: scale(1.05); }
+      /* Figura SELECIONADA da subdivisão em AZUL Komma #1877F2
+         nos DOIS temas (pedido do Jonas): a figura é desenhada
+         em currentColor, então a cor da célula ativa é o azul —
+         as não selecionadas seguem em --text-faint, como estão. */
+      .sub-bar-cell.active { background: transparent; color: var(--blue); transform: scale(1.05); }
       .sub-bar-cell.active:active { transform: scale(1.0); }
       .sig-bar-opt.active { background: transparent; color: var(--text); }
       @media (prefers-color-scheme: light) {
@@ -1557,6 +1568,11 @@
           drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45))
           drop-shadow(0 1px 3px rgba(0, 0, 0, 0.40));
       }
+      /* Lanterna do dial conforme o tema FORÇADO: azul Komma no
+         claro, branca no escuro (sobrepõe o @media acima nos dois
+         sentidos, como o resto deste bloco). */
+      html[data-theme="light"] #dialGlowGrad stop { stop-color: #1877f2; }
+      html[data-theme="dark"] #dialGlowGrad stop { stop-color: #ffffff; }
       html[data-theme="light"] .seg-lens {
         background: linear-gradient(180deg, rgba(51, 51, 51, 0.06) 0%, rgba(51, 51, 51, 0.09) 55%, rgba(51, 51, 51, 0.12) 100%);
         box-shadow:
@@ -2079,8 +2095,6 @@
             <div class="dial-halo" id="dialHalo" aria-hidden="true"></div>
             <svg class="metro-dial" id="metroDial" viewBox="0 0 340 340" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true">
               <defs>
-                <path id="dialArcTop" d="M 51.3 70.3 A 155 155 0 0 1 288.7 70.3" fill="none" />
-                <path id="dialArcBot" d="M 51.3 269.7 A 155 155 0 0 0 288.7 269.7" fill="none" />
                 <!-- Bola branca da lanterna: branco puro OPACO do
                      centro até 80% do raio (o disco inteiro acende
                      sólido) e queda suave até transparente no rim —
@@ -2107,8 +2121,6 @@
               <circle class="dial-relief-rim" cx="170" cy="170" r="125.5" />
               <circle class="dial-glow" id="dialGlow" cx="170" cy="170" r="126" fill="url(#dialGlowGrad)" />
               <path class="dial-arc" id="dialArc" d="" fill="none" />
-              <text class="dial-hint"><textPath href="#dialArcTop" xlink:href="#dialArcTop" startOffset="50%" text-anchor="middle">TOQUE PARA MARCAR O TEMPO</textPath></text>
-              <text class="dial-hint"><textPath href="#dialArcBot" xlink:href="#dialArcBot" startOffset="50%" text-anchor="middle">GIRE PARA AJUSTAR</textPath></text>
             </svg>
           </div>
         </section>
@@ -2307,7 +2319,6 @@
           beatsAria: "Batidas do compasso — toque num segmento de uma batida para selecionar a força do acento dela",
           subAndSig: "Subdivisão e fórmula de compasso", subdivision: "Subdivisão", sig: "Fórmula de compasso",
           sigNum: "Quantidade de tempos", sigDen: "Unidade de tempo", unitFigures: { 2: "mínima", 4: "semínima", 8: "colcheia", 16: "semicolcheia" },
-          dialTap: "TOQUE PARA MARCAR O TEMPO", dialTurn: "GIRE PARA AJUSTAR",
           stringsTap: "Cordas · toque para ouvir o tom", notesTap: "Notas · toque para ouvir o tom",
           subdivNames: ["Semínima", "Duas colcheias", "Pausa e colcheia", "Tercina", "Tercina com pausa no início", "Tercina com pausa no meio", "Tercina com pausa no fim", "Quatro semicolcheias"],
           accentLevels: ["mudo", "fraco", "médio", "forte"],
@@ -2336,7 +2347,6 @@
           beatsAria: "Beats of the measure — tap a segment of a beat to select its accent strength",
           subAndSig: "Subdivision and time signature", subdivision: "Subdivision", sig: "Time signature",
           sigNum: "Beats per measure", sigDen: "Time unit", unitFigures: { 2: "half note", 4: "quarter note", 8: "eighth note", 16: "sixteenth note" },
-          dialTap: "TAP TO SET THE TEMPO", dialTurn: "TURN TO ADJUST",
           stringsTap: "Strings · tap to hear the tone", notesTap: "Notes · tap to hear the tone",
           subdivNames: ["Quarter note", "Two eighth notes", "Rest and eighth note", "Triplet", "Triplet with rest first", "Triplet with rest in the middle", "Triplet with rest at the end", "Four sixteenth notes"],
           accentLevels: ["muted", "weak", "medium", "strong"],
@@ -2365,7 +2375,6 @@
           beatsAria: "Tiempos del compás — toca un segmento de un tiempo para seleccionar la fuerza de su acento",
           subAndSig: "Subdivisión y compás", subdivision: "Subdivisión", sig: "Compás",
           sigNum: "Número de tiempos", sigDen: "Unidad de tiempo", unitFigures: { 2: "blanca", 4: "negra", 8: "corchea", 16: "semicorchea" },
-          dialTap: "TOCA PARA MARCAR EL TIEMPO", dialTurn: "GIRA PARA AJUSTAR",
           stringsTap: "Cuerdas · toca para oír el tono", notesTap: "Notas · toca para oír el tono",
           subdivNames: ["Negra", "Dos corcheas", "Silencio y corchea", "Tresillo", "Tresillo con silencio al inicio", "Tresillo con silencio en el medio", "Tresillo con silencio al final", "Cuatro semicorcheas"],
           accentLevels: ["mudo", "débil", "medio", "fuerte"],
@@ -2394,7 +2403,6 @@
           beatsAria: "Temps de la mesure — touchez un segment d'un temps pour choisir la force de son accent",
           subAndSig: "Subdivision et mesure", subdivision: "Subdivision", sig: "Mesure",
           sigNum: "Nombre de temps", sigDen: "Unité de temps", unitFigures: { 2: "blanche", 4: "noire", 8: "croche", 16: "double-croche" },
-          dialTap: "TOUCHEZ POUR BATTRE LE TEMPO", dialTurn: "TOURNEZ POUR RÉGLER",
           stringsTap: "Cordes · touchez pour entendre le son", notesTap: "Notes · touchez pour entendre le son",
           subdivNames: ["Noire", "Deux croches", "Silence et croche", "Triolet", "Triolet avec silence au début", "Triolet avec silence au milieu", "Triolet avec silence à la fin", "Quatre doubles-croches"],
           accentLevels: ["muet", "faible", "moyen", "fort"],
@@ -2423,7 +2431,6 @@
           beatsAria: "Schläge des Takts — tippen Sie auf ein Segment eines Schlags, um seine Akzentstärke zu wählen",
           subAndSig: "Unterteilung und Taktart", subdivision: "Unterteilung", sig: "Taktart",
           sigNum: "Schlaganzahl", sigDen: "Zählzeit", unitFigures: { 2: "Halbe Note", 4: "Viertelnote", 8: "Achtelnote", 16: "Sechzehntelnote" },
-          dialTap: "TIPPEN ZUM TEMPO MARKIEREN", dialTurn: "DREHEN ZUM EINSTELLEN",
           stringsTap: "Saiten · tippen, um den Ton zu hören", notesTap: "Noten · tippen, um den Ton zu hören",
           subdivNames: ["Viertelnote", "Zwei Achtelnoten", "Pause und Achtelnote", "Triole", "Triole mit Pause am Anfang", "Triole mit Pause in der Mitte", "Triole mit Pause am Ende", "Vier Sechzehntelnoten"],
           accentLevels: ["stumm", "schwach", "mittel", "stark"],
@@ -2452,7 +2459,6 @@
           beatsAria: "Battiti della misura — tocca un segmento di un battito per selezionare la forza del suo accento",
           subAndSig: "Suddivisione e tempo in chiave", subdivision: "Suddivisione", sig: "Tempo in chiave",
           sigNum: "Numero di tempi", sigDen: "Unità di tempo", unitFigures: { 2: "minima", 4: "semiminima", 8: "croma", 16: "semicroma" },
-          dialTap: "TOCCA PER SEGNARE IL TEMPO", dialTurn: "GIRA PER REGOLARE",
           stringsTap: "Corde · tocca per sentire il tono", notesTap: "Note · tocca per sentire il tono",
           subdivNames: ["Semiminima", "Due crome", "Pausa e croma", "Terzina", "Terzina con pausa all'inizio", "Terzina con pausa nel mezzo", "Terzina con pausa alla fine", "Quattro semicrome"],
           accentLevels: ["muto", "debole", "medio", "forte"],
@@ -2831,9 +2837,6 @@
         el("a4Minus").setAttribute("aria-label", T.a4Minus);
         el("a4Plus").setAttribute("aria-label", T.a4Plus);
         el("a4Slider").setAttribute("aria-label", T.a4Slider);
-        var hints = document.querySelectorAll(".dial-hint textPath");
-        if (hints[0]) hints[0].textContent = T.dialTap;
-        if (hints[1]) hints[1].textContent = T.dialTurn;
         var bpmPill = document.querySelector("#metroScreen .octave-pill"); if (bpmPill) bpmPill.setAttribute("aria-label", T.bpmAria);
         el("bpmMinus").setAttribute("aria-label", T.bpmDown);
         el("bpmPlus").setAttribute("aria-label", T.bpmUp);
@@ -6209,17 +6212,30 @@
          círculo do tamanho exato do disco, atrás do dial) com a
          MESMA curva, que é o que dá a leitura de luz acesa. Só a
          bola e o halo colado nela brilham; nada mais clareia.
-         Em sincronia, os SEGMENTOS ACESOS do cartão da batida da
-         vez acendem BRANCOS E LUMINOSOS (branco sólido + halo de
-         luz) e voltam ao azul de seleção #1877F2 — desde a v74
+         NO TEMA CLARO (pedido do Jonas), a bola e o halo do DIAL
+         são AZUIS #1877F2 — o branco some sobre o disco claro —
+         com a mesma curva, tempos e intensidade: a cor da bola
+         vem dos stops do #dialGlowGrad no CSS e a do halo é
+         escolhida aqui pelo tema efetivo. O flash comum das
+         outras batidas usa a mesma bola, então também pulsa
+         azul no claro.
+         Em sincronia, a COLUNA INTEIRA do cartão da batida da
+         vez PULSA (pedido do Jonas): TODOS os segmentos daquela
+         coluna — acesos e apagados — acendem LUMINOSOS (cor
+         sólida + halo de luz) e voltam às suas cores de repouso
+         (azul #1877F2 nos acesos, --track-idle nos apagados),
+         com o halo suave em volta do cartão inteiro. Não é só
+         o segmento do nível do acento: a coluna pulsa inteira.
+         A cor do pulso segue a regra do clarão do dial: no
+         ESCURO, branco como sempre; no CLARO, AZUL luminoso
+         #1877F2 (o branco some no fundo claro). Desde a v74
          (pedido do Jonas), TODA batida que soa dispara o MESMO
          flash cheio do primeiro tempo (a curva de ~460 ms com
-         platô, branco puro e halo no cartão), seja forte, média,
-         fraca ou subdivisão; batida muda (ou pausa da figura)
-         não pisca. O DIAL não entra nessa uniformização: o flash
-         dele continua variando por nível, como descrito acima,
-         e as subdivisões não mexem nele. SOMENTE o cartão da vez
-         pisca; os outros não. O botão
+         platô), seja forte, média, fraca ou subdivisão; batida
+         muda (ou pausa da figura) não pisca. O DIAL não entra
+         nessa uniformização: o flash dele continua variando por
+         nível, como descrito acima, e as subdivisões não mexem
+         nele. SOMENTE o cartão da vez pisca; os outros não. O botão
          tocar/parar dá um pulso curto de escala (um pouco maior
          no acento forte). Com movimento reduzido, só o cartão da
          batida anda. */
@@ -6258,11 +6274,22 @@
               ], { duration: 460, easing: "ease-out" });
               var halo = el("dialHalo");
               if (halo && halo.animate) {
+                // Cor do halo = cor da lanterna: no tema CLARO o
+                // clarão é o azul Komma #1877F2 (o branco some
+                // sobre o disco claro — pedido do Jonas); no
+                // escuro, branco como sempre. Tema efetivo =
+                // data-theme forçado, senão o do sistema — o
+                // mesmo critério do CSS que pinta os stops do
+                // #dialGlowGrad.
+                var dtHalo = document.documentElement.getAttribute("data-theme");
+                var haloLight = dtHalo === "light" ? true : dtHalo === "dark" ? false :
+                  !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
+                var haloRGB = haloLight ? "24, 119, 242" : "255, 255, 255";
                 halo.animate([
-                  { boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" },
-                  { boxShadow: "0 0 46px 14px rgba(255, 255, 255, 0.9)", offset: 0.10 },
-                  { boxShadow: "0 0 46px 14px rgba(255, 255, 255, 0.9)", offset: 0.48 },
-                  { boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" }
+                  { boxShadow: "0 0 0 0 rgba(" + haloRGB + ", 0)" },
+                  { boxShadow: "0 0 46px 14px rgba(" + haloRGB + ", 0.9)", offset: 0.10 },
+                  { boxShadow: "0 0 46px 14px rgba(" + haloRGB + ", 0.9)", offset: 0.48 },
+                  { boxShadow: "0 0 0 0 rgba(" + haloRGB + ", 0)" }
                 ], { duration: 460, easing: "ease-out" });
               }
             } else if (!isSub) {
@@ -6274,42 +6301,58 @@
               ], { duration: 300, easing: "ease-out" });
             }
           } catch (e) { /* sem WAAPI: a batida se lê só no cartão */ }
-          // Flash das barras de acento (v74, pedido do Jonas):
-          // os segmentos ACESOS do cartão da batida da vez acendem
-          // BRANCOS E LUMINOSOS (branco sólido + halo de luz) e
-          // voltam ao azul de seleção #1877F2 — TODA batida que
-          // SOA dispara o MESMO flash cheio do primeiro tempo:
-          // a curva de ~460 ms com PLATÔ no branco puro e o halo
-          // suave em volta do cartão inteiro, sem variação por
-          // nível (forte, média, fraca e subdivisão idênticos).
-          // Quem não soa não pisca: batida muda e pausa da figura
-          // chegam com "silent" e são puladas aqui (o cartão da
-          // vez e o dial já andaram acima, como sempre). As
-          // subdivisões que soam chegam com "sub" e piscam só o
-          // cartão — dial e tocar/parar não são delas.
+          // Pulso da COLUNA de acento (v74, ampliado a pedido do
+          // Jonas): a coluna INTEIRA do cartão da batida da vez
+          // pulsa — TODOS os segmentos, acesos e apagados, não só
+          // o do nível do acento — acendem LUMINOSOS (cor sólida
+          // + halo de luz) e voltam às cores de repouso de cada
+          // um (azul #1877F2 nos acesos, --track-idle nos
+          // apagados), com o halo suave em volta do cartão
+          // inteiro. TODA batida que SOA dispara o MESMO flash
+          // cheio do primeiro tempo: a curva de ~460 ms com
+          // PLATÔ, sem variação por nível (forte, média, fraca e
+          // subdivisão idênticos). A COR segue a regra do clarão
+          // do dial: no escuro, branco; no CLARO, AZUL luminoso
+          // #1877F2 (o branco some no fundo claro) — tema efetivo
+          // = data-theme forçado, senão o do sistema. Quem não
+          // soa não pisca: batida muda e pausa da figura chegam
+          // com "silent" e são puladas aqui (o cartão da vez e o
+          // dial já andaram acima, como sempre). As subdivisões
+          // que soam chegam com "sub" e piscam só o cartão —
+          // dial e tocar/parar não são delas.
           try {
             var nowCard = cards[beat];
             if (nowCard && !silent) {
-              var litSegs = nowCard.querySelectorAll(".beat-seg.on");
-              var segAnim = [
-                { backgroundColor: "#1877f2", boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" },
-                { backgroundColor: "#ffffff", boxShadow: "0 0 16px 3px rgba(255, 255, 255, 0.9)", offset: 0.10 },
-                { backgroundColor: "#ffffff", boxShadow: "0 0 16px 3px rgba(255, 255, 255, 0.9)", offset: 0.48 },
-                { backgroundColor: "#1877f2", boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" }
-              ];
+              var dtCol = document.documentElement.getAttribute("data-theme");
+              var colLight = dtCol === "light" ? true : dtCol === "dark" ? false :
+                !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
+              var flashRGB = colLight ? "24, 119, 242" : "255, 255, 255";
+              var flashSolid = colLight ? "#1877f2" : "#ffffff";
+              var idleCol = "";
+              try { idleCol = (getComputedStyle(document.documentElement).getPropertyValue("--track-idle") || "").trim(); } catch (e2) { idleCol = ""; }
+              if (!idleCol) idleCol = colLight ? "rgba(51, 51, 51, 0.16)" : "rgba(255, 255, 255, 0.20)";
               if (nowCard.animate) {
                 nowCard.animate([
-                  { boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" },
-                  { boxShadow: "0 0 26px 3px rgba(255, 255, 255, 0.35)", offset: 0.10 },
-                  { boxShadow: "0 0 26px 3px rgba(255, 255, 255, 0.35)", offset: 0.48 },
-                  { boxShadow: "0 0 0 0 rgba(255, 255, 255, 0)" }
+                  { boxShadow: "0 0 0 0 rgba(" + flashRGB + ", 0)" },
+                  { boxShadow: "0 0 26px 3px rgba(" + flashRGB + ", 0.35)", offset: 0.10 },
+                  { boxShadow: "0 0 26px 3px rgba(" + flashRGB + ", 0.35)", offset: 0.48 },
+                  { boxShadow: "0 0 0 0 rgba(" + flashRGB + ", 0)" }
                 ], { duration: 460, easing: "ease-out" });
               }
-              for (var s = 0; s < litSegs.length; s++) {
-                if (litSegs[s].animate) litSegs[s].animate(segAnim, { duration: 460, easing: "ease-out" });
+              var allSegs = nowCard.querySelectorAll(".beat-seg");
+              for (var s = 0; s < allSegs.length; s++) {
+                var segEl = allSegs[s];
+                if (!segEl.animate) continue;
+                var baseCol = segEl.classList.contains("on") ? "#1877f2" : idleCol;
+                segEl.animate([
+                  { backgroundColor: baseCol, boxShadow: "0 0 0 0 rgba(" + flashRGB + ", 0)" },
+                  { backgroundColor: flashSolid, boxShadow: "0 0 16px 3px rgba(" + flashRGB + ", 0.9)", offset: 0.10 },
+                  { backgroundColor: flashSolid, boxShadow: "0 0 16px 3px rgba(" + flashRGB + ", 0.9)", offset: 0.48 },
+                  { backgroundColor: baseCol, boxShadow: "0 0 0 0 rgba(" + flashRGB + ", 0)" }
+                ], { duration: 460, easing: "ease-out" });
               }
             }
-          } catch (e) { /* sem WAAPI: os segmentos ficam no azul fixo do cartão da vez */ }
+          } catch (e) { /* sem WAAPI: os segmentos ficam nas cores fixas do cartão da vez */ }
         }
         if (isSub || level <= 0) return;
         if (metroPlayBtn.animate && !reduceMotion) {
@@ -6539,23 +6582,17 @@
         syncSegLens(dens);
       }
 
-      /* ---------- Lente + arrasto GENERALIZADOS (v77) ----------
-         O mesmo mecanismo da barra de instrumento, agora pra
-         subdivisão (as barras da fórmula foram EXCLUÍDAS depois,
-         a pedido do Jonas — seleção seca e imediata nelas, sem
-         lente deslizar nem esticar; ver o fim deste bloco):
-         Pointer Events
-         (dedo no celular, mouse no PC), limiar de ~6px pra não
-         brigar com o toque curto (que segue pelo clique normal
-         dos botões), lente centrada no dedo e presa entre a
-         primeira e a última opção, esticamento senoidal no meio
-         do caminho entre duas opções, e encaixe ao soltar na
-         opção mais perto via click() dela — as funções de
-         seleção existentes continuam sendo o único caminho de
-         mudança. O clique natural pós-arrasto é suprimido uma
-         vez (captura). TÁTIL (frente 3): um tique discreto a
-         cada fronteira de opção cruzada no arrasto, e um tique
-         de confirmação diferente no encaixe. */
+      /* ---------- Lente das barras do metrônomo (só posição) ----------
+         syncSegLens posiciona a lente sobre a opção .active das
+         barras do cartão de opções (subdivisão e as duas da
+         fórmula). O ARRASTO da lente (attachSegDrag, v77) foi
+         REMOVIDO da subdivisão a pedido do Jonas — ela era a
+         última barra do metrônomo com o gesto; agora a seleção
+         nas três barras é SÓ POR TOQUE, seca e imediata, com a
+         lente sem transição (CSS) indo direto pra opção tocada,
+         exatamente como já era nas barras da fórmula. O arrasto
+         continua só nas barras aprovadas por ele: instrumentos,
+         Tema e Idioma (attachSegStyleDrag). */
       function syncSegLens(container) {
         if (!container) return;
         var lens = container.querySelector(".bar-lens");
@@ -6573,77 +6610,12 @@
         lens.style.width = btns[idx].offsetWidth + "px";
         lens.style.transform = "translateX(" + btns[idx].offsetLeft + "px)";
       }
-      function attachSegDrag(container) {
-        if (!container || !window.PointerEvent) return;
-        var drag = null, suppressClick = false;
-        container.addEventListener("pointerdown", function (e) {
-          if (!e.isPrimary) return;
-          if (e.pointerType === "mouse" && e.button !== 0) return;
-          var lens = container.querySelector(".bar-lens");
-          var btns = Array.prototype.slice.call(container.querySelectorAll("button"));
-          if (!lens || btns.length < 2) return;
-          var step = btns[1].offsetLeft - btns[0].offsetLeft;
-          if (!step) return;
-          var cur = 0;
-          btns.forEach(function (b, i) { if (b.classList.contains("active")) cur = i; });
-          drag = { id: e.pointerId, rect: container.getBoundingClientRect(),
-                   firstLeft: btns[0].offsetLeft, step: step,
-                   maxRel: (btns.length - 1) * step, lensW: btns[0].offsetWidth,
-                   startX: e.clientX, moved: false, txRel: cur * step, curIdx: cur,
-                   lens: lens, btns: btns };
-          try { container.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o move segue pelo alvo */ }
-        });
-        container.addEventListener("pointermove", function (e) {
-          if (!drag || e.pointerId !== drag.id) return;
-          var tx = (e.clientX - drag.rect.left) - drag.lensW / 2;
-          var rel = tx - drag.firstLeft;
-          if (rel < 0) rel = 0;
-          if (rel > drag.maxRel) rel = drag.maxRel;
-          if (Math.abs(e.clientX - drag.startX) > 6) drag.moved = true;
-          if (!drag.moved) return;
-          container.classList.add("dragging");
-          drag.txRel = rel;
-          var pos = rel / drag.step;
-          var frac = pos - Math.floor(pos);
-          var stretch = 1 + 0.09 * Math.sin(Math.PI * Math.min(1, Math.max(0, frac)));
-          drag.lens.style.transform = "translateX(" + (drag.firstLeft + rel) + "px) scaleX(" + stretch.toFixed(3) + ")";
-          var under = Math.round(pos);
-          if (under < 0) under = 0;
-          if (under > drag.btns.length - 1) under = drag.btns.length - 1;
-          if (under !== drag.curIdx) { drag.curIdx = under; buzz(8); }
-        });
-        function endDrag(e, commit) {
-          if (!drag || e.pointerId !== drag.id) return;
-          var wasMoved = drag.moved;
-          var idx = Math.round(drag.txRel / drag.step);
-          var btns = drag.btns;
-          drag = null;
-          container.classList.remove("dragging");
-          if (commit && wasMoved) {
-            if (idx < 0) idx = 0;
-            if (idx > btns.length - 1) idx = btns.length - 1;
-            btns[idx].click();
-            buzz([12, 30, 18]);
-            suppressClick = true;
-            setTimeout(function () { suppressClick = false; }, 350);
-          }
-          syncSegLens(container);
-        }
-        container.addEventListener("pointerup", function (e) { endDrag(e, true); });
-        container.addEventListener("pointercancel", function (e) { endDrag(e, false); });
-        container.addEventListener("click", function (e) {
-          if (!suppressClick) return;
-          suppressClick = false;
-          e.stopPropagation();
-          e.preventDefault();
-        }, true);
-      }
-      attachSegDrag(el("subBar"));
-      /* As barras da FÓRMULA (sigNumsBar e sigDensBar) NÃO
-         recebem o arrasto da lente (pedido do Jonas): nelas a
-         seleção é só por toque e troca de forma seca e imediata
-         — sem lente deslizando nem esticando (a lente sem
-         transição está no CSS, em .sig-group .bar-lens). */
+      /* NENHUMA barra do cartão de opções recebe arrasto
+         (pedido do Jonas): nem a SUBDIVISÃO (subBar) nem as da
+         FÓRMULA (sigNumsBar e sigDensBar) — nelas a seleção é
+         só por toque e troca de forma seca e imediata, sem
+         lente deslizando nem esticando (a lente sem transição
+         está no CSS, em .sub-bar/.sig-group .bar-lens). */
       /* ---------- Stepper fino de BPM (faixa intermediária) ----------
          A pílula espelho da oitava, agora À ESQUERDA da faixa: −/+
          de 1 em 1 BPM, com o valor no meio — o ajuste fino ao lado
