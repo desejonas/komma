@@ -1572,8 +1572,9 @@
          cordas (a .strings-viewport de 208px, a mesma do
          afinador): um cartão por batida, na mesma linguagem dos
          cartões de corda (superfície chapada, cantos bem
-         arredondados — 30px no cartão e 14px nos segmentos;
-         24px/10px no compacto de paisagem), cada um
+         arredondados — raio do cartão CONCÊNTRICO ao do
+         segmento da base (v134: 26px no cartão e 16px nos
+         segmentos; 17px/12px no compacto de paisagem), cada um
          com o número da batida e três segmentos empilhados — a
          força do acento é quantos segmentos acendem, de baixo pra
          cima. Tocar num segmento SELECIONA a força daquela batida
@@ -1585,7 +1586,7 @@
          os segmentos em azul — o pulso contido da hierarquia. */
       .metro-beats { display: grid; gap: 11px; flex: 1 1 auto; width: 100%; min-height: 0; }
       .beat-card {
-        border-radius: 30px; border: none;
+        border-radius: 26px; border: none;
         background: var(--surface);
         color: var(--text); cursor: pointer; font-family: inherit;
         padding: 12px 8px 10px; min-height: 0; min-width: 0;
@@ -1665,21 +1666,22 @@
         transition: transform .12s ease, color .15s ease, background .15s ease;
       }
       .sig-bar-opt:active { transform: scale(0.92); }
-      .sig-bar-opt.active { color: var(--text); font-size: 17px; }
+      .sig-bar-opt.active { background: var(--blue); color: #ffffff; font-size: 17px; }
       .sig-slash { align-self: center; color: var(--text-faint); font-size: 16px; font-weight: 600; padding: 0 1px; }
       /* ---------- Lente das barras do cartão de opções ----------
          Nas barras do cartão de opções do metrônomo (subdivisão
-         e as duas da fórmula), a lente é só o fundo da seleção
-         visual (a célula ativa fica sob a lente): a posição de
-         repouso é escrita pelo script (syncSegLens) a partir do
-         botão .active. A seleção muda por toque ou por ARRASTO
-         de seleção (attachMetroBarDrag, no script): o dedo
-         varre a barra e a opção sob ele vira a ativa, em salto
-         direto — a lente vai seca pra opção selecionada, sem
-         deslizar nem esticar em nenhum dos dois gestos. O
-         arrasto da LENTE (que acompanha o dedo esticando) vive
-         só onde ele aprovou: barra de instrumentos, barra de
-         Tema e barra de Idioma (attachSegStyleDrag, no script). */
+         e as duas da fórmula), a lente é o fundo que VIAJA no
+         arrasto (v134 — mecânica das barras dos Ajustes, como
+         nas irmãs): a posição de repouso é escrita pelo script
+         (syncSegLens) a partir do botão .active; durante o
+         ARRASTO a lente ACOMPANHA o dedo (posição interpolada
+         entre os centros reais dos botões, com o esticamento),
+         SEM trocar a seleção no caminho; ao soltar, a opção sob
+         a lente é selecionada pelo clique do botão dela. Em
+         repouso a lente desliza com a mesma mola das barras dos
+         Ajustes; durante o arrasto a transição sai (classe
+         .dragging no contêiner, como nas irmãs). As três barras
+         não transbordam: não há rolagem de borda nelas. */
       .sub-bar, .sig-group { position: relative; touch-action: none; }
       .bar-lens {
         position: absolute; top: 0; bottom: 0; left: 0; z-index: 0;
@@ -1696,16 +1698,15 @@
         will-change: transform;
       }
       .lang-bar.dragging .bar-lens { transition: none; }
-      /* BARRAS DO METRÔNOMO SEM ANIMAÇÃO DE LENTE (pedido do
-         Jonas): na subdivisão e nas duas barras da fórmula
-         (quantidade de tempos e unidade de tempo), a seleção
-         troca de forma SECA e imediata — a lente NÃO desliza nem
-         estica; ela só aparece, já posicionada, como fundo da
-         opção ativa. Por isso a lente dessas barras não tem
-         transição nenhuma, em nenhum estado — nem no toque nem
-         no arrasto de seleção (attachMetroBarDrag), em que a
-         seleção salta de opção em opção conforme o dedo passa. */
-      .sub-bar .bar-lens, .sig-group .bar-lens { transition: none; }
+      /* LENTE DAS BARRAS DO METRÔNOMO COM A MOLA DOS AJUSTES
+         (v134, pedido do Jonas — revoga a regra antiga de "sem
+         transição nenhuma"): em repouso, a lente da subdivisão
+         e das duas barras da fórmula desliza com a MESMA
+         transição de mola das barras dos Ajustes; durante o
+         arrasto ela acompanha o dedo SEM transição (a classe
+         .dragging no contêiner, como nas barras irmãs). */
+      .sub-bar .bar-lens, .sig-group .bar-lens { transition: transform .45s var(--spring), width .45s var(--spring); }
+      .sub-bar.dragging .bar-lens, .sig-group.dragging .bar-lens { transition: none; }
       .sub-bar-cell, .sig-bar-opt { position: relative; z-index: 1; }
       /* REGRA DE COR DA SUBDIVISÃO (pedido do Jonas): os
          SÍMBOLOS e os números (o "3" dos tercetos) são BRANCOS
@@ -1717,7 +1718,7 @@
          como fundo de reserva da seleção. */
       .sub-bar-cell.active { background: var(--blue); color: #ffffff; transform: scale(1.05); }
       .sub-bar-cell.active:active { transform: scale(1.0); }
-      .sig-bar-opt.active { background: transparent; color: var(--text); }
+      .sig-bar-opt.active { background: var(--blue); color: #ffffff; }
       @media (prefers-color-scheme: light) {
         .bar-lens { background: rgba(51, 51, 51, 0.10); box-shadow: none; }
       }
@@ -1959,7 +1960,7 @@
         #metroScreen .octave-pill { height: 40px; }
         #metroScreen .segmented { height: 40px; }
         .metro-beats { gap: 8px; }
-        .beat-card { padding: 6px 5px 5px; gap: 5px; border-radius: 24px; }
+        .beat-card { padding: 6px 5px 5px; gap: 5px; border-radius: 17px; }
         .beat-num { font-size: 11px; }
         .beat-segs { gap: 3px; }
         .beat-seg { border-radius: 10px; }
@@ -2193,10 +2194,9 @@
          cartões (right: 0) em todos os formatos — os overrides
          das media queries, que acompanhavam o padding direito
          das seções (14px no retrato baixo, 12px na paisagem),
-         voltam a 0 junto. A folha de Atalhos mantém os insets
-         laterais dela por enquanto (junto de .sc-sheet-wrap):
-         a largura da folha se resolve depois, numa passada
-         própria. */
+         voltam a 0 junto. A folha de Atalhos cobre o bloco
+         de cartões rente às bordas dele (v134 — ver o item 4
+         reescrito junto do bloco v124). */
       .settings-back-btn {
         position: absolute; top: 8px; right: 0; z-index: 2;
         width: 40px; height: 40px; min-height: 40px; border-radius: 50%;
@@ -3149,14 +3149,16 @@
          cada cartão fica um pouco mais ESTREITO dentro da sua
          coluna (margem de 4px de cada lado), o vão entre eles
          cresce um pouquinho e por igual (gap 11px → 14px), os
-         cantos ficam MAIS arredondados (30px → 34px; segmentos
-         14px → 16px) e o relevo do sistema (--relief-sm, que
+         cantos no raio CONCÊNTRICO da v134 (cartão 26px =
+         segmento da base 16px + o respiro inferior de 10px;
+         segmentos 16px) e o relevo do sistema (--relief-sm, que
          eles já tinham) segue no perímetro, sem inset. */
       .metro-beats { gap: 14px; }
-      .beat-card { margin: 2px 4px; border-radius: 34px; box-shadow: var(--relief-sm); }
+      .beat-card { margin: 2px 4px; border-radius: 26px; box-shadow: var(--relief-sm); }
       .beat-seg { border-radius: 16px; }
-      /* (8) DESKTOP: cantos das batidas ainda mais redondos
-         (40px; segmentos 18px), respiro maior (margem de 6px,
+      /* (8) DESKTOP: cantos das batidas no raio concêntrico
+         da v134 (28px = segmento 18px + respiro de 10px;
+         segmentos 18px), respiro maior (margem de 6px,
          gap de 17px) — e os SÍMBOLOS DE CANTO das telas do
          afinador e do metrônomo (o glifo do botão-gêmeo da
          direita) um pouquinho MAIORES, no mesmo tamanho visual
@@ -3165,17 +3167,18 @@
          a paisagem de telefone (altura ≤ 540px) fica de fora. */
       @media (min-width: 900px) and (min-height: 541px) {
         .metro-beats { gap: 17px; }
-        .beat-card { margin: 3px 6px; border-radius: 40px; }
+        .beat-card { margin: 3px 6px; border-radius: 28px; }
         .beat-seg { border-radius: 18px; }
         .mode-btn svg { width: 42px; height: 42px; }
       }
       /* Paisagem de telefone: as batidas acompanham o respiro
          novo na escala compacta (gap 10px, margem de 2px,
-         cantos de 27px) e o traço da fórmula encurta junto das
+         cantos de 17px — o concêntrico da v134: segmento
+         12px + respiro inferior de 5px) e o traço da fórmula encurta junto das
          células de 32px. */
       @media (orientation: landscape) and (max-height: 540px) {
         .metro-beats { gap: 10px; }
-        .beat-card { margin: 1px 2px; border-radius: 27px; }
+        .beat-card { margin: 1px 2px; border-radius: 17px; }
         .beat-seg { border-radius: 12px; }
         .sig-slash { height: 20px; }
       }
@@ -3252,31 +3255,20 @@
           0 3px 6px rgba(0, 0, 0, 0.32),
           0 1px 2px rgba(0, 0, 0, 0.28);
       }
-      /* (4) FOLHA DE ATALHOS NO TRILHO DOS BOTÕES DO CABEÇALHO
-         (resolução do Jonas, que revoga mexer nos botões): o
-         "k" e o botão de voltar NÃO se movem — quem muda é a
-         FOLHA, que fica um pouquinho MAIOR na horizontal: as
-         bordas laterais dela passam a coincidir com o trilho
-         dos botões do cabeçalho — a borda esquerda alinhada à
-         borda esquerda do "k" (o left dele em cada formato:
-         5px na base e no desktop, 3px no retrato baixo, 0 na
-         paisagem) e a borda direita alinhada à borda direita
-         do botão de voltar (o right dele: 16px na base e no
-         desktop, 14px no retrato baixo, 12px na paisagem).
-         Com a folha aberta, os dois botões (z-index 2, acima
-         da folha) sentem DENTRO da margem dela, bem ajustados.
-         Topo e base não mudam: a base continua na base da
-         fileira Atalhos/Redefinir ajustes (o inset vertical
-         de 0 sobre o .settings-cards, da regra da v122), e os
-         cartões internos da folha mantêm as margens deles
-         (o padding da .sc-sheet não muda). */
-      .settings-cards > .sc-sheet-wrap { left: 5px; right: 16px; }
-      @media (max-height: 660px) and (orientation: portrait) {
-        .settings-cards > .sc-sheet-wrap { left: 3px; right: 14px; }
-      }
-      @media (orientation: landscape) and (max-height: 540px) {
-        .settings-cards > .sc-sheet-wrap { left: 0px; right: 12px; }
-      }
+      /* (4) FOLHA DE ATALHOS ALINHADA AOS CARTÕES (v134,
+         pedido do Jonas — REESCREVE o alargamento desta v124):
+         as bordas laterais da folha coincidem com as margens
+         do bloco de cartões dos Ajustes (.settings-cards) — o
+         bloco que está embaixo dela. Saem os left/right que
+         alargavam a folha até o trilho dos botões do cabeçalho
+         (5px/16px na base e no desktop, 3px/14px no retrato
+         baixo, 0px/12px na paisagem): a folha volta a cobrir o
+         bloco de cartões rente às bordas dele, pelo inset: 0
+         da v123 sobre o .settings-cards (regra
+         .settings-cards > .sc-sheet-wrap junto do bloco v122),
+         em todos os formatos. A base da folha NÃO muda:
+         continua terminando na base da fileira
+         Atalhos/Redefinir (o fundo do bloco). */
 
       /* ================= v125 (pedidos do Jonas, 2026-12-13) =================
          (1) SEGMENTOS DE ACENTO SELECIONADOS SEM LUZ EM REPOUSO
@@ -3284,9 +3276,10 @@
          primeira versão desta leva): o segmento SELECIONADO
          (azul, .beat-seg.on) fica AZUL CHAPADO, sem brightness
          e sem halo — a LUZ só aparece na HORA DA BATIDA, quando
-         o segmento do nível selecionado pisca BRANCO com o
-         clarão (a animação WAAPI do clarão da coluna, no
-         script). Os segmentos CINZA (não selecionados) seguem
+         os segmentos marcados da coluna piscam com o clarão
+         (v134: TODOS os marcados, não só o do nível — a
+         animação WAAPI do clarão da coluna, no script). Os
+         segmentos CINZA (não selecionados) seguem
          foscos, como sempre. */
       .beat-seg { transition: background .12s ease, box-shadow .15s ease, filter .15s ease; }
       .beat-seg.on {
@@ -3302,7 +3295,8 @@
          fundo --bg, que no tema escuro era PRETO puro sobre o
          cartão: nada de preto nesses botões. A seleção não muda:
          subdivisão ativa segue azul cheia; na fórmula, a ativa
-         segue transparente sobre a lente. */
+         segue AZUL cheia com o glifo branco (v134 — ver o item 8
+         do bloco v134). */
       .sub-bar-cell, .sig-bar-opt { background: var(--track-idle); }
       /* (3) PROFUNDIDADE NOS QUATRO LADOS DESSAS CÉLULAS (pedido
          do Jonas): o relevo delas é o --relief-cell — profundidade
@@ -3608,6 +3602,103 @@
       .dial-knurl-shade { fill: rgba(18, 18, 22, 0.42); stroke: none; }
       .dial-knurl-light { fill: rgba(255, 255, 255, 0.62); stroke: none; }
       .settings-ig svg { width: 13px; height: 13px; }
+
+      /* ================= v134 (pedidos do Jonas, 2026-12-13) =================
+         Dez correções verificadas por ele no aparelho:
+         (1) BARRAS HORIZONTAIS PADRONIZADAS: TODAS funcionam
+         como as dos Ajustes (Tema/Notas/Idiomas, que NÃO
+         mudam) — pressionar e arrastar move a LENTE (ela
+         acompanha o dedo, com o esticamento entre opções, o
+         limiar de ~6px, o tique tátil ao cruzar de opção e o
+         encaixe com mola ao soltar); a seleção só acontece AO
+         SOLTAR, sobre a opção sob a lente, pelo clique do
+         botão dela; a faixa só rola nas bordas (zona de ~44px)
+         pra revelar opções escondidas; clique simples
+         seleciona direto. Corrigidas as três que fugiam do
+         modelo: a de INSTRUMENTOS do afinador (a lente viaja
+         na tira rolável, como na de Idioma — ver o arrasto no
+         script; sai o arrasto antigo que rolava a tira e
+         selecionava ao vivo sob o dedo) e as do METRÔNOMO
+         (subdivisão e as duas da fórmula — a lente acompanha
+         o dedo e a seleção é só ao soltar; ver a regra da
+         lente junto de .bar-lens e o arrasto no script; sai o
+         attachMetroBarDrag, que saltava a seleção ao vivo com
+         a lente seca).
+         (2) CARTÃO DO BPM COM TAMANHO FIXO: ver a regra do
+         #bpmVal logo abaixo — escopo SÓ no metrônomo.
+         (3) FLASH DOS ACENTOS EM TODOS OS SEGMENTOS MARCADOS
+         DA COLUNA (script, metroVisualPulse): na batida que
+         soa, todos os segmentos .on daquele cartão piscam com
+         a lanterna cheia — não mais só o do nível selecionado.
+         (4) SERRILHADO DO DIAL GIRA COM O GESTO (script,
+         dialGestures + o grupo #dialKnurlGroup no SVG): os
+         dois caminhos do serrilhado giram juntos, no mesmo
+         ângulo do dedo, e o ângulo acumulado persiste entre
+         gestos; o arco azul NÃO gira (ele codifica o BPM).
+         (5) DIAL ACENDE AO TOQUE (script, dialGestures): com
+         o dedo sobre o dial, a lanterna dele (bola + halo, nas
+         cores do tema) segura acesa na intensidade cheia do
+         platô; ao soltar, apaga com a cauda ease-out de
+         ~460ms do flash — convivendo com o flash das batidas
+         durante o play (o WAAPI delas passa por cima e o
+         estado do toque volta ao fim de cada animação).
+         (6) TAP TEMPO COM PLAY IMEDIATO (script, dialTap): os
+         toques que estabelecem um BPM já dão play naquele
+         batimento se o metrônomo estiver parado.
+         (7) CARTÕES DE BATIDA MENOS ARREDONDADOS: raio do
+         cartão = raio do segmento da base + o respiro inferior
+         do cartão, em cada contexto (base 26 = 16 + 10;
+         desktop 28 = 18 + 10; paisagem 17 = 12 + 5) — valores
+         harmonizados em TODAS as declarações do .beat-card
+         (a base, o bloco de paisagem e os overrides da v122);
+         tamanho, posição, margens, gaps, padding e o raio dos
+         segmentos NÃO mudam.
+         (8) SELEÇÃO AZUL NA FÓRMULA: a célula de fórmula
+         selecionada (#sigNumsBar e #sigDensBar) fica
+         background var(--blue) e glifo branco nos dois temas
+         (regras .sig-bar-opt.active junto da barra) — como a
+         subdivisão, que já estava certa e não muda; a lente
+         continua atrás e some sob a célula azul.
+         (9) BOTÃO DE VOLTAR DOS AJUSTES SÓ NA WEB: ver a
+         regra logo abaixo — no app (sem a classe web-open) o
+         botão some (o Dock já volta à tela inicial); a folha
+         de Atalhos segue fechando pelo "k", pelo fundo e pela
+         troca de tela no Dock.
+         (10) FOLHA DE ATALHOS ALINHADA AOS CARTÕES: ver o
+         item 4 reescrito junto do bloco v124 — saem os
+         left/right que alargavam a folha até o trilho dos
+         botões do cabeçalho e ela volta ao inset: 0 sobre o
+         .settings-cards, rente às bordas do bloco, em todos
+         os formatos; a base não muda. */
+      /* (2) LARGURA FIXA DO NÚMERO DO BPM: o vão do número
+         (#bpmVal, a .oct-val do metrônomo) nasce dimensionado
+         pro caso mais largo ("300") na fonte dele — 3,25ch,
+         a largura de três dígitos e um respiro, que escala
+         SOZINHA com a fonte (15px na base, 14px na faixa
+         compacta e a da paisagem), porque o ch acompanha o
+         tamanho vigente. Com os dígitos tabulares que ele já
+         tem (font-variant-numeric: tabular-nums) e a
+         centralização dos dois eixos da v127 (justify-content:
+         center da pílula e a .oct-val centrada), a largura do
+         cartão nasce fixa e não muda nunca: o trio −/número/+
+         fica centrado igual pra 30, 99, 100 ou 300 e o cartão
+         do play não se mexe. Escopo SÓ no metrônomo: a pílula
+         de oitava do afinador fica como está. A especificidade
+         de #metroScreen vence as regras compactas de .oct-val
+         em qualquer formato. */
+      #metroScreen .oct-val {
+        width: 3.25ch; min-width: 3.25ch; flex: 0 0 auto;
+      }
+      /* (9) BOTÃO DE VOLTAR DOS AJUSTES FORA DO APP: pelo
+         MESMO portão da engrenagem da tela de escolha — o
+         botão circular de voltar (#settingsBackBtn) só
+         aparece com a classe web-open no <html> (navegador,
+         onde não há Dock); no app ele é display: none, sem
+         deslocar o cabeçalho (o botão é absoluto). As regras
+         de posição e de tema dele seguem valendo pra web,
+         intocadas. */
+      .settings-back-btn { display: none; }
+      html.web-open .settings-back-btn { display: flex; }
     </style>
   </head>
   <body>
@@ -3851,8 +3942,17 @@
                    fora seguem retos. As cores são as da v125
                    (sombra a 0,42, luz a 0,62), agora no
                    preenchimento (ver o bloco v129 no CSS). -->
+              <!-- v134: os dois caminhos do serrilhado moram
+                   num GRUPO só (#dialKnurlGroup): é ele que GIRA
+                   com o gesto de arrastar o dial (transform
+                   rotate escrito pelo dialGestures no script, no
+                   mesmo ângulo que o dedo percorre, acumulado
+                   entre gestos) — o arco azul fica FORA do grupo
+                   e não gira, porque ele codifica o BPM. -->
+              <g id="dialKnurlGroup">
               <path class="dial-knurl-shade" id="dialKnurlShade" d="" />
               <path class="dial-knurl-light" id="dialKnurlLight" d="" />
+              </g>
               <circle class="dial-glow" id="dialGlow" cx="170" cy="170" r="126" fill="url(#dialGlowGrad)" />
               <path class="dial-arc" id="dialArc" d="" fill="none" />
             </svg>
@@ -4668,7 +4768,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "133";
+      var kommaPageVersionNum = "134";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -5914,18 +6014,12 @@
           else playUiClick();
         });
       });
-      /* Durante o ARRASTO de seleção da barra de instrumentos
-         (ver o bloco do arrasto logo abaixo), quem rola a tira é
-         o dedo: a centragem automática fica suspensa enquanto
-         esta trava está ligada, pra não disputar com o gesto. */
-      var instSuppressAutoScroll = false;
       /* Traz o instrumento selecionado pra dentro da vista da
          tira rolável, centrado quando há conteúdo dos dois
          lados — chamado ao selecionar e ao restaurar a sessão. */
       function scrollInstBarToActive(animate) {
         var track = el("instTrack");
         if (!track || !track.clientWidth) return;
-        if (instSuppressAutoScroll) return;
         var active = track.querySelector("button.active");
         if (!active) return;
         var max = track.scrollWidth - track.clientWidth;
@@ -5938,21 +6032,28 @@
         try { track.scrollTo({ left: target, behavior: animate && !reduce ? "smooth" : "auto" }); }
         catch (e) { track.scrollLeft = target; }
       }
-      /* ARRASTO DE SELEÇÃO da tira de instrumentos (pedido do
-         Jonas, v124 — o mesmo gesto das lentes de Tema/Notas/
-         Idioma): arrastar com o dedo ou o mouse ROLA a tira —
-         os nomes surgem ao rolar — E a seleção ACOMPANHA o
-         gesto: o instrumento que estiver SOB O DEDO vira o
-         selecionado na hora (pelo mesmo caminho do clique,
-         selectInstrument, com a centragem automática suspensa
-         enquanto o dedo manda na rolagem), com um toque tátil
-         curto a cada troca; ao soltar, a tira centra o
-         instrumento final e o clique da interface soa uma vez.
-         Tocar (sem arrastar) seleciona pelo clique normal dos
-         botões. Depois de um arrasto de verdade, o clique que
-         o navegador dispara ao soltar é suprimido uma vez
-         (captura), pra não selecionar em dobro. A roda do mouse
-         também rola a tira na horizontal. */
+      /* ARRASTO DA LENTE da tira de instrumentos (v134,
+         pedido do Jonas — a mecânica da barra de IDIOMA, a
+         irmã rolável, que por sua vez é a das barras dos
+         Ajustes; revoga o arrasto antigo, que rolava a tira
+         com o dedo e selecionava AO VIVO sob ele):
+         pressionar e arrastar move a LENTE (.seg-lens, em
+         coordenadas do conteúdo da tira, como no paintLens do
+         langTrack) — ela acompanha o dedo, presa entre o
+         centro da primeira e o da última opção, com o mesmo
+         esticamento no meio do caminho entre duas opções, o
+         mesmo limiar de ~6px e o mesmo tique tátil ao cruzar
+         de opção; a SELEÇÃO só acontece AO SOLTAR, sobre o
+         instrumento sob a lente, pelo clique do botão dele
+         (selectInstrument pelo caminho de sempre, com a
+         centragem da tira ao final, que o clique já faz). A
+         tira só rola sozinha com o dedo na zona de borda
+         (~44px — o mesmo EDGE e o mesmo ritmo da barra de
+         idioma), pra revelar as opções escondidas. Clique
+         simples seleciona direto pelo botão. Depois de um
+         arrasto de verdade, o clique que o navegador dispara
+         ao soltar é suprimido uma vez (captura). A roda do
+         mouse rola a tira na horizontal, sem selecionar. */
       (function () {
         var track = el("instTrack");
         if (!track) return;
@@ -5969,55 +6070,94 @@
           e.preventDefault();
         }, { passive: false });
         if (!window.PointerEvent) return;
-        var drag = null, suppressClick = false;
-        /* O botão sob o dedo, em coordenadas do CONTEÚDO da
-           tira (clientX − borda da tira + o quanto ela já
-           rolou): é ele que o arrasto seleciona. */
-        function instUnderFinger(e) {
+        var seg = el("instSeg");
+        var lens = track.querySelector(".seg-lens");
+        var btns = Array.prototype.slice.call(track.querySelectorAll("button[data-inst]"));
+        if (!lens || btns.length < 2) return;
+        var drag = null, suppressClick = false, rafId = 0;
+        var EDGE = 44; // zona de borda que dispara a rolagem reveladora
+        function paintLens(clientX) {
           var rect = track.getBoundingClientRect();
-          var x = e.clientX - rect.left + track.scrollLeft;
-          var btns = track.querySelectorAll("button[data-inst]");
-          if (!btns.length) return null;
-          var found = btns[btns.length - 1];
-          for (var i = 0; i < btns.length; i++) {
-            if (x < btns[i].offsetLeft + btns[i].offsetWidth) { found = btns[i]; break; }
+          var x = (clientX - rect.left) + track.scrollLeft;
+          var mets = drag.mets;
+          var first = mets[0].center, last = mets[mets.length - 1].center;
+          if (x < first) x = first;
+          if (x > last) x = last;
+          var i = 0;
+          while (i < mets.length - 2 && x > mets[i + 1].center) i++;
+          var c0 = mets[i], c1 = mets[i + 1];
+          var frac = c1.center > c0.center ? (x - c0.center) / (c1.center - c0.center) : 0;
+          if (frac < 0) frac = 0;
+          if (frac > 1) frac = 1;
+          var leftEdge = c0.left + (c1.left - c0.left) * frac;
+          var wdt = c0.width + (c1.width - c0.width) * frac;
+          var stretch = 1 + 0.09 * Math.sin(Math.PI * frac);
+          lens.style.width = wdt + "px";
+          lens.style.transform = "translateX(" + leftEdge + "px) scaleX(" + stretch.toFixed(3) + ")";
+          var underI = frac >= 0.5 ? i + 1 : i;
+          drag.idx = underI;
+          if (underI !== drag.curIdx) { drag.curIdx = underI; buzz(8); }
+        }
+        // Rolagem reveladora enquanto o arrasto dura: com o
+        // dedo parado dentro da zona de borda, a tira anda em
+        // ritmo proporcional à penetração na zona e a lente é
+        // repintada a cada quadro — ela continua sob o dedo,
+        // sobre opções cada vez mais distantes.
+        function autoTick() {
+          rafId = 0;
+          if (!drag || !drag.moved) return;
+          var rect = track.getBoundingClientRect();
+          var max = track.scrollWidth - track.clientWidth;
+          if (max > 0) {
+            var before = track.scrollLeft;
+            var penR = drag.lastX - (rect.right - EDGE);
+            var penL = (rect.left + EDGE) - drag.lastX;
+            if (penR > 0 && track.scrollLeft < max) track.scrollLeft = Math.min(max, track.scrollLeft + Math.min(14, 3 + penR * 0.3));
+            else if (penL > 0 && track.scrollLeft > 0) track.scrollLeft = Math.max(0, track.scrollLeft - Math.min(14, 3 + penL * 0.3));
+            if (track.scrollLeft !== before) paintLens(drag.lastX);
           }
-          return found;
+          rafId = requestAnimationFrame(autoTick);
         }
         track.addEventListener("pointerdown", function (e) {
           if (!e.isPrimary) return;
           if (e.pointerType === "mouse" && e.button !== 0) return;
-          drag = { id: e.pointerId, startX: e.clientX, startScroll: track.scrollLeft, moved: false, selectionChanged: false };
+          var mets = btns.map(function (b) {
+            return { left: b.offsetLeft, width: b.offsetWidth, center: b.offsetLeft + b.offsetWidth / 2 };
+          });
+          var cur = 0;
+          btns.forEach(function (b, i) { if (b.classList.contains("active")) cur = i; });
+          drag = { id: e.pointerId, startX: e.clientX, lastX: e.clientX, moved: false, mets: mets, idx: cur, curIdx: cur };
+          // SEM captura no pointerdown (a mesma correção das
+          // barras irmãs): ela é tomada ao confirmar o arrasto,
+          // pra o clique simples cair no botão e selecionar.
         });
         track.addEventListener("pointermove", function (e) {
           if (!drag || e.pointerId !== drag.id) return;
-          var dx = e.clientX - drag.startX;
-          if (!drag.moved && Math.abs(dx) > 6) {
+          drag.lastX = e.clientX;
+          if (!drag.moved && Math.abs(e.clientX - drag.startX) > 6) {
             drag.moved = true;
-            try { track.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: a rolagem segue enquanto o dedo estiver sobre a tira */ }
+            try { track.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o arrasto segue enquanto o dedo estiver sobre a tira */ }
+            if (seg) seg.classList.add("dragging");
+            rafId = requestAnimationFrame(autoTick);
           }
-          if (drag.moved) {
-            track.scrollLeft = drag.startScroll - dx;
-            var under = instUnderFinger(e);
-            if (under && under.dataset.inst !== currentInstrument) {
-              instSuppressAutoScroll = true;
-              selectInstrument(under.dataset.inst);
-              instSuppressAutoScroll = false;
-              buzz(8);
-              drag.selectionChanged = true;
-            }
-          }
+          if (drag.moved) paintLens(e.clientX);
         });
         function endDrag(e, commit) {
           if (!drag || e.pointerId !== drag.id) return;
           var wasMoved = drag.moved;
-          var changed = drag.selectionChanged;
+          var idx = drag.idx;
           drag = null;
+          if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+          if (seg) seg.classList.remove("dragging");
           if (commit && wasMoved) {
+            if (idx < 0) idx = 0;
+            if (idx > btns.length - 1) idx = btns.length - 1;
+            btns[idx].click();
+            buzz([12, 30, 18]);
             suppressClick = true;
             setTimeout(function () { suppressClick = false; }, 350);
-            scrollInstBarToActive(true);
-            if (changed) playUiClick();
+          } else if (wasMoved) {
+            syncInstLens(); // cancelado no meio: a lente volta à opção vigente, com a mola
           }
         }
         track.addEventListener("pointerup", function (e) { endDrag(e, true); });
@@ -9067,7 +9207,19 @@
              BPM = 60000/avg × (denominador/4). Em /4 é a conta
              de sempre; em /2, /8 e /16 o valor exibido acompanha
              a unidade vigente. */
-          if (avg > 0) setBpm((60000 / avg) * (metro.den / 4));
+          if (avg > 0) {
+            setBpm((60000 / avg) * (metro.den / 4));
+            /* TAP TEMPO COM PLAY IMEDIATO (v134, pedido do
+               Jonas): estabelecida a pulsação (a partir do
+               segundo toque — o primeiro, sozinho, ainda não
+               tem média e não dá play), se o metrônomo NÃO
+               estiver tocando ele já começa a tocar naquele
+               batimento, pelo caminho normal de início
+               (metroStart, com o contexto de áudio retomado
+               dentro do gesto). Já tocando, só ajusta o BPM,
+               como sempre. */
+            if (!metro.playing) metroStart();
+          }
         }
         // V76: sem número no dial, o pulso do tap tempo vai pro
         // disco inteiro (escala breve do SVG do dial). V91
@@ -9095,6 +9247,61 @@
         var wrap = el("metroDialWrap");
         var pid = null, cx = 0, cy = 0, lastA = 0, accum = 0, moved = false, downT = 0, sx = 0, sy = 0, lastInt = null;
         function ang(x, y) { return Math.atan2(y - cy, x - cx); }
+        /* SERRILHADO QUE GIRA COM O GESTO (v134, pedido do
+           Jonas): o grupo do SVG que reúne os dois caminhos do
+           serrilhado (#dialKnurlGroup) gira JUNTO com o arrasto
+           do dial, no MESMO ângulo que o dedo percorre, de
+           forma contínua, como um botão físico — knurlAngle é
+           o ângulo ACUMULADO, que persiste entre gestos (a
+           posição do "botão" fica onde parou). O arco azul
+           fica fora do grupo e NÃO gira (ele codifica o BPM);
+           o BPM continua mudando pela conta de sempre (0,45
+           BPM por grau) e o tique tátil por BPM cruzado
+           continua. */
+        var knurlGroup = el("dialKnurlGroup");
+        var knurlAngle = 0;
+        function paintKnurl() {
+          if (!knurlGroup) return;
+          knurlGroup.setAttribute("transform", "rotate(" + knurlAngle.toFixed(2) + " 170 170)");
+        }
+        /* DIAL ACENDE AO TOQUE (v134, pedido do Jonas): com o
+           dedo sobre o dial, a lanterna dele (a bola #dialGlow
+           + o halo #dialHalo, nas cores do tema vigente —
+           branca no escuro, azul #1877F2 no claro) segura ACESA
+           na intensidade cheia do platô do flash, pelo estilo
+           inline; ao soltar, apaga com a mesma cauda ease-out
+           de ~460 ms do flash. Vale pro toque curto (tap tempo)
+           e pra segurar/girar. CONVIVÊNCIA com o flash das
+           batidas durante o play: o flash é animação WAAPI
+           sobre os MESMOS elementos — enquanto uma animação de
+           batida roda, ela passa por cima do estado do toque;
+           ao terminar (sem fill), o estado do toque volta a
+           valer (aceso enquanto pressionado, apagando na cauda
+           depois de soltar). As batidas seguem o curso delas. */
+        function dialTouchLight(on) {
+          var glow = el("dialGlow");
+          var halo = el("dialHalo");
+          if (!glow) return;
+          var dtT = document.documentElement.getAttribute("data-theme");
+          var tLight = dtT === "light" ? true : dtT === "dark" ? false :
+            !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
+          var tRGB = tLight ? "24, 119, 242" : "255, 255, 255";
+          if (on) {
+            glow.style.transition = "opacity .12s ease-out";
+            glow.style.opacity = "1";
+            if (halo) {
+              halo.style.transition = "box-shadow .12s ease-out";
+              halo.style.boxShadow = "0 0 56px 18px rgba(" + tRGB + ", 1)";
+            }
+          } else {
+            glow.style.transition = "opacity .46s ease-out";
+            glow.style.opacity = "0";
+            if (halo) {
+              halo.style.transition = "box-shadow .46s ease-out";
+              halo.style.boxShadow = "0 0 0 0 rgba(" + tRGB + ", 0)";
+            }
+          }
+        }
         wrap.addEventListener("pointerdown", function (e) {
           if (pid !== null) return;
           pid = e.pointerId;
@@ -9103,6 +9310,7 @@
           lastA = ang(e.clientX, e.clientY);
           lastInt = metro.bpm;
           accum = 0; moved = false; downT = performance.now(); sx = e.clientX; sy = e.clientY;
+          dialTouchLight(true); // v134: o dial acende já no pressionar
           try { wrap.setPointerCapture(pid); } catch (err) { /* sem captura: o gesto segue pelos eventos da janela */ }
           e.preventDefault();
         });
@@ -9114,6 +9322,10 @@
           while (d < -Math.PI) d += 2 * Math.PI;
           lastA = a;
           accum += d;
+          // v134: o serrilhado gira a CADA movimento, no mesmo
+          // ângulo do dedo (d em graus), acumule o gesto ou não.
+          knurlAngle += d * 57.2958;
+          paintKnurl();
           if (Math.abs(accum) > 0.09 || Math.hypot(e.clientX - sx, e.clientY - sy) > 14) moved = true;
           if (moved) {
             setBpm(metro.bpmFloat + d * 57.2958 * 0.45); // ~0,45 BPM por grau girado
@@ -9126,10 +9338,11 @@
           if (pid === null || e.pointerId !== pid) return;
           var wasMoved = moved, dt = performance.now() - downT;
           pid = null;
+          dialTouchLight(false); // v134: ao soltar, a luz apaga na cauda do flash
           if (!wasMoved && dt < 500) dialTap(); // toque curto e parado: tap tempo
         }
         wrap.addEventListener("pointerup", end);
-        wrap.addEventListener("pointercancel", function () { pid = null; });
+        wrap.addEventListener("pointercancel", function () { pid = null; dialTouchLight(false); });
       })();
 
       /* ---------- Cliques: síntese, agendador e pulso visual ---------- */
@@ -9345,40 +9558,44 @@
             }
           } catch (e) { /* sem WAAPI: a batida se lê só no cartão */ }
         }
-        /* CLARÃO DA COLUNA — SÓ NO NÍVEL SELECIONADO (pedido
-           do Jonas, restaurado e precisado): quando a batida
-           toca, quem pisca com a luz forte (a mesma do dial:
-           branca no escuro, azul Komma no claro) é SÓ o
-           segmento do nível SELECIONADO daquela batida — o
-           segmento de índice level−1, o mais alto dos acesos.
-           Os segmentos NÃO selecionados (os cinza) ficam como
-           estão, sem luz nenhuma; a batida muda (nível 0) não
-           pisca, porque não toca. Intensidade CHEIA em todo
-           tempo que soa (v129, pedido do Jonas): forte, média
-           e fraca piscam com a mesma lanterna do dial — cor
-           cheia, halo cheio e platô de 460 ms, sem o degrau
-           por nível que havia até a v128 (média ≈ 0,6, fraca
-           ≈ 0,35, em 300 ms). */
+        /* CLARÃO DA COLUNA — TODOS OS SEGMENTOS MARCADOS
+           (v134, pedido do Jonas; revoga a regra anterior, que
+           piscava SÓ o segmento do nível selecionado): quando
+           a batida toca, TODOS os segmentos marcados daquele
+           cartão (os índices 0..level−1, os que têm a classe
+           .on) piscam com a luz forte (a mesma do dial: branca
+           no escuro, azul Komma no claro), cada um a partir da
+           sua própria cor de base — a MESMA lanterna cheia:
+           cor cheia, halo cheio e platô de ~460 ms, na mesma
+           curva, sem degrau por nível (v129). Os segmentos NÃO
+           selecionados (os cinza) ficam como estão, sem luz
+           nenhuma; a batida muda (nível 0) não pisca, porque
+           não toca; subdivisões continuam fora. */
         if (!isSub && level > 0 && !reduceMotion) {
           try {
             var fCard = cards[beat];
             var fSegs = fCard ? fCard.querySelectorAll(".beat-seg") : null;
-            var fSeg = fSegs && fSegs[level - 1];
-            if (fSeg && fSeg.animate) {
+            if (fSegs && fSegs.length) {
               var dtF = document.documentElement.getAttribute("data-theme");
               var fLight = dtF === "light" ? true : dtF === "dark" ? false :
                 !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
               var fRGB = fLight ? "24, 119, 242" : "255, 255, 255";
-              var fBase = getComputedStyle(fSeg).backgroundColor;
               var fTarget = "rgb(" + fRGB + ")";
               var fHalo = "0 0 18px 4px rgba(" + fRGB + ", 0.9)";
               var fOff = "0 0 0 0 rgba(" + fRGB + ", 0)";
-              fSeg.animate([
-                { backgroundColor: fBase, boxShadow: fOff },
-                { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.10 },
-                { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.48 },
-                { backgroundColor: fBase, boxShadow: fOff }
-              ], { duration: 460, easing: "ease-out" });
+              for (var fI = 0; fI < level && fI < fSegs.length; fI++) {
+                var fSeg = fSegs[fI];
+                if (!fSeg || !fSeg.animate) continue;
+                var fBase = getComputedStyle(fSeg).backgroundColor;
+                (function (seg, base) {
+                  seg.animate([
+                    { backgroundColor: base, boxShadow: fOff },
+                    { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.10 },
+                    { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.48 },
+                    { backgroundColor: base, boxShadow: fOff }
+                  ], { duration: 460, easing: "ease-out" });
+                })(fSeg, fBase);
+              }
             }
           } catch (e) { /* sem WAAPI: a batida se lê no dial e no número azul */ }
         }
@@ -9801,16 +10018,15 @@
         syncSegLens(dens);
       }
 
-      /* ---------- Lente das barras do metrônomo (só posição) ----------
+      /* ---------- Lente das barras do metrônomo ----------
          syncSegLens posiciona a lente sobre a opção .active das
          barras do cartão de opções (subdivisão e as duas da
-         fórmula). A seleção nas três barras é seca e imediata —
-         por toque OU por arrasto (attachMetroBarDrag, logo
-         abaixo): a lente, sem transição (CSS), vai direto pra
-         opção selecionada, sem deslizar nem esticar em nenhum
-         dos dois gestos. O arrasto de LENTE (que acompanha o
-         dedo) continua só nas barras aprovadas pra ele:
-         instrumentos, Tema e Idioma (attachSegStyleDrag). */
+         fórmula), na convenção de coordenadas destas barras
+         (largura e translateX a partir do offsetLeft real do
+         botão). Em repouso a lente desliza até a ativa com a
+         mola do CSS; no ARRASTO (attachMetroLensDrag, logo
+         abaixo — v134) ela acompanha o dedo e encaixa ao
+         soltar, como nas barras dos Ajustes. */
       function syncSegLens(container) {
         if (!container) return;
         var lens = container.querySelector(".bar-lens");
@@ -9833,82 +10049,99 @@
           lens.style.height = btns[idx].offsetHeight + "px";
         }
       }
-      /* ---------- Arrasto de seleção das barras do metrônomo ----------
-         ARRASTO DE SELEÇÃO (pedido do Jonas — revoga a remoção
-         anterior do gesto nestas barras): nas três barras do
-         cartão inferior (subdivisão, quantidade de tempos e
-         unidade de tempo), arrastar o dedo na horizontal MOVE A
-         SELEÇÃO — a opção sob o dedo vira a ativa no instante em
-         que o dedo passa sobre ela, em salto direto, como uma
-         régua de seleção por toque contínuo. NÃO é o arrasto de
-         lente das barras de cápsula (attachSegStyleDrag): aqui a
-         lente NÃO acompanha o dedo, não desliza nem estica —
-         segue sem transição nenhuma (CSS) e só aparece, já
-         posicionada, sobre a opção alcançada, pelo
-         render/syncSegLens de cada troca. O toque simples segue
-         pelo clique dos botões, como sempre: o arrasto só entra
-         depois de ~6px de deslocamento, e o clique que o
-         navegador dispara ao soltar um arrasto de verdade é
-         suprimido (captura no contêiner + trava de 350 ms, o
-         padrão da casa), pra seleção não ser aplicada duas
-         vezes. Cada troca durante o arrasto dá o tique tátil
-         curto das outras barras (buzz de 8 ms); ao soltar com a
-         seleção mudada, um clique de interface confirma. Os
-         ouvintes moram nos CONTÊINERES, que nunca são recriados
-         (os renders trocam só o miolo), e a captura do ponteiro
-         é do contêiner — reconstruir os botões no meio do gesto
-         não o interrompe. O touch-action: none das barras (CSS)
-         impede a disputa com qualquer rolagem, e o gesto não
-         alcança os cartões de batida (outra caixa) nem a página
-         de Ajustes (outra tela): cada barra só ouve o que
-         acontece sobre ela. */
-      function attachMetroBarDrag(container, getIndex, applyIndex) {
+      /* ---------- Arrasto da lente das barras do metrônomo ----------
+         ARRASTO DA LENTE (v134, pedido do Jonas — a mecânica
+         das barras dos Ajustes; revoga o attachMetroBarDrag
+         antigo, em que a seleção saltava AO VIVO sob o dedo e
+         a lente, sem transição, só aparecia sobre a opção
+         alcançada): nas três barras do cartão inferior
+         (subdivisão, quantidade de tempos e unidade de tempo),
+         pressionar e arrastar move a LENTE — ela acompanha o
+         dedo, com a posição interpolada entre os centros reais
+         dos botões e o mesmo esticamento das irmãs, o mesmo
+         limiar de ~6px e o mesmo tique tátil ao cruzar de
+         opção — SEM trocar a seleção no caminho. Ao soltar, a
+         opção sob a lente é selecionada pelo clique do botão
+         dela (os handlers de clique de cada barra aplicam e
+         salvam como sempre, e o render/syncSegLens de cada um
+         encaixa a lente com a mola). O toque simples segue
+         pelo clique dos botões. Depois de um arrasto de
+         verdade, o clique que o navegador dispara ao soltar é
+         suprimido uma vez (captura no contêiner + trava de
+         350 ms, o padrão da casa). As três barras não
+         transbordam: não há rolagem de borda nelas. Os
+         ouvintes moram nos CONTÊINERES, que nunca são
+         recriados (os renders trocam só o miolo — botões e
+         lente são relidos a cada pointerdown), e a captura do
+         ponteiro é do contêiner. O touch-action: none das
+         barras (CSS) impede a disputa com qualquer rolagem. */
+      function attachMetroLensDrag(container) {
         if (!container || !window.PointerEvent) return;
         var drag = null;
         var suppressClick = false;
-        function indexUnderX(clientX) {
-          var btns = container.querySelectorAll("button");
-          if (!btns.length) return -1;
-          var idx = btns.length - 1;
-          for (var i = 0; i < btns.length; i++) {
-            var r = btns[i].getBoundingClientRect();
-            if (clientX <= r.right) { idx = i; break; }
-          }
-          return idx;
+        function paintLens(clientX) {
+          var mets = drag.mets, lens = drag.lens;
+          var rect = container.getBoundingClientRect();
+          var x = clientX - rect.left;
+          var first = mets[0].center, last = mets[mets.length - 1].center;
+          if (x < first) x = first;
+          if (x > last) x = last;
+          var i = 0;
+          while (i < mets.length - 2 && x > mets[i + 1].center) i++;
+          var c0 = mets[i], c1 = mets[i + 1];
+          var frac = c1.center > c0.center ? (x - c0.center) / (c1.center - c0.center) : 0;
+          if (frac < 0) frac = 0;
+          if (frac > 1) frac = 1;
+          var leftEdge = c0.left + (c1.left - c0.left) * frac;
+          var wdt = c0.width + (c1.width - c0.width) * frac;
+          var stretch = 1 + 0.09 * Math.sin(Math.PI * frac);
+          lens.style.width = wdt + "px";
+          lens.style.transform = "translateX(" + leftEdge + "px) scaleX(" + stretch.toFixed(3) + ")";
+          var underI = frac >= 0.5 ? i + 1 : i;
+          drag.idx = underI;
+          if (underI !== drag.curIdx) { drag.curIdx = underI; buzz(8); }
         }
         container.addEventListener("pointerdown", function (e) {
           if (!e.isPrimary) return;
           if (e.pointerType === "mouse" && e.button !== 0) return;
-          drag = { id: e.pointerId, startX: e.clientX, moved: false, startIdx: getIndex(), curIdx: getIndex() };
-          // SEM captura no pointerdown (mesma correção do
-          // attachSegStyleDrag): a captura retargetava o clique
-          // final pro contêiner e o clique simples do mouse não
-          // selecionava a célula. Ela é tomada ao confirmar o
-          // arrasto, no pointermove.
+          var btns = Array.prototype.slice.call(container.querySelectorAll("button"));
+          var lens = container.querySelector(".bar-lens");
+          if (!lens || btns.length < 2) return;
+          var mets = btns.map(function (b) {
+            return { left: b.offsetLeft, width: b.offsetWidth, center: b.offsetLeft + b.offsetWidth / 2 };
+          });
+          var cur = 0;
+          btns.forEach(function (b, i) { if (b.classList.contains("active")) cur = i; });
+          drag = { id: e.pointerId, startX: e.clientX, moved: false, btns: btns, mets: mets, lens: lens, idx: cur, curIdx: cur };
+          // SEM captura no pointerdown (a mesma correção das
+          // barras irmãs): ela é tomada ao confirmar o arrasto,
+          // pra o clique simples cair no botão e selecionar.
         });
         container.addEventListener("pointermove", function (e) {
           if (!drag || e.pointerId !== drag.id) return;
           if (!drag.moved && Math.abs(e.clientX - drag.startX) > 6) {
             drag.moved = true;
             try { container.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o arrasto segue enquanto o dedo estiver sobre a barra */ }
+            container.classList.add("dragging");
           }
-          if (!drag.moved) return;
-          var idx = indexUnderX(e.clientX);
-          if (idx >= 0 && idx !== drag.curIdx) {
-            drag.curIdx = idx;
-            applyIndex(idx);
-            buzz(8);
-          }
+          if (drag.moved) paintLens(e.clientX);
         });
         function endDrag(e, commit) {
           if (!drag || e.pointerId !== drag.id) return;
           var wasMoved = drag.moved;
-          var changed = drag.curIdx !== drag.startIdx;
+          var idx = drag.idx;
+          var btns = drag.btns;
           drag = null;
+          container.classList.remove("dragging");
           if (commit && wasMoved) {
+            if (idx < 0) idx = 0;
+            if (idx > btns.length - 1) idx = btns.length - 1;
+            btns[idx].click();
+            buzz([12, 30, 18]);
             suppressClick = true;
             setTimeout(function () { suppressClick = false; }, 350);
-            if (changed) playUiClick();
+          } else if (wasMoved) {
+            syncSegLens(container); // cancelado no meio: a lente volta à opção vigente, com a mola
           }
         }
         container.addEventListener("pointerup", function (e) { endDrag(e, true); });
@@ -9920,21 +10153,9 @@
           e.preventDefault();
         }, true);
       }
-      attachMetroBarDrag(el("subBar"),
-        function () { return metro.sub; },
-        function (i) {
-          if (i === metro.sub) return;
-          metro.sub = i;
-          if (metroSubIdx >= SUBDIVS[i].pattern.length) metroSubIdx = 0;
-          saveSession();
-          renderSubBar();
-        });
-      attachMetroBarDrag(el("sigNumsBar"),
-        function () { return metro.num - 1; },
-        function (i) { if (i + 1 !== metro.num) setTimeSig(i + 1, metro.den); });
-      attachMetroBarDrag(el("sigDensBar"),
-        function () { return [2, 4, 8, 16].indexOf(metro.den); },
-        function (i) { var v = [2, 4, 8, 16][i]; if (v && v !== metro.den) setTimeSig(metro.num, v); });
+      attachMetroLensDrag(el("subBar"));
+      attachMetroLensDrag(el("sigNumsBar"));
+      attachMetroLensDrag(el("sigDensBar"));
       /* ---------- Stepper fino de BPM (faixa intermediária) ----------
          A pílula espelho da oitava, agora À ESQUERDA da faixa: −/+
          de 1 em 1 BPM, com o valor no meio — o ajuste fino ao lado
