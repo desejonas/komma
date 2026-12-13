@@ -3544,6 +3544,44 @@
       .dial-knurl-shade { stroke: rgba(18, 18, 22, 0.42); stroke-width: 11; }
       .dial-knurl-light { stroke: rgba(255, 255, 255, 0.62); stroke-width: 11; }
       .dial-rim-shadow { stroke: rgba(18, 18, 22, 0.22); stroke-width: 7; }
+
+      /* ================= v127 (pedido do Jonas, 2026-12-13) =================
+         TRIO DO BPM CENTRADO NO CARTÃO DELE (pedido do Jonas):
+         o número do andamento e os botões de −/+ ficam
+         alinhados no CENTRO do cartão do stepper — nos dois
+         eixos. A pílula-stepper é uma peça só pros dois modos,
+         e a receita base dela nasceu pra pílula do AFINADOR,
+         que carrega o rótulo ("Oitava") à esquerda: respiro
+         horizontal assimétrico (12px à esquerda, 6px à
+         direita) e o grupo partindo do começo da linha
+         (justify-content padrão). Sem rótulo nenhum, o
+         cartão do BPM herdava o desequilíbrio e o trio nascia
+         deslocado do centro do cartão. Aqui, SÓ no cartão do
+         BPM (#metroScreen): respiro horizontal SIMÉTRICO e o
+         grupo centrado na linha (justify-content: center) —
+         a especificidade do seletor vence as regras compactas
+         de celular e de paisagem, então a centragem vale em
+         qualquer formato (retrato, paisagem e desktop, onde o
+         respiro assimétrico da base era o que mandava). Na
+         vertical, o número ganha a altura inteira da linha
+         (align-self: stretch) com o texto centrado por flex
+         nos dois eixos: o centro dos algarismos cai EXATAMENTE
+         no meio do cartão, na mesma linha dos glifos −/+,
+         que já nascem centrados nos botões redondos deles.
+         A altura única da faixa (48px; 40px na paisagem), o
+         tamanho dos botões, o vão entre as peças e o relevo
+         do cartão não mudam — e a pílula da oitava do
+         afinador, que tem rótulo, fica exatamente como está. */
+      #metroScreen .octave-pill {
+        justify-content: center;
+        padding-left: 6px;
+        padding-right: 6px;
+      }
+      #metroScreen .oct-val {
+        align-self: stretch;
+        display: flex; align-items: center; justify-content: center;
+        line-height: 1;
+      }
     </style>
   </head>
   <body>
@@ -4589,7 +4627,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "126";
+      var kommaPageVersionNum = "127";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
