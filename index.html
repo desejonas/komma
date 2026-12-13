@@ -2614,29 +2614,40 @@
 
       /* ===== Travas magnéticas do slider do Lá (detentes) =====
          Ao ARRASTAR o slider, as frequências de referência mais
-         usadas seguram o valor de leve: 415 Hz (barroco), 430 Hz
-         (clássico), 440 Hz (padrão) e 442 Hz (orquestras atuais).
-         Entrando na janelinha de captura (±1,5 Hz) de uma delas, o
-         valor gruda exatamente nela — o tom do arrasto assenta na
+         usadas seguram o valor com firmeza: 415 Hz (barroco),
+         430 Hz (clássico), 440 Hz (padrão) e 442 Hz (orquestras
+         atuais). TRAVAS REFORÇADAS (pedido do Jonas): a
+         segurada ficou bem mais firme que a versão anterior
+         (captura de ±1,5 Hz e retenção de ±2,2 Hz). Entrando na
+         janela de captura (±2,5 Hz) de uma delas, o valor gruda
+         exatamente nela — o tom do arrasto assenta na
          frequência, o número exibido para nela e o botão do slider
-         fica sobre ela — e só solta quando o dedo sai de uma janela
-         um pouco mais larga (±2,2 Hz): essa folga entre capturar e
-         soltar é a histerese, que impede o valor de ficar tremendo
-         na borda da janela. Fora das janelas, o deslize segue livre
-         e contínuo, como sempre. A trava é suave e vencível sem
-         esforço: nenhum pulo seco, nenhum bloqueio — passou da
-         janela, o valor acompanha o dedo de novo. Ao travar, um
-         pulso tátil curtíssimo (10 ms) reforça a sensação da
-         seguradazinha onde a plataforma oferece vibração.
+         fica sobre ela — e só solta quando o dedo sai de uma
+         janela bem mais larga de retenção (±4,0 Hz): essa folga
+         maior entre capturar e soltar é a histerese reforçada,
+         que impede o valor de ficar tremendo na borda da janela
+         e torna bem mais difícil sair do ponto sem querer —
+         pequenos deslizes do dedo em volta do ponto não soltam
+         a trava; é preciso arrastar de propósito pra além da
+         janela de retenção. Fora das janelas, o deslize segue
+         livre e contínuo, como sempre: nenhum bloqueio — passou
+         da janela de retenção, o valor acompanha o dedo de novo.
+         Ao travar, um padrão tátil DUPLO E FORTE ([40, 35, 40] —
+         dois golpes firmes, bem acima do pulso único de 10 ms
+         anterior) marca o encaixe onde a plataforma oferece
+         vibração.
          A trava só existe durante o arrasto com ponteiro (dedo ou
          mouse): as setas do teclado e os botões +/−/padrão passam
          pelas frequências livremente, sem grudar. Como 440 e 442
-         ficam a só 2 Hz uma da outra, as janelas se encostam: ao
-         arrastar de uma pra outra, o valor solta de uma e gruda na
-         vizinha, sem trecho livre no meio — é o esperado. */
+         ficam a só 2 Hz uma da outra, as janelas se sobrepõem:
+         com a retenção reforçada, ir de uma pra outra pede
+         empurrar o dedo um pouco ALÉM da vizinha — ao sair da
+         janela de retenção da primeira, o valor cai direto na
+         captura da vizinha e assenta nela. É o preço esperado
+         da segurada mais firme nesse par tão próximo. */
       var A4_DETENTS = [415, 430, 440, 442];
-      var DETENT_CAPTURE = 1.5;  // janela que captura o valor (Hz)
-      var DETENT_RELEASE = 2.2;  // janela que segura o valor já travado (Hz)
+      var DETENT_CAPTURE = 2.5;  // janela que captura o valor (Hz)
+      var DETENT_RELEASE = 4.0;  // janela que segura o valor já travado (Hz)
       var a4PointerDown = false; // o slider está sendo arrastado com ponteiro
       var snappedDetent = null;  // frequência em que o valor está travado
       function applyA4Detents(raw) {
@@ -2652,7 +2663,7 @@
         }
         if (best !== null) {
           snappedDetent = best;
-          buzz(10); // a leve seguradazinha, também no tato
+          buzz([40, 35, 40]); // o encaixe firme, também no tato: dois golpes fortes
           return best;
         }
         return raw;
