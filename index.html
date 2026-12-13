@@ -3275,20 +3275,20 @@
       }
 
       /* ================= v125 (pedidos do Jonas, 2026-12-13) =================
-         (1) SEGMENTOS DE ACENTO SELECIONADOS BRILHAM (pedido do
-         Jonas): todo segmento SELECIONADO (azul, .beat-seg.on)
-         ganha a LUZ LUMINOSA forte — núcleo clareado (brightness)
-         + halo azul projetado em volta, como o clarão da batida
-         do dial e o brilho da barrinha do afinado. Só os
-         selecionados: os segmentos CINZA (não selecionados)
-         seguem FOSCOS, sem brilho nenhum — a regra é só do .on. */
+         (1) SEGMENTOS DE ACENTO SELECIONADOS SEM LUZ EM REPOUSO
+         (correção do Jonas, que revoga o brilho permanente da
+         primeira versão desta leva): o segmento SELECIONADO
+         (azul, .beat-seg.on) fica AZUL CHAPADO, sem brightness
+         e sem halo — a LUZ só aparece na HORA DA BATIDA, quando
+         o segmento do nível selecionado pisca BRANCO com o
+         clarão (a animação WAAPI do clarão da coluna, no
+         script). Os segmentos CINZA (não selecionados) seguem
+         foscos, como sempre. */
       .beat-seg { transition: background .12s ease, box-shadow .15s ease, filter .15s ease; }
       .beat-seg.on {
         background: var(--blue);
-        filter: brightness(1.22);
-        box-shadow:
-          0 0 14px rgba(24, 119, 242, 0.85),
-          0 0 30px rgba(24, 119, 242, 0.50);
+        filter: none;
+        box-shadow: none;
       }
       /* (2) CÉLULAS DA BARRA INFERIOR DO METRÔNOMO CINZA (pedido
          do Jonas): os botões de subdivisão e os da fórmula
@@ -4589,7 +4589,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "125";
+      var kommaPageVersionNum = "126";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
