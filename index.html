@@ -2125,13 +2125,16 @@
       }
 
       /* ================= Click da interface (substitui o click) =================
-         Troca pedida pelo Jonas: sai a corda pinçada, entra um CLICK
-         moderno, tech e discreto — um tique curto, seco e suave,
-         sintetizado na hora via WebAudio (sem arquivos): um estalo
-         de ruído filtrado em banda (2,9 kHz) com decaimento de
-         ~40 ms e um sopro senoidal curtíssimo (1.560 Hz, ~18 ms)
-         por baixo, só pra dar corpo — SEM cauda tonal, sem reverb,
-         volume baixo (pico 0,20). É o retorno sonoro de todos os
+         Timbre "VELUDO CURTO" (escolhido pelo Jonas ouvindo os
+         candidatos, v80): sai o tique tech seco, entra um clique
+         doce e aveludado, porém percussivo, sintetizado na hora
+         via WebAudio (sem arquivos): corpo senoidal com glide de
+         ~705 Hz pra ~520 Hz e decaimento exponencial de ~28 ms,
+         parcial de 2ª harmônica suave (ganho ~0,14), ataque macio
+         de ~2,5 ms e um transiente de ruído curto (~7 ms) bem
+         escuro, filtrado passa-baixas em ~1.300 Hz (ganho ~0,32)
+         — sem o chiado claro que fazia o clique antigo parecer
+         uma caixa. É o retorno sonoro de todos os
          controles que não emitem som próprio: botões de modo
          (diapasão/metrônomo da tela de escolha, metrônomo/diapasão
          do canto do visor, o "k" do cabeçalho), stepper de oitava
@@ -2142,17 +2145,19 @@
          batida — que selecionam o acento no toque —, barra de opções
          de subdivisão e de fórmula de compasso). NENHUM retorno de controle usa
          pizzicato/pluck — conferido ponto a ponto: o único som
-         de controle do app é este click tech (playUiClick/
-         playTick). NÃO entra nos cartões de
+         de controle do app é este veludo curto (playUiClick).
+         NÃO entra nos cartões de
          corda/nota (o som deles é a própria nota) nem no arrasto
          do slider do Lá (tom contínuo próprio, que não muda).
-         O clique de batida do metrônomo parte da MESMA família
-         (ruído em banda + sopro senoidal curto; ver playMetroClick),
-         mas os três níveis de acento se diferenciam pelo TIMBRE —
-         forte é clique agudo com corpo grave ("tock"), média é um
-         woodblock redondo e ressonante e fraca é um tique seco,
-         alto e baixinho — e a subdivisão segue o tique suave
-         próprio. Tudo
+         O clique de batida do metrônomo NÃO muda com esta troca
+         (pedido expresso do Jonas): ele segue com a síntese
+         própria de sempre (ruído em banda + sopro senoidal curto;
+         ver playMetroClick), com os três níveis de acento
+         diferenciados pelo TIMBRE — forte é clique agudo com
+         corpo grave ("tock"), média é um woodblock redondo e
+         ressonante e fraca é um tique seco, alto e baixinho — e
+         a subdivisão segue o tique suave próprio. Os tons das
+         cordas e o deslize do Lá também NÃO mudam. Tudo
          passa pelo contexto único do app, com a sessão "ambient"
          aplicada (ensureCtx): no modo silencioso do iPhone, nada
          soa — nem click, nem batida, nem tons.
@@ -2238,12 +2243,63 @@
         o2.stop(time + 0.07);
         playTick(ctx, dest, time, 2400, peak * 0.22, 0.014); // estalo do ataque
       }
+      /* O clique dos BOTÕES/controles — timbre "VELUDO CURTO"
+         (v80, escolhido pelo Jonas ouvindo os candidatos): corpo
+         senoidal com glide de ~705 Hz pra ~520 Hz, decaimento
+         exponencial de ~28 ms e ataque macio de ~2,5 ms; parcial
+         de 2ª harmônica suave (ganho ~0,14) seguindo o mesmo
+         glide em dobro; e um transiente de ruído curto (~7 ms)
+         bem escuro — passa-baixas em ~1.300 Hz, ganho ~0,32 —
+         que marca o ataque percussivo sem o chiado de caixa.
+         Síntese PRÓPRIA, separada de playTick/playTickBody: as
+         batidas e os acentos do metrônomo, os tons das cordas e
+         o deslize do Lá NÃO passam por aqui e NÃO mudam. */
       function playUiClick() {
         try {
           var ctx = ensureCtx();
           var t = ctx.currentTime;
-          playTick(ctx, ctx.destination, t, 1200, 0.16, 0.045);
-          playTickBody(ctx, ctx.destination, t, 520, 0.10, 0.032);
+          var out = ctx.destination;
+          // Corpo: seno com glide 705 → 520 Hz, ataque macio de
+          // ~2,5 ms e decaimento exponencial de ~28 ms.
+          var body = ctx.createOscillator();
+          body.type = "sine";
+          body.frequency.setValueAtTime(705, t);
+          body.frequency.exponentialRampToValueAtTime(520, t + 0.028);
+          var bodyGain = ctx.createGain();
+          bodyGain.gain.setValueAtTime(0, t);
+          bodyGain.gain.linearRampToValueAtTime(0.40, t + 0.0025);
+          bodyGain.gain.exponentialRampToValueAtTime(0.0008, t + 0.028);
+          body.connect(bodyGain); bodyGain.connect(out);
+          body.start(t);
+          body.stop(t + 0.06);
+          // Parcial de 2ª harmônica suave (ganho ~0,14), no mesmo
+          // glide em dobro (1.410 → 1.040 Hz) e no mesmo envelope.
+          var harm = ctx.createOscillator();
+          harm.type = "sine";
+          harm.frequency.setValueAtTime(1410, t);
+          harm.frequency.exponentialRampToValueAtTime(1040, t + 0.028);
+          var harmGain = ctx.createGain();
+          harmGain.gain.setValueAtTime(0, t);
+          harmGain.gain.linearRampToValueAtTime(0.14, t + 0.0025);
+          harmGain.gain.exponentialRampToValueAtTime(0.0008, t + 0.028);
+          harm.connect(harmGain); harmGain.connect(out);
+          harm.start(t);
+          harm.stop(t + 0.06);
+          // Transiente de ruído curto (~7 ms) e bem escuro:
+          // passa-baixas em ~1.300 Hz, ganho ~0,32 — o "toc"
+          // percussivo do ataque, sem o chiado claro da caixa.
+          var noise = ctx.createBufferSource();
+          noise.buffer = clickNoiseBuffer(ctx);
+          var lp = ctx.createBiquadFilter();
+          lp.type = "lowpass";
+          lp.frequency.value = 1300;
+          var noiseGain = ctx.createGain();
+          noiseGain.gain.setValueAtTime(0, t);
+          noiseGain.gain.linearRampToValueAtTime(0.32, t + 0.001);
+          noiseGain.gain.exponentialRampToValueAtTime(0.0008, t + 0.007);
+          noise.connect(lp); lp.connect(noiseGain); noiseGain.connect(out);
+          noise.start(t);
+          noise.stop(t + 0.02);
         } catch (e) { /* sem áudio disponível: o toque segue sem som */ }
       }
       function stopTone(fast) {
@@ -2804,12 +2860,15 @@
         if (!("vibrate" in navigator)) return;
         try { navigator.vibrate(pattern); } catch (e) { /* plataforma sem vibração */ }
       }
-      /* Feedback tátil em TODOS os botões do app: um pulso curto e
-         discreto (12 ms) a cada toque, junto do som onde ele existir
-         (click, tom da nota, tom contínuo do arrasto). Delegado no
-         documento, então vale também pros cartões de nota criados na
-         hora. Onde a plataforma não oferece vibração pra páginas web
-         (iPhone/Safari), a chamada simplesmente não faz nada. */
+      /* Feedback tátil em TODOS os botões do app: um pulso FIRME
+         E CHEIO (25 ms) a cada toque — vibração dos cliques
+         INTENSA E FORTE, pedido do Jonas (v80): é o toque tátil
+         que acompanha os cliques da interface. Junto do som onde
+         ele existir (click, tom da nota, tom contínuo do arrasto).
+         Delegado no documento, então vale também pros cartões de
+         nota criados na hora. Onde a plataforma não oferece
+         vibração pra páginas web (iPhone/Safari), a chamada
+         simplesmente não faz nada. */
       document.addEventListener("pointerdown", function (e) {
         var t = e.target;
         // EXPERIMENTO DIAGNÓSTICO (2026-12-11): o toque no DIAPASÃO não
@@ -2817,7 +2876,7 @@
         // pulso tátil. O caminho dele é só o clique direto no botão
         // (ver o handler de waitTunerBtn no fim do script).
         if (t && t.closest && t.closest("#waitTunerBtn")) return;
-        if (t && t.closest && t.closest("button")) buzz(12);
+        if (t && t.closest && t.closest("button")) buzz(25);
       });
       function resetHaptics() {
         hapticTunedArmed = true;
@@ -4961,8 +5020,9 @@
       }
 
       /* ---------- Feedback tátil do andamento (pedido do Jonas):
-         um toque curto de vibração ao marcar o tempo (tap tempo) e
-         um tique a cada BPM cruzado no giro do dial. Onde a
+         ao marcar o tempo (tap tempo), o mesmo pulso firme e
+         cheio dos cliques da interface (25 ms — v80); no giro do
+         dial, um tique curto a cada BPM cruzado. Onde a
          plataforma não oferece vibração (o Safari do iPhone não
          expõe a Vibration API), a chamada é simplesmente ignorada
          e o gesto segue só com o retorno visual/sonoro. */
@@ -4973,7 +5033,7 @@
       /* ---------- Dial: girar (arrastar em círculo) e tap tempo ---------- */
       var tapTimes = [];
       function dialTap() {
-        haptic(15);
+        haptic(25);
         var now = performance.now();
         tapTimes = tapTimes.filter(function (t) { return now - t <= 2200; });
         tapTimes.push(now);
@@ -5171,15 +5231,19 @@
         var silent = !!(opts && opts.silent);
         var cards = el("metroBeats").children;
         for (var i = 0; i < cards.length; i++) cards[i].classList.toggle("now", i === beat);
-        /* BATIDA NO TATO (v77): cada batida que SOA vibra com a
-           força do seu nível — forte = padrão cheio [60,40,60];
-           média = pulso firme único (45 ms); fraca = pulso leve
-           (22 ms); subdivisão = pulso bem leve (10 ms); batida
-           muda (silent) = nada. Pra quem não ouve o clique, o
-           metrônomo existe no tato. */
+        /* BATIDA NO TATO (v77, força reforçada na v80): cada
+           batida que SOA vibra com a força do seu nível — forte =
+           o padrão MAIS FORTE disponível [70,45,70,45,110]
+           (pedido do Jonas: vibração dos cliques intensa e
+           forte); média = pulso firme único (45 ms); fraca =
+           pulso leve (22 ms); subdivisão = pulso bem leve
+           (10 ms); batida muda (silent) = nada. Os níveis seguem
+           distinguíveis entre si (forte > média > fraca >
+           subdivisão). Pra quem não ouve o clique, o metrônomo
+           existe no tato. */
         if (!silent) {
           if (isSub) buzz(10);
-          else if (level >= 3) buzz([60, 40, 60]);
+          else if (level >= 3) buzz([70, 45, 70, 45, 110]);
           else if (level === 2) buzz(45);
           else if (level === 1) buzz(22);
         }
@@ -5587,8 +5651,8 @@
          hora. O clique que o navegador dispara depois do toque já
          foi atendido pelo pointerdown e é ignorado; o clique de
          TECLADO (sem pointerdown antes) continua valendo. O
-         retorno do toque é o click tech discreto, como em todos os
-         controles. */
+         retorno do toque é o clique de interface (veludo curto),
+         como em todos os controles. */
       function bindBpmHold(btn, dir) {
         var delayT = null, repT = null, pointerUsed = false;
         function step() { setBpm(metro.bpm + dir); }
