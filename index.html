@@ -2140,8 +2140,23 @@
          das seções: 16 (padding) + 24 (plaquinha) + 12 (vão) =
          52px — o cabeçalho se lê como a primeira linha das
          seções. Nos layouts compactos as duas medidas acompanham
-         o padding menor das seções (ver as media queries). */
-      #settingsHomeBtn { left: 5px; top: 8px; }
+         o padding menor das seções (ver as media queries).
+         NA VERTICAL (correção do Jonas, v128): o FIM (a base)
+         do glifo "k" cai na LINHA DE BASE da palavra "Ajustes"
+         — o "k" se lê como uma letra sentada na mesma linha do
+         título, não mais centrado na faixa. MEDIDA: a tinta do
+         komma-k.png ocupa de y=10 a y=338 dos 348px do arquivo,
+         então a base da tinta fica a 34,0px do topo da caixa de
+         44px do botão (9,25px de centragem do glifo de 25,5px +
+         25,5 × 338/348); a linha de base do título (fonte de
+         20px, linha de 22px centrada na faixa de 44px) cai a
+         ~29,1px do topo da faixa. O botão sobe de top:8 pra
+         top:3 — e os overrides de formato fazem a mesma conta
+         com a faixa e a fonte deles (desktop: top 14 → 9;
+         retrato baixo: 8 → 3; paisagem, faixa de 38px e fonte
+         de 18px: 3 → −4 — a caixa de toque avança 4px acima do
+         painel, mas a TINTA do "k" continua dentro dele). */
+      #settingsHomeBtn { left: 5px; top: 3px; }
       .settings-title {
         font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1;
         text-align: left; padding-left: 50px; min-height: 44px;
@@ -2154,7 +2169,7 @@
          caixa, que era a gêmea de 44×44, ficou um pouquinho
          menor — 40px, ver a nota do tamanho junto da regra),
          com a borda direita alinhada à borda direita dos
-         INTERRUPTORES dos cartões abaixo (ver a nota do
+         CARTÕES abaixo (ver a nota do
          alinhamento junto da regra). Tocar nele volta à tela de
          escolha pelo MESMO caminho do botão "k"
          (closeSettingsToChoice — ver a fiação no script).
@@ -2183,18 +2198,18 @@
          e a seta acompanhou na mesma proporção (22px → 20px,
          metade do diâmetro, como era), mantidos o centrado
          óptico dela e o cinza mais fechado acima.
-         ALINHADO AOS INTERRUPTORES (correção do Jonas): a
-         borda direita do botão NÃO é mais a borda dos cartões
-         (right: 0) — ela recua pro trilho direito do CONTEÚDO
-         dos cartões, a mesma linha onde terminam os
-         interruptores (o padding direito de .settings-item:
-         16px na base, 14px no retrato baixo e 12px na
-         paisagem — os overrides acompanham nas media queries).
-         Com a folha de Atalhos aberta, o botão ganha esse
-         mesmo respiro da margem direita da folha, em vez de
-         ficar colado nela, de fora da linha dos controles. */
+         DE VOLTA À BORDA DOS CARTÕES (correção do Jonas,
+         v128, que revoga o alinhamento aos interruptores): a
+         borda direita do botão volta a ser a borda direita dos
+         cartões (right: 0) em todos os formatos — os overrides
+         das media queries, que acompanhavam o padding direito
+         das seções (14px no retrato baixo, 12px na paisagem),
+         voltam a 0 junto. A folha de Atalhos mantém os insets
+         laterais dela por enquanto (junto de .sc-sheet-wrap):
+         a largura da folha se resolve depois, numa passada
+         própria. */
       .settings-back-btn {
-        position: absolute; top: 8px; right: 16px; z-index: 2;
+        position: absolute; top: 8px; right: 0; z-index: 2;
         width: 40px; height: 40px; min-height: 40px; border-radius: 50%;
         border: none; background: #242426; color: #ffffff; padding: 0;
         cursor: pointer; font-family: inherit;
@@ -2583,7 +2598,7 @@
            inteira (as duas colunas viram uma só pro painel). */
         main.settings-mode { grid-template-areas: "side side" "side side" "side side"; }
         .settings-panel { padding-top: 14px; }
-        #settingsHomeBtn { top: 14px; }
+        #settingsHomeBtn { top: 9px; }
         .settings-back-btn { top: 14px; }
       }
       @media (max-height: 660px) and (orientation: portrait) {
@@ -2593,8 +2608,8 @@
         /* Ícones começam a 14px neste layout (padding menor das
            seções): o centro da coluna dos ícones vai a 26px e o
            "k" acompanha (left:4px — ver a nota do cabeçalho). */
-        #settingsHomeBtn { left: 3px; top: 8px; }
-        .settings-back-btn { top: 8px; right: 14px; }
+        #settingsHomeBtn { left: 3px; top: 3px; }
+        .settings-back-btn { top: 8px; right: 0; }
         .settings-title { font-size: 19px; padding-left: 48px; }
         .settings-item { padding: 8px 14px; }
         .lang-bar button { min-height: 38px; }
@@ -2626,8 +2641,8 @@
         }
         /* Ícones começam a 12px neste layout e têm 22px: o centro
            da coluna vai a 23px e o "k" acompanha (left:1px). */
-        #settingsHomeBtn { left: 0px; top: 3px; }
-        .settings-back-btn { top: 3px; right: 12px; }
+        #settingsHomeBtn { left: 0px; top: -4px; }
+        .settings-back-btn { top: 3px; right: 0; }
         .settings-title { font-size: 18px; min-height: 38px; padding-left: 44px; flex: 0 0 100%; }
         .settings-group { flex: 1 1 calc(50% - 6px); min-width: 0; }
         .settings-actions-row { flex: 0 0 100%; }
@@ -4627,7 +4642,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "127";
+      var kommaPageVersionNum = "128";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
