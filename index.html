@@ -44,7 +44,7 @@
              ("light", "dark" ou "" para automático) pra moldura
              nativa acompanhar, e o atributo data-theme no <html> é
              o que o CSS usa pra sobrepor o prefers-color-scheme. */
-          var savedSettings = { theme: "", vibration: true, lang: "auto", sound: true, notes: "auto", deviation: "cents", minimal: false, shortcuts: null };
+          var savedSettings = { theme: "", vibration: true, lang: "auto", sound: true, notes: "auto", deviation: "cents", minimal: false, shortcuts: null, training: null, tuningsHintSeen: false };
           var savedSession = null;
           try {
             var rawSaved = window.localStorage ? window.localStorage.getItem("komma-settings-v1") : null;
@@ -64,12 +64,18 @@
                    ligado já acende a classe "minimal" no <html>
                    neste script, antes da primeira pintura, pra
                    abertura não piscar os elementos cortados. */
-                if (parsedSaved.deviation === "cents" || parsedSaved.deviation === "kommas") savedSettings.deviation = parsedSaved.deviation;
+                if (parsedSaved.deviation === "cents" || parsedSaved.deviation === "kommas" || parsedSaved.deviation === "hz") savedSettings.deviation = parsedSaved.deviation; // v139, item 13: o terceiro valor, "hz"
                 if (typeof parsedSaved.minimal === "boolean") savedSettings.minimal = parsedSaved.minimal;
+                /* DICA DAS AFINAÇÕES JÁ VISTA (v139, item 9):
+                   campo só da página, como o desvio e o
+                   minimalismo — lido aqui pro script principal
+                   receber em window.__kommaSettings. */
+                if (typeof parsedSaved.tuningsHintSeen === "boolean") savedSettings.tuningsHintSeen = parsedSaved.tuningsHintSeen;
                 /* ATALHOS DE TECLADO DO METRÔNOMO: o objeto bruto é
                    repassado; a validação mora no script principal
                    (sanitizeShortcuts). */
                 if (parsedSaved.shortcuts && typeof parsedSaved.shortcuts === "object") savedSettings.shortcuts = parsedSaved.shortcuts;
+                if (parsedSaved.training && typeof parsedSaved.training === "object") savedSettings.training = parsedSaved.training; // v139, item 12: cru, saneado no script principal (sanitizeTraining)
                 /* ESTADO DE SESSÃO (decisão do Jonas): a tela em que
                    o app estava e os estados do metrônomo e do
                    afinador moram na MESMA chave dos Ajustes, no
@@ -1046,20 +1052,23 @@
          dos cartões se adapta por instrumento, como já acontecia
          entre violino, violão e cromático. */
       .strings.four { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
-      /* SOPROS: sem cordas — a caixa mostra UM cartão informativo
-         com a transposição do instrumento, no mesmo espaço e com
-         o mesmo desenho dos cartões de corda. */
-      .strings.wind { display: flex; }
-      .wind-info {
-        flex: 1 1 auto; border-radius: 22px; background: var(--surface);
-        box-shadow: var(--relief-sm);
-        display: flex; flex-direction: column; align-items: center; justify-content: center;
-        gap: 6px; padding: 16px 18px; text-align: center;
+      /* SOPROS (v139, item 10): sem cordas — a caixa mostra a
+         LINHA compacta da transposição (a informação que o
+         cartão informativo antigo carregava, agora numa linha
+         só, acima) e DOIS CARTÕES DE TOM tocáveis com as notas
+         escritas do instrumento — os .string-btn de sempre, na
+         mesma caixa e com o mesmo relevo dos cartões de corda.
+         O cartão informativo (.wind-info) saiu por completo:
+         título e exemplo viraram os cartões (o nome escrito em
+         destaque; embaixo, a altura que soa). */
+      .strings.wind { display: flex; flex-direction: column; gap: 8px; }
+      .wind-line {
+        flex: 0 0 auto; text-align: center; padding: 0 6px;
+        font-size: 12.5px; color: var(--text-dim); line-height: 1.3;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
-      .wind-info .wind-title { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
-      .wind-info .wind-desc { font-size: 14px; color: var(--text-dim); line-height: 1.35; }
-      .wind-info .wind-ex { font-size: 13px; color: var(--text-faint); font-variant-numeric: tabular-nums; line-height: 1.35; }
-      .wind-info .wind-ex b { color: var(--text); font-weight: 600; }
+      .wind-cards { flex: 1 1 auto; min-height: 0; display: flex; gap: 11px; }
+      .wind-cards .string-btn { flex: 1 1 0; min-width: 0; }
       /* CARTÕES SEM MUDANÇA DE LAYOUT, por decisão do Jonas: tocar
          num cartão nunca muda posição nem layout de cartão nenhum —
          nem do apertado, nem dos vizinhos — e não há animação de
@@ -2319,6 +2328,7 @@
       .settings-icon-lang { background: var(--blue); }
       .settings-icon-sound { background: #ff6482; }
       .settings-icon-notes { background: #ff9f0a; }
+      .settings-icon-dev { background: #34c759; } /* v139, item 14: o quadrado verde do cartão Desvio */
       .settings-label { font-size: 17px; font-weight: 400; line-height: 1.2; }
       .settings-row-text { min-width: 0; }
       .settings-row-title { font-size: 17px; font-weight: 400; line-height: 1.2; }
@@ -3991,8 +4001,9 @@
          que substituem o pouso único de duas opções da base. */
       .segmented.seg-dev { position: relative; background: var(--bg); touch-action: none; }
       .segmented.seg-dev.dragging .seg-lens { transition: none; }
-      .segmented.seg-dev .seg-lens { width: calc((100% - 8px) / 2); }
+      .segmented.seg-dev .seg-lens { width: calc((100% - 10px) / 3); } /* v139, item 13: três posições (Cents · Kommas · Hz) */
       .segmented.seg-dev:has(> button[data-dev-val="kommas"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
+      .segmented.seg-dev:has(> button[data-dev-val="hz"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
       .segmented.seg-notes .seg-lens { width: calc((100% - 10px) / 3); }
       .segmented.seg-notes:has(> button[data-notes-val="letters"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
       .segmented.seg-notes:has(> button[data-notes-val="solfege"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
@@ -4005,11 +4016,14 @@
          sai do DOM e o que fica não muda de tamanho nem de
          posição (o espaço é absorvido pelos flexíveis de
          sempre): (a) o rodapé inteiro dos Ajustes; (b) o número
-         em Hz do visor (o primeiro span da .freq-row); (c) o
-         cartão de informação dos sopros. */
+         em Hz do visor (o primeiro span da .freq-row); (c) a
+         LINHA de transposição dos sopros (v139, item 10 —
+         atualiza o corte da v137, que escondia o cartão
+         informativo inteiro: os CARTÕES DE TOM dos sopros são
+         função, não enfeite, e FICAM no Minimalismo). */
       html.minimal .settings-footer { display: none; }
       html.minimal .freq-row > span:first-child { display: none; }
-      html.minimal .wind-info { display: none; }
+      html.minimal .wind-line { display: none; }
       /* (7) TÍTULO "Ajustes" ALINHADO PELA TINTA: a caixa da
          fileira (44px, centro a 32px) NÃO muda, nem a âncora do
          "k" — só a apresentação da palavra: line-height 1 (a
@@ -4058,32 +4072,379 @@
          como nas tiras irmãs — a rolagem é pelo arrasto com
          zona de borda (autoTick no script). */
       .sub-bar::-webkit-scrollbar, .sig-group::-webkit-scrollbar { display: none; }
-      /* (5) MODO DE ESCOLHA DE AFINAÇÃO (toque longo): a caixa
-         das cordas vira uma LISTA vertical rolável de cartões
-         de afinação — um por afinação do instrumento, no mesmo
-         estilo dos cartões de corda (superfície, raio 22px,
-         relevo de borda), com a afinação vigente marcada SÓ
-         pelo contorno azul (a linguagem de seleção dos cartões
-         do Lá rápido: borda de 3px transparente em todos,
-         acesa na vigente — nada se move nem redimensiona). */
-      .strings.tuning-chooser {
-        display: flex; flex-direction: column; gap: 11px;
-        overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
+      /* (8) RODA DE AFINAÇÕES (v139, item 8 — SUBSTITUI os
+         cartões de afinação da v138, que saíram por completo:
+         CSS, markup gerado e render antigos): a caixa das
+         cordas vira UMA coluna rolável no estilo do seletor
+         de horas do alarme do iPhone, mas com as cores da
+         casa — a grade .strings vira o palco da roda
+         (position: relative, a caixa de sempre: 208px no
+         retrato, a altura da fileira nos outros formatos); a
+         FAIXA CENTRAL (.tw-band) é um cartão da casa
+         (--surface + relevo --relief-sm, raio de 12px) atrás
+         da linha do centro; a coluna (.tw-scroll) rola na
+         vertical com a inércia nativa da rolagem e ENCAIXA
+         por linha (scroll-snap-type: y mandatory +
+         scroll-snap-align: center em cada linha), com os
+         espaçadores de (caixa − linha)/2 nas pontas pra
+         primeira e a última linha também poderem centrar.
+         LINHA de 40px (TW_LINE_H no script): na caixa de
+         208px cabem 5 linhas (2 acima, a do centro, 2
+         abaixo) mais as pontas esmaecidas da máscara — o
+         esmaecer das bordas vem da máscara em gradiente da
+         coluna E da opacidade/escala por distância que o
+         script pinta a cada rolagem (vizinhas esmaecem e
+         encolhem um fio, como no iOS). Nomes completos, uma
+         linha por afinação, centrados; a linha do centro é
+         a selecionada (negrito, opacidade cheia). Paridade
+         de temas pela variável --surface, como em tudo. */
+      .strings.tuning-wheel { display: block; position: relative; }
+      .tw-band {
+        position: absolute; left: 0; right: 0; top: 50%; z-index: 0;
+        height: 40px; transform: translateY(-50%);
+        background: var(--surface); border-radius: 12px;
+        box-shadow: var(--relief-sm); pointer-events: none;
       }
-      .strings.tuning-chooser::-webkit-scrollbar { display: none; }
-      .tuning-card {
-        flex: 0 0 auto; border-radius: 22px; border: 3px solid transparent;
-        background: var(--surface); box-shadow: var(--relief-sm);
-        color: var(--text); cursor: pointer; font-family: inherit;
-        padding: 12px 16px; min-height: 52px;
+      .tw-scroll {
+        position: absolute; inset: 0; z-index: 1;
+        overflow-y: auto; overflow-x: hidden;
+        scrollbar-width: none; scroll-snap-type: y mandatory;
+        -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 24%, #000 76%, transparent 100%);
+        mask-image: linear-gradient(180deg, transparent 0, #000 24%, #000 76%, transparent 100%);
+      }
+      .tw-scroll::-webkit-scrollbar { display: none; }
+      .tw-row {
         display: flex; align-items: center; justify-content: center;
-        transition: background .18s ease, transform .12s ease;
+        width: 100%; height: 40px; min-height: 40px; padding: 0 14px;
+        border: none; background: transparent; color: var(--text);
+        font-family: inherit; font-size: 17px; font-weight: 500;
+        cursor: pointer; scroll-snap-align: center;
+        transition: opacity .12s linear;
       }
-      .tuning-card:active { transform: scale(0.97); box-shadow: var(--relief-pressed); }
-      .tuning-card.selected { border-color: var(--blue); }
-      .tuning-card .t-name {
-        font-size: 16.5px; font-weight: 600; line-height: 1.2; text-align: center;
+      .tw-row.is-center { font-weight: 700; }
+      .tw-row .t-name {
         max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        pointer-events: none;
+      }
+      /* (9) DESCOBRIBILIDADE DA RODA (v139, item 9):
+         (a) PONTINHO dos instrumentos com afinações
+         alternativas: um ponto de 5px na zona do respiro
+         direito do botão (o padding de 22px da tira),
+         absolutamente posicionado — o botão NÃO muda de
+         tamanho nem de posição, a lente (que mede o
+         offsetWidth) não sente nada, e a rolagem e o toque
+         longo ficam intactos. A cor é currentColor a 55%:
+         acompanha o estado do botão (esmaecido fora da
+         seleção, cheio no ativo) e vale nos dois temas por
+         construção. Quem marca o ponto é o script, pelos
+         DADOS (.has-tunings — ver markTuningDots): hoje
+         violino e violoncelo; um instrumento que ganhe
+         alternativas no futuro ganha o ponto sozinho.
+         (b) DICA da primeira vez: linha-pílula absoluta no
+         rodapé da caixa das cordas, FORA do fluxo (prova:
+         nenhuma regra da grade nem do viewport muda — os
+         cartões ficam onde sempre estiveram), no tom de
+         encaixe --bg sobre os cartões --surface, discreta,
+         sem animação, e com pointer-events: none pra nunca
+         disputar o toque com as cordas. */
+      .segmented.seg-inst button.has-tunings::after {
+        content: ""; position: absolute; right: 8px; top: 50%;
+        width: 5px; height: 5px; border-radius: 50%;
+        transform: translateY(-50%);
+        background: currentColor; opacity: 0.55; pointer-events: none;
+      }
+      .tunings-hint {
+        position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+        z-index: 3; pointer-events: none;
+        max-width: calc(100% - 24px); text-align: center;
+        font-size: 12px; font-weight: 600; line-height: 1.25;
+        color: var(--text-dim); background: var(--bg);
+        border-radius: 999px; padding: 5px 12px;
+        box-shadow: var(--relief-sm);
+      }
+      .tunings-hint[hidden] { display: none; }
+
+      /* ================= v139 (pedidos do Jonas, 2026-12-13) =================
+         (2)+(3) UMA ALTURA SÓ PRAS QUATRO BARRAS DOS AJUSTES —
+         Notas (#notesSeg), Desvio (#devSeg), Tema (#themeSeg) e
+         Idiomas (#langGrid): 44px na base/desktop, 36px no
+         retrato baixo e 34px na paisagem compacta (piso de 34px
+         respeitado). CORREÇÃO NA RAIZ da diferença que o Jonas
+         percebia no aparelho: até a v138 a altura das barras era
+         DERIVADA dos botões — uma cadeia de min-height soltos
+         (48px na base de .segmented button, 42px na regra
+         compartilhada, 44px no max-width:560px, 38px na paisagem
+         geral, 34px nos blocos dos Ajustes) somados ao padding
+         de cada contêiner — e a barra de idiomas, na paisagem,
+         somava o padding de 3px do trilho aos botões de 34px e
+         fechava em 40px contra 38px das segmentadas. Agora a
+         ALTURA É DA CAIXA (height explícito, com o box-sizing:
+         border-box global valendo pras quatro: a caixa externa
+         VISÍVEL é a declarada, padding incluído) e os botões
+         têm altura EXPLÍCITA derivada dela (barra − padding
+         vertical): segmentadas com padding 3+3 → 38/30px; na
+         paisagem o padding das segmentadas cai pra 2+2 (regra
+         vigente) e o do trilho de idiomas acompanha aqui →
+         botões de 30px nas quatro. Nenhuma das quatro deriva
+         mais altura de conteúdo em formato nenhum. A lente
+         segue top/bottom 3px (2px na paisagem, regra abaixo
+         pras três segmentadas; a de idiomas é medida pelo
+         script sobre o botão, que agora tem a altura certa).
+         Escopo SÓ Ajustes: barra de instrumentos, barras do
+         metrônomo e pílulas não são tocadas. */
+      .segmented.seg-notes, .segmented.seg-dev, .segmented.seg-theme, .lang-bar { height: 44px; }
+      .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-theme button { height: 38px; min-height: 38px; }
+      .lang-track { height: 100%; }
+      .lang-bar button { height: 38px; min-height: 38px; }
+      .lang-bar .bar-lens { height: 38px; }
+      @media (max-height: 660px) and (orientation: portrait) {
+        .segmented.seg-notes, .segmented.seg-dev, .segmented.seg-theme, .lang-bar { height: 36px; }
+        .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-theme button { height: 30px; min-height: 30px; }
+        .lang-bar button { height: 30px; min-height: 30px; }
+        .lang-bar .bar-lens { height: 30px; }
+      }
+      @media (orientation: landscape) and (max-height: 540px) {
+        .segmented.seg-notes, .segmented.seg-dev, .segmented.seg-theme, .lang-bar { height: 34px; }
+        .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-theme button { height: 30px; min-height: 30px; }
+        .segmented.seg-notes .seg-lens, .segmented.seg-dev .seg-lens, .segmented.seg-theme .seg-lens { top: 2px; bottom: 2px; }
+        .lang-track { padding: 2px; }
+        .lang-bar button { height: 30px; min-height: 30px; }
+        .lang-bar .bar-lens { height: 30px; }
+      }
+      /* (4) TÍTULO "Ajustes" ENCOSTADO NO FIM DO "k": a tinta
+         do "k" termina a 42px da borda esquerda do painel — o
+         botão mora em left: 12px e, na caixa de 44px, a tinta
+         da máscara (komma-k.png, 238×348, tinta em x 10→228)
+         exibida a 17,44px de largura e centrada vai até
+         ~30px da caixa. O padding-left de 41px põe a tinta do
+         "A" (bearing de ~1px na fonte vigente) sobre esses
+         42px: vão de tinta ≈ 0, e "kAjustes" lê como uma
+         assinatura só. A regra é ÚNICA pra todos os formatos
+         (posterior aos padding-left por formato de 50/48/50px,
+         que saem de cena); o line-height 1 e o translateY(−2px)
+         da v137 — o alinhamento vertical por tinta — NÃO
+         mudam, nem a âncora do "k", nem o botão de voltar. */
+      .settings-title { padding-left: 41px; }
+      /* (5) ÍCONES DAS SEÇÕES NA COLUNA DO CENTRO DO "k": o
+         centro do botão "k" fica a 34px da borda do painel
+         (left 12 + metade de 44). Antes: ícone de 22px com o
+         padding do item de 16px → centro a 27px (Δ −7); no
+         retrato baixo, padding 14px → 25px (Δ −9); na
+         paisagem, ícone de 20px com padding 12px → 22px
+         (Δ −12). A correção é margin-left SÓ no ícone
+         (7/9/12px por formato): o rótulo acompanha pelo vão
+         de sempre e NADA à direita se move — o interruptor
+         segue encostado na direita da linha (margin-left:
+         auto) e as barras, irmãs da linha, ficam onde estão.
+         Na paisagem de duas colunas, a coluna da ESQUERDA
+         senta os ícones na linha do "k" (Δ 0); a da DIREITA
+         recebe a MESMA margin de 12px, então os ícones dela
+         formam a própria coluna interna, coincidentes entre
+         si, com o mesmo respiro dos da esquerda. A fileira
+         de ações (Atalhos/Redefinir) não tem ícone: o que
+         ela ganha é o item 6, abaixo. */
+      .settings-icon { margin-left: 7px; }
+      @media (max-height: 660px) and (orientation: portrait) {
+        .settings-icon { margin-left: 9px; }
+      }
+      @media (orientation: landscape) and (max-height: 540px) {
+        .settings-icon { margin-left: 12px; }
+      }
+      /* (6) TEXTOS DAS AÇÕES NO CENTRO DAS BARRAS: "Atalhos"
+         e "Redefinir Ajustes" viram conteúdo flex centrado
+         nos dois eixos dentro dos seus botões de largura
+         inteira — a centragem horizontal deixa de depender
+         do text-align herdado e o centro da tinta cai sobre
+         o centro da barra (Δ 0). Tamanho, posição e altura
+         das barras NÃO mudam (44px; 38px no retrato baixo;
+         34px na paisagem, pelas regras vigentes). */
+      .settings-action, .settings-reset {
+        display: flex; align-items: center; justify-content: center;
+        text-align: center; padding-left: 0; padding-right: 0;
+      }
+      /* (7) RODAPÉ DONO DA SOBRA (precisão do Jonas): quem
+         manda é o espaço que SOBRA abaixo do último cartão —
+         o rodapé é a área restante do painel (flex: 1 1 auto)
+         e os quatro elementos (KOMMA → @komma.tuner →
+         crédito → versão) se distribuem CENTRADOS dentro
+         dela (justify-content: center): sobra grande (desktop
+         e retrato alto), o bloco respira centrado no vão;
+         sobra mínima (retrato baixo e paisagem), ele encolhe
+         — vãos de 2px, Instagram com min-height de 18px no
+         retrato baixo — e, na paisagem, a linha única pode
+         QUEBRAR (flex-wrap) em vez de estourar a largura em
+         larguras intermediárias estreitas. Nenhum elemento
+         corta nem empurra a tela pra rolagem (o painel segue
+         sem rolar, como na v137): filhos com max-width: 100%
+         e a versão sempre em 10px (regra da v138), agora com
+         quebra de linha liberada e texto centrado. A ordem e
+         o alinhamento central de sempre não mudam. */
+      .settings-footer { flex: 1 1 auto; min-height: 0; justify-content: center; max-width: 100%; }
+      .settings-footer > * { max-width: 100%; }
+      .settings-version { white-space: normal; text-align: center; }
+      @media (max-height: 660px) and (orientation: portrait) {
+        .settings-footer { gap: 2px; }
+        .settings-ig { min-height: 18px; }
+      }
+      @media (orientation: landscape) and (max-height: 540px) {
+        .settings-footer { flex: 1 1 100%; flex-wrap: wrap; row-gap: 2px; }
+        .settings-footer > * { white-space: normal; }
+      }
+      @media (max-width: 380px) {
+        .settings-ig { padding-left: 4px; padding-right: 4px; }
+      }
+
+      /* ================= v139 — ITENS 11–12 (pedidos do Jonas, 2026-12-13) =================
+         (11) MARCAÇÃO ITALIANA: o termo mora DENTRO da pílula
+         do BPM, depois do trio −/número/+ (que segue junto e
+         intacto): tipo menor (11px), peso 600, cor --text-faint,
+         centrado na vertical pela MESMA linha-mestra do trio
+         (align-self: stretch + align-items: center, como o
+         .oct-val). A pílula cresce o termo; a barra do
+         tocar/parar ao lado encolhe o mesmo tanto (flex) —
+         nenhum cartão se move. */
+      .bpm-term {
+        display: flex; align-items: center; align-self: stretch;
+        margin-left: 3px; white-space: nowrap;
+        font-size: 11px; font-weight: 600; letter-spacing: 0.02em;
+        color: var(--text-faint);
+      }
+      /* (12) TREINO DO METRÔNOMO — estado visível discreto:
+         com um modo armado, a pílula de tocar/parar ganha o
+         pontinho da mesma linguagem do sinal das afinações
+         (item 9): 5px, currentColor a 55%, no canto superior
+         direito do botão, sem mudar tamanho nem posição. */
+      #metroPlayBtn { position: relative; }
+      #metroPlayBtn.training-armed::after {
+        content: ""; position: absolute; top: 7px; right: 9px;
+        width: 5px; height: 5px; border-radius: 50%;
+        background: currentColor; opacity: .55; pointer-events: none;
+      }
+      /* O progresso do ciclo mora como selo discreto no canto
+         inferior direito da caixa das batidas (posição absoluta
+         sobre a caixa, como a dica das afinações — fora do
+         fluxo, sem mover cartão nenhum): contagem de compassos
+         do ciclo em 11px; na fase de silêncio, mais apagado. */
+      .train-progress {
+        position: absolute; right: 10px; bottom: 8px; z-index: 2;
+        font-size: 11px; font-weight: 600; letter-spacing: 0.03em;
+        color: var(--text-faint); pointer-events: none;
+      }
+      .train-progress.is-silent { opacity: .55; }
+      .train-progress[hidden] { display: none; }
+      /* (12) FOLHA DE TREINO: o padrão da folha de Atalhos —
+         largura cheia, nasce do topo da área de conteúdo (aqui,
+         o topo do visor do metrônomo), cantos superiores no
+         raio dos cartões, grabber, arrastar pra fechar. */
+      .tr-sheet-wrap {
+        position: fixed; left: 0; right: 0; bottom: 0;
+        top: max(14px, calc(env(safe-area-inset-top, 0px) + 12px));
+        z-index: 40;
+        visibility: hidden; pointer-events: none;
+      }
+      .tr-sheet-wrap.open { visibility: visible; pointer-events: auto; }
+      .tr-sheet {
+        position: absolute; inset: 0;
+        background: var(--surface); color: var(--text);
+        border-radius: var(--radius) var(--radius) 0 0;
+        box-shadow: var(--relief-lg);
+        padding: 18px 20px 16px;
+        overflow-y: auto;
+        display: flex; flex-direction: column; gap: 18px;
+        opacity: 0; transform: translateY(10px);
+        transition: opacity .22s ease, transform .22s ease;
+      }
+      .tr-sheet-wrap.open .tr-sheet { opacity: 1; transform: translateY(0); }
+      .tr-grabber {
+        position: absolute; top: 0; left: 0; right: 0; height: 24px;
+        display: flex; justify-content: center; padding-top: 8px;
+        touch-action: none; cursor: grab; z-index: 1;
+      }
+      .tr-grabber::before {
+        content: ""; width: 36px; height: 5px; border-radius: 999px;
+        background: var(--text-faint); flex: 0 0 auto;
+      }
+      .tr-sheet-title {
+        font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1;
+        min-height: 44px; display: flex; align-items: center;
+        touch-action: none; cursor: grab;
+      }
+      .tr-sheet.tr-dragging { transition: none; }
+      .tr-group { display: flex; flex-direction: column; gap: 8px; }
+      .tr-label { font-size: 13px; font-weight: 600; color: var(--text-dim); letter-spacing: 0.01em; }
+      /* As barras do treino são as segmentadas de lente da casa
+         (44px, como as dos Ajustes); a lente pousa pela regra
+         :has() sobre o botão .active, como nas de Notas/Desvio.
+         Os valores do alvo em 7 opções pedem tipo menor. */
+      .tr-sheet .segmented { height: 44px; position: relative; background: var(--bg); touch-action: none; }
+      .tr-sheet .segmented button { height: 38px; min-height: 38px; }
+      #trainTargetSeg button { font-size: 12.5px; padding-left: 2px; padding-right: 2px; }
+      #trainModeSeg .seg-lens { width: calc((100% - 10px) / 3); }
+      #trainModeSeg:has(> button[data-tmode="accel"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
+      #trainModeSeg:has(> button[data-tmode="mute"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
+      #trainStepSeg .seg-lens { width: calc((100% - 14px) / 5); }
+      #trainStepSeg:has(> button[data-tstep="2"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
+      #trainStepSeg:has(> button[data-tstep="3"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
+      #trainStepSeg:has(> button[data-tstep="4"].active) .seg-lens { transform: translateX(calc(300% + 6px)); }
+      #trainStepSeg:has(> button[data-tstep="5"].active) .seg-lens { transform: translateX(calc(400% + 8px)); }
+      #trainEverySeg .seg-lens { width: calc((100% - 12px) / 4); }
+      #trainEverySeg:has(> button[data-tevery="4"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
+      #trainEverySeg:has(> button[data-tevery="8"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
+      #trainEverySeg:has(> button[data-tevery="16"].active) .seg-lens { transform: translateX(calc(300% + 6px)); }
+      #trainTargetSeg .seg-lens { width: calc((100% - 18px) / 7); }
+      #trainTargetSeg:has(> button[data-ttarget="150"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
+      #trainTargetSeg:has(> button[data-ttarget="180"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
+      #trainTargetSeg:has(> button[data-ttarget="200"].active) .seg-lens { transform: translateX(calc(300% + 6px)); }
+      #trainTargetSeg:has(> button[data-ttarget="220"].active) .seg-lens { transform: translateX(calc(400% + 8px)); }
+      #trainTargetSeg:has(> button[data-ttarget="250"].active) .seg-lens { transform: translateX(calc(500% + 10px)); }
+      #trainTargetSeg:has(> button[data-ttarget="300"].active) .seg-lens { transform: translateX(calc(600% + 12px)); }
+      #trainPlaySeg .seg-lens { width: calc((100% - 12px) / 4); }
+      #trainPlaySeg:has(> button[data-tplay="2"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
+      #trainPlaySeg:has(> button[data-tplay="4"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
+      #trainPlaySeg:has(> button[data-tplay="8"].active) .seg-lens { transform: translateX(calc(300% + 6px)); }
+      #trainMuteSeg .seg-lens { width: calc((100% - 10px) / 3); }
+      #trainMuteSeg:has(> button[data-tmute="2"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
+      #trainMuteSeg:has(> button[data-tmute="4"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
+      @media (min-width: 900px) {
+        .tr-sheet-wrap { top: max(24px, calc(env(safe-area-inset-top, 0px) + 12px)); }
+      }
+      @media (orientation: landscape) and (max-height: 540px) {
+        .tr-sheet-wrap { top: max(10px, env(safe-area-inset-top, 0px)); }
+        .tr-sheet { gap: 12px; }
+        .tr-sheet .segmented { height: 34px; padding-top: 2px; padding-bottom: 2px; }
+        .tr-sheet .segmented button { height: 30px; min-height: 30px; }
+        .tr-sheet .seg-lens { top: 2px; bottom: 2px; }
+      }
+
+      /* ================= v139 — ITEM 15 (pedido do Jonas, 2026-12-13) =================
+         BRILHO DA BOLA DO LÁ NAS TRAVAS: a bola (o thumb do
+         slider) pousada exatamente numa referência de
+         A4_DETENTS ganha o halo da lanterna do dial — os
+         parâmetros são os do halo reduzido da v135 (desfoque
+         de 14px, espalhamento de 6px, intensidade cheia), na
+         cor da lanterna do tema (branca no escuro; azul Komma
+         #1877F2 no claro, a mesma regra de cor do #dialHalo).
+         Acende e apaga com transição suave de .3s (seca com
+         movimento reduzido). A classe .on-detent é escrita
+         pelo syncA4DetentGlow a cada setA4 — a mesma condição
+         do golpe forte das travas, um pouso = luz + golpe. */
+      #a4Slider { --a4-glow: rgba(255, 255, 255, 0.95); }
+      @media (prefers-color-scheme: light) {
+        #a4Slider { --a4-glow: rgba(24, 119, 242, 0.9); }
+      }
+      html[data-theme="light"] #a4Slider { --a4-glow: rgba(24, 119, 242, 0.9); }
+      html[data-theme="dark"] #a4Slider { --a4-glow: rgba(255, 255, 255, 0.95); }
+      #a4Slider::-webkit-slider-thumb { transition: box-shadow .3s ease; }
+      #a4Slider::-moz-range-thumb { transition: box-shadow .3s ease; }
+      #a4Slider.on-detent::-webkit-slider-thumb {
+        box-shadow: var(--thumb-shadow), 0 0 14px 6px var(--a4-glow);
+      }
+      #a4Slider.on-detent::-moz-range-thumb {
+        box-shadow: var(--thumb-shadow), 0 0 14px 6px var(--a4-glow);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #a4Slider::-webkit-slider-thumb { transition: none; }
+        #a4Slider::-moz-range-thumb { transition: none; }
       }
     </style>
   </head>
@@ -4186,6 +4547,12 @@
 
       <div class="strings-viewport tuner-zone" id="stringsViewport">
         <div class="strings violin" id="stringsGrid"></div>
+        <!-- Dica da primeira vez (v139, item 9): linha discreta
+             ABSOLUTA sobre o rodapé da caixa das cordas — fora
+             do fluxo, então os cartões não se movem nem
+             redimensionam; nasce escondida e quem mostra/esconde
+             é o updateTuningsHint do script, uma vez só. -->
+        <div class="tunings-hint" id="tuningsHint" hidden>Segure o nome do instrumento para ver as afinações especiais</div>
         <!-- Cartões do Lá: SÓ na tela de escolha (o <main> em
              choice-mode), esta caixa mostra estes quatro botões
              no lugar da grade de cordas — tocar num deles emite
@@ -4358,6 +4725,12 @@
             <button type="button" class="oct-btn" id="bpmMinus" aria-label="Diminuir o andamento — segure para repetir">−</button>
             <span class="oct-val" id="bpmVal">100</span>
             <button type="button" class="oct-btn" id="bpmPlus" aria-label="Aumentar o andamento — segure para repetir">+</button>
+            <!-- v139, item 11: a marcação italiana do andamento,
+                 em tipo menor e discreto, DEPOIS do trio −/número/+
+                 (o trio fica intacto e junto; o termo lê como
+                 anotação da pílula inteira). Centrado na mesma
+                 linha-mestra do trio pela regra .bpm-term. -->
+            <span class="bpm-term" id="bpmTerm" aria-hidden="true">Andante</span>
           </div>
           <div class="segmented" role="group" aria-label="Tocar ou parar o metrônomo">
             <button type="button" class="metro-play" id="metroPlayBtn" aria-label="Tocar">
@@ -4369,6 +4742,11 @@
 
         <div class="strings-viewport">
           <div class="metro-beats" id="metroBeats" role="group" aria-label="Batidas do compasso — toque num segmento de uma batida para selecionar a força do acento dela"></div>
+          <!-- v139, item 12: o progresso discreto do ciclo de
+               treino (contagem de compassos), selo absoluto no
+               canto da caixa — fora do fluxo, não move os
+               cartões de batida. -->
+          <div class="train-progress" id="trainProgress" hidden></div>
         </div>
 
         <div class="controls">
@@ -4380,6 +4758,82 @@
             <div class="sig-group dens" id="sigDensBar" role="group" aria-label="Unidade de tempo"></div>
           </div>
         </section>
+        </div>
+      </div>
+
+      <!-- Folha de Treino do metrônomo (v139, item 12): abre
+           segurando a pílula de tocar/parar, no padrão da folha
+           de Atalhos (largura cheia, grabber, arrastar pra
+           fechar). Mora fora das telas (position: fixed) e só
+           aparece sobre o metrônomo. Modo em segmentada da
+           casa; parâmetros em barras de lente da casa, mostrados
+           conforme o modo. -->
+      <div class="tr-sheet-wrap" id="trainSheetWrap" aria-hidden="true">
+        <div class="tr-sheet" id="trainSheet" role="dialog" aria-modal="true" aria-labelledby="trainSheetTitle">
+          <span class="tr-grabber" aria-hidden="true"></span>
+          <div class="tr-sheet-title" id="trainSheetTitle">Treino</div>
+          <div class="tr-group">
+            <div class="tr-label" id="trainModeLabel">Modo</div>
+            <div class="segmented bar-lens seg-train-mode" id="trainModeSeg" role="group" aria-label="Modo de treino">
+              <span class="seg-lens" aria-hidden="true"></span>
+              <button type="button" data-tmode="off" class="active">Desligado</button>
+              <button type="button" data-tmode="accel">Aceleração</button>
+              <button type="button" data-tmode="mute">Compassos mudos</button>
+            </div>
+          </div>
+          <div class="tr-group" data-train-rows="accel">
+            <div class="tr-label" id="trainStepLabel">Degrau (BPM)</div>
+            <div class="segmented bar-lens" id="trainStepSeg" role="group" aria-label="Degrau de aceleração">
+              <span class="seg-lens" aria-hidden="true"></span>
+              <button type="button" data-tstep="1">+1</button>
+              <button type="button" data-tstep="2" class="active">+2</button>
+              <button type="button" data-tstep="3">+3</button>
+              <button type="button" data-tstep="4">+4</button>
+              <button type="button" data-tstep="5">+5</button>
+            </div>
+          </div>
+          <div class="tr-group" data-train-rows="accel">
+            <div class="tr-label" id="trainEveryLabel">A cada (compassos)</div>
+            <div class="segmented bar-lens" id="trainEverySeg" role="group" aria-label="Compassos por degrau">
+              <span class="seg-lens" aria-hidden="true"></span>
+              <button type="button" data-tevery="2">2</button>
+              <button type="button" data-tevery="4" class="active">4</button>
+              <button type="button" data-tevery="8">8</button>
+              <button type="button" data-tevery="16">16</button>
+            </div>
+          </div>
+          <div class="tr-group" data-train-rows="accel">
+            <div class="tr-label" id="trainTargetLabel">Alvo (BPM)</div>
+            <div class="segmented bar-lens" id="trainTargetSeg" role="group" aria-label="BPM alvo">
+              <span class="seg-lens" aria-hidden="true"></span>
+              <button type="button" data-ttarget="120">120</button>
+              <button type="button" data-ttarget="150">150</button>
+              <button type="button" data-ttarget="180" class="active">180</button>
+              <button type="button" data-ttarget="200">200</button>
+              <button type="button" data-ttarget="220">220</button>
+              <button type="button" data-ttarget="250">250</button>
+              <button type="button" data-ttarget="300">300</button>
+            </div>
+          </div>
+          <div class="tr-group" data-train-rows="mute">
+            <div class="tr-label" id="trainPlayLabel">Toca (compassos)</div>
+            <div class="segmented bar-lens" id="trainPlaySeg" role="group" aria-label="Compassos tocando">
+              <span class="seg-lens" aria-hidden="true"></span>
+              <button type="button" data-tplay="1">1</button>
+              <button type="button" data-tplay="2">2</button>
+              <button type="button" data-tplay="4" class="active">4</button>
+              <button type="button" data-tplay="8">8</button>
+            </div>
+          </div>
+          <div class="tr-group" data-train-rows="mute">
+            <div class="tr-label" id="trainMuteLabel">Silencia (compassos)</div>
+            <div class="segmented bar-lens" id="trainMuteSeg" role="group" aria-label="Compassos em silêncio">
+              <span class="seg-lens" aria-hidden="true"></span>
+              <button type="button" data-tmute="1">1</button>
+              <button type="button" data-tmute="2" class="active">2</button>
+              <button type="button" data-tmute="4">4</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -4523,17 +4977,29 @@
                 <button type="button" data-notes-val="letters">Letras</button>
                 <button type="button" data-notes-val="solfege">Solfejo</button>
               </div>
-              <!-- Desvio (v137, item 4): segundo segmentado do
-                   cartão, no mesmo padrão do de notas — a leitura
-                   do selo de desvio em cents ou em kommas. Mora
-                   só na página (não vai pro payload da casca).
-                   Sem rótulo visível desde a v138 (item 1): o
-                   nome "Desvio" vive só no aria-label do grupo
-                   (T.deviationWord), pra acessibilidade. -->
+            </div>
+          </div>
+          <!-- Grupo: Desvio (v139, item 14 — decisão do Jonas que
+               SUPERSEDE o item 1 da VP138): o desvio ganha cartão
+               PRÓPRIO, logo depois do Notas, com ícone próprio
+               (medidor/velocímetro, na família régua/medidor/alvo
+               das demais seções) e o título visível de volta
+               (T.deviationWord, nas 9 línguas). A barra é a mesma
+               de sempre (Cents · Kommas · Hz, itens 2–3 e 13) —
+               só mudou de casa. Mora só na página (não vai pro
+               payload da casca). -->
+          <div class="settings-group">
+            <div class="settings-item">
+              <div class="settings-line">
+                <span class="settings-icon settings-icon-dev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"><path d="M4.6 15.6a8.1 8.1 0 1 1 14.8 0"/><path d="M6.4 12.1l1.3.8M17.6 12.1l-1.3.8M12 7.3v1.6"/><path d="M12 15.6 L15.9 9.9"/><circle cx="12" cy="15.6" r="1.5" fill="#ffffff" stroke="none"/></svg></span>
+                <span class="settings-label" id="devLabel">Desvio</span>
+              </div>
               <div class="segmented seg-dev" id="devSeg" role="group" aria-label="Desvio">
                 <span class="seg-lens" aria-hidden="true"></span>
                 <button type="button" data-dev-val="cents" class="active">Cents</button>
                 <button type="button" data-dev-val="kommas">Kommas</button>
+                <!-- v139, item 13: a terceira medida — o desvio em Hz ("Hz" é símbolo, igual em todos os idiomas). -->
+                <button type="button" data-dev-val="hz">Hz</button>
               </div>
             </div>
           </div>
@@ -4685,10 +5151,10 @@
           vibration: "Vibração", vibrationSub: "Feedback tátil", language: "Idioma", langAuto: "Automático",
           sound: "Som", soundSub: "Clique dos toques",
           resetSettings: "Redefinir Ajustes", credit: "Desenvolvido por Jonas Araújo",
-          shortcuts: "Atalhos", scPlay: "Tocar/Parar", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Aperte uma tecla…", scSpace: "Espaço",
+          shortcuts: "Atalhos", scPlay: "Tocar/Parar", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Aperte uma tecla…", scSpace: "Espaço", trainingWord: "Treino", trainMode: "Modo", trainOff: "Desligado", trainAccel: "Aceleração", trainMute: "Compassos mudos", trainStep: "Degrau (BPM)", trainEvery: "A cada (compassos)", trainTarget: "Alvo (BPM)", trainPlay: "Toca (compassos)", trainSilent: "Silencia (compassos)",
           notes: "Notas", notesLetters: "Letras", notesSolfege: "Solfejo", quickA: "Lá rápido",
           deviationWord: "Desvio", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismo",
-          tuningWord: "Afinação", tunStd: "Padrão",
+          tuningWord: "Afinação", tunStd: "Padrão", tuningsHint: "Segure o nome do instrumento para ver as afinações especiais",
           tunBiber02: "Biber — A Visitação", tunBiber03: "Biber — A Natividade", tunBiber04: "Biber — A Apresentação", tunBiber05: "Biber — Jesus no Templo",
           tunBiber06: "Biber — A Agonia no Horto", tunBiber07: "Biber — A Flagelação", tunBiber08: "Biber — A Coroação de Espinhos", tunBiber09: "Biber — O Caminho da Cruz",
           tunBiber10: "Biber — A Crucificação", tunBiber11: "Biber — A Ressurreição", tunBiber12: "Biber — A Ascensão", tunBiber13: "Biber — Pentecostes",
@@ -4722,10 +5188,10 @@
           vibration: "Vibration", vibrationSub: "Haptic feedback", language: "Language", langAuto: "Automatic",
           sound: "Sound", soundSub: "Tap click",
           resetSettings: "Reset settings", credit: "Developed by Jonas Araújo",
-          shortcuts: "Shortcuts", scPlay: "Play/Stop", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Press a key…", scSpace: "Space",
+          shortcuts: "Shortcuts", scPlay: "Play/Stop", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Press a key…", scSpace: "Space", trainingWord: "Training", trainMode: "Mode", trainOff: "Off", trainAccel: "Speed up", trainMute: "Silent bars", trainStep: "Step (BPM)", trainEvery: "Every (bars)", trainTarget: "Target (BPM)", trainPlay: "Play (bars)", trainSilent: "Silent (bars)",
           notes: "Notes", notesLetters: "Letters", notesSolfege: "Solfege", quickA: "Quick A",
           deviationWord: "Deviation", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalism",
-          tuningWord: "Tuning", tunStd: "Standard",
+          tuningWord: "Tuning", tunStd: "Standard", tuningsHint: "Hold the instrument name to see the special tunings",
           tunBiber02: "Biber — The Visitation", tunBiber03: "Biber — The Nativity", tunBiber04: "Biber — The Presentation", tunBiber05: "Biber — The Finding in the Temple",
           tunBiber06: "Biber — The Agony in the Garden", tunBiber07: "Biber — The Scourging", tunBiber08: "Biber — The Crown of Thorns", tunBiber09: "Biber — Carrying the Cross",
           tunBiber10: "Biber — The Crucifixion", tunBiber11: "Biber — The Resurrection", tunBiber12: "Biber — The Ascension", tunBiber13: "Biber — Pentecost",
@@ -4759,10 +5225,10 @@
           vibration: "Vibración", vibrationSub: "Respuesta háptica", language: "Idioma", langAuto: "Automático",
           sound: "Sonido", soundSub: "Clic de los toques",
           resetSettings: "Restablecer ajustes", credit: "Desarrollado por Jonas Araújo",
-          shortcuts: "Atajos", scPlay: "Reproducir/Detener", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Pulsa una tecla…", scSpace: "Espacio",
+          shortcuts: "Atajos", scPlay: "Reproducir/Detener", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Pulsa una tecla…", scSpace: "Espacio", trainingWord: "Entrenamiento", trainMode: "Modo", trainOff: "Desactivado", trainAccel: "Aceleración", trainMute: "Compases en silencio", trainStep: "Paso (BPM)", trainEvery: "Cada (compases)", trainTarget: "Objetivo (BPM)", trainPlay: "Suena (compases)", trainSilent: "Silencio (compases)",
           notes: "Notas", notesLetters: "Letras", notesSolfege: "Solfeo", quickA: "La rápido",
           deviationWord: "Desviación", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismo",
-          tuningWord: "Afinación", tunStd: "Estándar",
+          tuningWord: "Afinación", tunStd: "Estándar", tuningsHint: "Mantén pulsado el nombre del instrumento para ver las afinaciones especiales",
           tunBiber02: "Biber — La Visitación", tunBiber03: "Biber — La Natividad", tunBiber04: "Biber — La Presentación", tunBiber05: "Biber — Jesús en el Templo",
           tunBiber06: "Biber — La Agonía en el Huerto", tunBiber07: "Biber — La Flagelación", tunBiber08: "Biber — La Coronación de Espinas", tunBiber09: "Biber — Jesús con la Cruz",
           tunBiber10: "Biber — La Crucifixión", tunBiber11: "Biber — La Resurrección", tunBiber12: "Biber — La Ascensión", tunBiber13: "Biber — Pentecostés",
@@ -4796,10 +5262,10 @@
           vibration: "Vibration", vibrationSub: "Retour haptique", language: "Langue", langAuto: "Automatique",
           sound: "Son", soundSub: "Clic des touchers",
           resetSettings: "Réinitialiser les réglages", credit: "Développé par Jonas Araújo",
-          shortcuts: "Raccourcis", scPlay: "Lecture/Arrêt", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Appuyez sur une touche…", scSpace: "Espace",
+          shortcuts: "Raccourcis", scPlay: "Lecture/Arrêt", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Appuyez sur une touche…", scSpace: "Espace", trainingWord: "Entraînement", trainMode: "Mode", trainOff: "Désactivé", trainAccel: "Accélération", trainMute: "Mesures silencieuses", trainStep: "Pas (BPM)", trainEvery: "Tous les (mesures)", trainTarget: "Objectif (BPM)", trainPlay: "Joue (mesures)", trainSilent: "Silence (mesures)",
           notes: "Notes", notesLetters: "Lettres", notesSolfege: "Solfège", quickA: "La rapide",
           deviationWord: "Écart", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalisme",
-          tuningWord: "Accordage", tunStd: "Standard",
+          tuningWord: "Accordage", tunStd: "Standard", tuningsHint: "Maintenez le nom de l'instrument pour voir les accordages spéciaux",
           tunBiber02: "Biber — La Visitation", tunBiber03: "Biber — La Nativité", tunBiber04: "Biber — La Présentation", tunBiber05: "Biber — Jésus au Temple",
           tunBiber06: "Biber — L'Agonie au Jardin", tunBiber07: "Biber — La Flagellation", tunBiber08: "Biber — Le Couronnement d'Épines", tunBiber09: "Biber — Le Portement de Croix",
           tunBiber10: "Biber — La Crucifixion", tunBiber11: "Biber — La Résurrection", tunBiber12: "Biber — L'Ascension", tunBiber13: "Biber — La Pentecôte",
@@ -4833,10 +5299,10 @@
           vibration: "Vibration", vibrationSub: "Haptisches Feedback", language: "Sprache", langAuto: "Automatisch",
           sound: "Ton", soundSub: "Tipp-Klick",
           resetSettings: "Einstellungen zurücksetzen", credit: "Entwickelt von Jonas Araújo",
-          shortcuts: "Kurzbefehle", scPlay: "Abspielen/Stoppen", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Taste drücken…", scSpace: "Leertaste",
+          shortcuts: "Kurzbefehle", scPlay: "Abspielen/Stoppen", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Taste drücken…", scSpace: "Leertaste", trainingWord: "Training", trainMode: "Modus", trainOff: "Aus", trainAccel: "Beschleunigung", trainMute: "Stumme Takte", trainStep: "Schritt (BPM)", trainEvery: "Alle (Takte)", trainTarget: "Ziel (BPM)", trainPlay: "Spielen (Takte)", trainSilent: "Stumm (Takte)",
           notes: "Noten", notesLetters: "Buchstaben", notesSolfege: "Solmisation", quickA: "Schnelles A",
           deviationWord: "Abweichung", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismus",
-          tuningWord: "Stimmung", tunStd: "Standard",
+          tuningWord: "Stimmung", tunStd: "Standard", tuningsHint: "Halten Sie den Instrumentennamen gedrückt, um die Spezialstimmungen zu sehen",
           tunBiber02: "Biber — Die Heimsuchung", tunBiber03: "Biber — Die Geburt", tunBiber04: "Biber — Die Darstellung", tunBiber05: "Biber — Jesus im Tempel",
           tunBiber06: "Biber — Christus am Ölberg", tunBiber07: "Biber — Die Geißelung", tunBiber08: "Biber — Die Dornenkrönung", tunBiber09: "Biber — Die Kreuztragung",
           tunBiber10: "Biber — Die Kreuzigung", tunBiber11: "Biber — Die Auferstehung", tunBiber12: "Biber — Die Himmelfahrt", tunBiber13: "Biber — Pfingsten",
@@ -4870,10 +5336,10 @@
           vibration: "Vibrazione", vibrationSub: "Feedback aptico", language: "Lingua", langAuto: "Automatico",
           sound: "Suono", soundSub: "Clic dei tocchi",
           resetSettings: "Ripristina impostazioni", credit: "Sviluppato da Jonas Araújo",
-          shortcuts: "Scorciatoie", scPlay: "Riproduci/Ferma", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Premi un tasto…", scSpace: "Spazio",
+          shortcuts: "Scorciatoie", scPlay: "Riproduci/Ferma", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Premi un tasto…", scSpace: "Spazio", trainingWord: "Allenamento", trainMode: "Modo", trainOff: "Spento", trainAccel: "Accelerazione", trainMute: "Battute mute", trainStep: "Passo (BPM)", trainEvery: "Ogni (battute)", trainTarget: "Obiettivo (BPM)", trainPlay: "Suona (battute)", trainSilent: "Silenzio (battute)",
           notes: "Note", notesLetters: "Lettere", notesSolfege: "Solfeggio", quickA: "La rapido",
           deviationWord: "Deviazione", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismo",
-          tuningWord: "Accordatura", tunStd: "Standard",
+          tuningWord: "Accordatura", tunStd: "Standard", tuningsHint: "Tieni premuto il nome dello strumento per vedere le accordature speciali",
           tunBiber02: "Biber — La Visitazione", tunBiber03: "Biber — La Natività", tunBiber04: "Biber — La Presentazione", tunBiber05: "Biber — Gesù nel Tempio",
           tunBiber06: "Biber — L'Agonia nell'Orto", tunBiber07: "Biber — La Flagellazione", tunBiber08: "Biber — La Coronazione di Spine", tunBiber09: "Biber — Gesù Carica la Croce",
           tunBiber10: "Biber — La Crocifissione", tunBiber11: "Biber — La Resurrezione", tunBiber12: "Biber — L'Ascensione", tunBiber13: "Biber — Pentecoste",
@@ -4907,10 +5373,10 @@
           vibration: "振动", vibrationSub: "触觉反馈", language: "语言", langAuto: "自动",
           sound: "声音", soundSub: "点按点击声",
           resetSettings: "重置设置", credit: "由 Jonas Araújo 开发",
-          shortcuts: "快捷键", scPlay: "播放/停止", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "点按节拍", scCapture: "按任意键…", scSpace: "空格",
+          shortcuts: "快捷键", scPlay: "播放/停止", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "点按节拍", scCapture: "按任意键…", scSpace: "空格", trainingWord: "训练", trainMode: "模式", trainOff: "关闭", trainAccel: "加速", trainMute: "静音小节", trainStep: "步进 (BPM)", trainEvery: "每 (小节)", trainTarget: "目标 (BPM)", trainPlay: "演奏 (小节)", trainSilent: "静音 (小节)",
           notes: "音符", notesLetters: "字母", notesSolfege: "唱名", quickA: "快速 A",
           deviationWord: "偏差", devCents: "音分", devKommas: "科玛", minimalWord: "极简",
-          tuningWord: "调弦", tunStd: "标准",
+          tuningWord: "调弦", tunStd: "标准", tuningsHint: "长按乐器名称查看特殊调弦",
           tunBiber02: "比伯 — 圣母访亲", tunBiber03: "比伯 — 耶稣诞生", tunBiber04: "比伯 — 献耶稣于圣殿", tunBiber05: "比伯 — 耶稣在圣殿",
           tunBiber06: "比伯 — 山园祈祷", tunBiber07: "比伯 — 受鞭打", tunBiber08: "比伯 — 荆棘冠", tunBiber09: "比伯 — 背负十字架",
           tunBiber10: "比伯 — 被钉十字架", tunBiber11: "比伯 — 耶稣复活", tunBiber12: "比伯 — 耶稣升天", tunBiber13: "比伯 — 圣灵降临",
@@ -4944,10 +5410,10 @@
           vibration: "バイブレーション", vibrationSub: "触覚フィードバック", language: "言語", langAuto: "自動",
           sound: "サウンド", soundSub: "タップ音",
           resetSettings: "設定をリセット", credit: "Jonas Araújo による開発",
-          shortcuts: "ショートカット", scPlay: "再生/停止", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "タップテンポ", scCapture: "キーを押してください…", scSpace: "スペース",
+          shortcuts: "ショートカット", scPlay: "再生/停止", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "タップテンポ", scCapture: "キーを押してください…", scSpace: "スペース", trainingWord: "トレーニング", trainMode: "モード", trainOff: "オフ", trainAccel: "加速", trainMute: "ミュート小節", trainStep: "ステップ (BPM)", trainEvery: "ごと (小節)", trainTarget: "目標 (BPM)", trainPlay: "再生 (小節)", trainSilent: "ミュート (小節)",
           notes: "音符", notesLetters: "文字", notesSolfege: "階名", quickA: "クイック A",
           deviationWord: "偏差", devCents: "セント", devKommas: "コンマ", minimalWord: "ミニマリズム",
-          tuningWord: "調弦", tunStd: "標準",
+          tuningWord: "調弦", tunStd: "標準", tuningsHint: "楽器名を長押しすると特殊な調弦が表示されます",
           tunBiber02: "ビーバー — 聖母の訪問", tunBiber03: "ビーバー — 降誕", tunBiber04: "ビーバー — 奉献", tunBiber05: "ビーバー — 神殿のイエス",
           tunBiber06: "ビーバー — ゲツセマネの祈り", tunBiber07: "ビーバー — むち打ち", tunBiber08: "ビーバー — いばらの冠", tunBiber09: "ビーバー — 十字架を担う",
           tunBiber10: "ビーバー — 十字架刑", tunBiber11: "ビーバー — 復活", tunBiber12: "ビーバー — 昇天", tunBiber13: "ビーバー — 聖霊降臨",
@@ -4981,10 +5447,10 @@
           vibration: "진동", vibrationSub: "햅틱 피드백", language: "언어", langAuto: "자동",
           sound: "소리", soundSub: "탭 클릭 소리",
           resetSettings: "설정 재설정", credit: "Jonas Araújo가 개발",
-          shortcuts: "단축키", scPlay: "재생/정지", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "탭 템포", scCapture: "키를 누르세요…", scSpace: "스페이스",
+          shortcuts: "단축키", scPlay: "재생/정지", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "탭 템포", scCapture: "키를 누르세요…", scSpace: "스페이스", trainingWord: "훈련", trainMode: "모드", trainOff: "끄기", trainAccel: "가속", trainMute: "무음 마디", trainStep: "단계 (BPM)", trainEvery: "마다 (마디)", trainTarget: "목표 (BPM)", trainPlay: "재생 (마디)", trainSilent: "무음 (마디)",
           notes: "음 이름", notesLetters: "문자", notesSolfege: "계이름", quickA: "빠른 A",
           deviationWord: "편차", devCents: "센트", devKommas: "콤마", minimalWord: "미니멀리즘",
-          tuningWord: "조율", tunStd: "표준",
+          tuningWord: "조율", tunStd: "표준", tuningsHint: "악기 이름을 길게 누르면 특수 조율을 볼 수 있습니다",
           tunBiber02: "비버 — 성모 방문", tunBiber03: "비버 — 예수 탄생", tunBiber04: "비버 — 성전 봉헌", tunBiber05: "비버 — 성전의 예수",
           tunBiber06: "비버 — 겟세마네의 고통", tunBiber07: "비버 — 채찍질", tunBiber08: "비버 — 가시관", tunBiber09: "비버 — 십자가를 짊어지심",
           tunBiber10: "비버 — 십자가형", tunBiber11: "비버 — 부활", tunBiber12: "비버 — 승천", tunBiber13: "비버 — 성령 강림",
@@ -5099,6 +5565,24 @@
          códigos físicos de tecla (KeyboardEvent.code), que não
          mudam com o layout do teclado. Padrões: Espaço, ↑, ↓, T. */
       function defaultShortcuts() { return { play: "Space", bpmUp: "ArrowUp", bpmDown: "ArrowDown", tap: "KeyT" }; }
+      /* TREINO DO METRÔNOMO (v139, item 12): a configuração dos
+         modos de treino (desligado/aceleração/compassos mudos e
+         os parâmetros) mora SÓ na página, junto dos demais
+         ajustes (komma-settings-v1) — NÃO entra no payload da
+         casca, como os atalhos. O Redefinir a zera junto. */
+      function defaultTraining() { return { mode: "off", step: 2, every: 4, target: 180, playBars: 4, silentBars: 2 }; }
+      function sanitizeTraining(raw) {
+        var d = defaultTraining();
+        if (raw && typeof raw === "object") {
+          if (raw.mode === "accel" || raw.mode === "mute" || raw.mode === "off") d.mode = raw.mode;
+          if ([1, 2, 3, 4, 5].indexOf(raw.step) >= 0) d.step = raw.step;
+          if ([2, 4, 8, 16].indexOf(raw.every) >= 0) d.every = raw.every;
+          if ([120, 150, 180, 200, 220, 250, 300].indexOf(raw.target) >= 0) d.target = raw.target;
+          if ([1, 2, 4, 8].indexOf(raw.playBars) >= 0) d.playBars = raw.playBars;
+          if ([1, 2, 4].indexOf(raw.silentBars) >= 0) d.silentBars = raw.silentBars;
+        }
+        return d;
+      }
       function sanitizeShortcuts(raw) {
         var d = defaultShortcuts();
         if (raw && typeof raw === "object") {
@@ -5110,7 +5594,7 @@
         return d;
       }
       var settings = (function () {
-        var d = { theme: "", vibration: true, lang: "auto", sound: true, notes: "auto", deviation: "cents", minimal: false, shortcuts: defaultShortcuts(), session: sanitizeSessionState(window.__kommaSession) };
+        var d = { theme: "", vibration: true, lang: "auto", sound: true, notes: "auto", deviation: "cents", minimal: false, tuningsHintSeen: false, shortcuts: defaultShortcuts(), training: defaultTraining(), session: sanitizeSessionState(window.__kommaSession) };
         try {
           var raw = window.__kommaSettings || null;
           if (raw) {
@@ -5124,9 +5608,11 @@
                definitiva). Salvos antigos "letters"/"solfege"
                migram como as seleções manuais correspondentes. */
             if (raw.notes === "auto" || raw.notes === "letters" || raw.notes === "solfege") d.notes = raw.notes;
-            if (raw.deviation === "cents" || raw.deviation === "kommas") d.deviation = raw.deviation;
+            if (raw.deviation === "cents" || raw.deviation === "kommas" || raw.deviation === "hz") d.deviation = raw.deviation; // v139, item 13: "hz" entra no saneamento
             if (typeof raw.minimal === "boolean") d.minimal = raw.minimal;
+            if (typeof raw.tuningsHintSeen === "boolean") d.tuningsHintSeen = raw.tuningsHintSeen; // v139, item 9: a dica das afinações já foi vista
             d.shortcuts = sanitizeShortcuts(raw.shortcuts);
+            d.training = sanitizeTraining(raw.training); // v139, item 12
           }
         } catch (e) { /* sem leitura: padrões (automático, ligada, automático, clique ligado, notas em letras) */ }
         return d;
@@ -5292,7 +5778,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "138";
+      var kommaPageVersionNum = "139";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -5742,11 +6228,11 @@
            por "transpose" semitons acima); cents e Hz seguem
            sendo os do som real. A caixa de cartões mostra o
            cartão informativo da transposição (renderStrings). */
-        clarinet: { label: "wind", cls: "wind", type: "wind", transpose: 2, descKey: "bb", strings: [] },
-        altosax: { label: "wind", cls: "wind", type: "wind", transpose: 9, descKey: "eb", strings: [] },
-        tenorsax: { label: "wind", cls: "wind", type: "wind", transpose: 14, descKey: "bb9", strings: [] },
-        trumpet: { label: "wind", cls: "wind", type: "wind", transpose: 2, descKey: "bb", strings: [] },
-        horn: { label: "wind", cls: "wind", type: "wind", transpose: 7, descKey: "f", strings: [] }
+        clarinet: { label: "wind", cls: "wind", type: "wind", transpose: 2, descKey: "bb", strings: [], windNotes: [67, 72] },
+        altosax: { label: "wind", cls: "wind", type: "wind", transpose: 9, descKey: "eb", strings: [], windNotes: [67, 72] },
+        tenorsax: { label: "wind", cls: "wind", type: "wind", transpose: 14, descKey: "bb9", strings: [], windNotes: [60, 55] },
+        trumpet: { label: "wind", cls: "wind", type: "wind", transpose: 2, descKey: "bb", strings: [], windNotes: [60, 67] },
+        horn: { label: "wind", cls: "wind", type: "wind", transpose: 7, descKey: "f", strings: [], windNotes: [65, 72] }
       };
       /* PODA DO MAPA DE AFINAÇÕES SALVO (v137): o
          sanitizeSessionState só conferiu a FORMA do mapa
@@ -5994,14 +6480,31 @@
          toLocaleString do fmtHz) + " komma" (invariante) —
          ex.: "+0,3 komma"; o repouso (0) mostra "±0,0 komma".
          Por dentro tudo segue em cents: Hz, régua, cores de
-         estado, háptica e markDetectedString não mudam. */
+         estado, háptica e markDetectedString não mudam.
+         TERCEIRO RAMO (v139, item 13 — pedido do Jonas): em
+         "hz", o selo mostra a DIFERENÇA DE FREQUÊNCIA em Hz —
+         sinal + |detectada − alvo| com UMA casa decimal no
+         separador do idioma + " Hz" (símbolo invariante) —
+         ex.: "+0,8 Hz"; o repouso (0 cents) mostra "±0,0 Hz".
+         A diferença sai do cents e da frequência ALVO da nota
+         exibida: alvo × |2^(cents/1200) − 1| — o segundo
+         parâmetro (targetFreq) vem do updateDisplay; sem ele,
+         cai na nota por último exibida (lastDisplayMidi); sem
+         nenhuma, o desvio é 0 (o caso dos repousos). A régua
+         segue em cents, como as cores e a háptica. */
       var KOMMA_CENTS = 21.51;
-      function deviationText(centsFloat) {
+      function deviationText(centsFloat, targetFreq) {
         var cInt = Math.round(centsFloat);
         var sign = cInt > 0 ? "+" : cInt < 0 ? "−" : "±";
         if (typeof settings !== "undefined" && settings && settings.deviation === "kommas") {
           var v = Math.abs(centsFloat) / KOMMA_CENTS;
           return sign + v.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " komma";
+        }
+        if (typeof settings !== "undefined" && settings && settings.deviation === "hz") {
+          var tf = (typeof targetFreq === "number" && targetFreq > 0) ? targetFreq
+            : (typeof lastDisplayMidi === "number" && lastDisplayMidi) ? freqFromMidi(lastDisplayMidi) : 0;
+          var dhz = tf > 0 ? Math.abs(tf * (Math.pow(2, centsFloat / 1200) - 1)) : 0;
+          return sign + dhz.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " Hz";
         }
         return sign + Math.abs(cInt) + " cents";
       }
@@ -6579,20 +7082,54 @@
         stringsGrid.className = "strings " + inst.cls;
         stringsGrid.innerHTML = "";
         if (inst.type === "wind") {
-          /* SOPROS: no lugar das cordas, UM cartão informativo
-             com a transposição aplicada — o nome do instrumento,
-             a descrição da transposição e o exemplo concreto
-             (o som que vira Dó escrito), nos nomes de nota do
-             modo vigente (Letras/Solfejo, regra alemã incluída). */
-          var card = document.createElement("div");
-          card.className = "wind-info";
-          var sounding = 60 - inst.transpose;
-          var sp = noteParts(sounding), wp = noteParts(60);
-          card.innerHTML =
-            '<span class="wind-title">' + (T[currentInstrument] || "") + "</span>" +
-            '<span class="wind-desc">' + ((T.windDesc && T.windDesc[inst.descKey]) || "") + "</span>" +
-            '<span class="wind-ex">' + T.windSound + ": <b>" + sp.letter + sp.octave + "</b> → " + T.windWritten + ": <b>" + wp.letter + wp.octave + "</b></span>";
-          stringsGrid.appendChild(card);
+          /* SOPROS (v139, item 10): no lugar das cordas, a LINHA
+             compacta da transposição (a descrição de sempre, numa
+             linha só, acima) e DOIS CARTÕES DE TOM tocáveis — os
+             .string-btn de sempre, com o MESMO comportamento dos
+             cartões de corda: o clique chama toggleTone pelo mesmo
+             caminho (som da página ou rota nativa da casca; tocar
+             de novo para; trocar de cartão reafina), com a mesma
+             dataset.key/midi do som — seleção, contorno de
+             "tocando", marcação da nota detectada e parada ao
+             trocar de instrumento valem pra eles sem caminho novo.
+             Os dados mandam (inst.windNotes): as notas ESCRITAS
+             em MIDI, no registro médio natural de cada instrumento
+             (clarinete Sol4/Dó5, sax alto Sol4/Dó5, sax tenor
+             Dó4/Sol3, trompete Dó4/Sol4, trompa Fá4/Dó5); o que
+             SOA é a escrita menos a transposição (a conta de
+             sempre: sounding = written − transpose). O cartão
+             mostra a ESCRITA em destaque (noteParts — Letras/
+             Solfejo e a regra alemã H/B do modo vigente) e, em
+             tipo menor, a altura que soa (a palavra de T.windSound
+             do idioma + nome/oitava do som). A pílula de oitava
+             NÃO desloca os cartões dos sopros: o registro deles
+             é o natural, fixo. */
+          var wline = document.createElement("div");
+          wline.className = "wind-line";
+          wline.textContent = (T.windDesc && T.windDesc[inst.descKey]) || "";
+          stringsGrid.appendChild(wline);
+          var wrow = document.createElement("div");
+          wrow.className = "wind-cards";
+          (inst.windNotes || []).forEach(function (written) {
+            var soundingMidi = clampMidi(written - inst.transpose);
+            var wp = noteParts(written), sp = noteParts(soundingMidi);
+            var wbtn = document.createElement("button");
+            wbtn.type = "button";
+            wbtn.className = "string-btn";
+            wbtn.dataset.key = "midi:" + soundingMidi;
+            wbtn.dataset.midi = soundingMidi;
+            wbtn.innerHTML =
+              '<span class="s-note">' + wp.letter + "<small>" + wp.octave + "</small></span>" +
+              '<span class="s-sub">' + T.windSound + " " + sp.letter + sp.octave + "</span>";
+            wbtn.addEventListener("click", function () {
+              if (Date.now() < suppressClickUntil) return; // foi um arrastar, não um toque
+              // Sem click aqui: o cartão já emite o som da própria nota.
+              toggleTone(freqFromMidi(soundingMidi), "midi:" + soundingMidi);
+            });
+            wrow.appendChild(wbtn);
+          });
+          stringsGrid.appendChild(wrow);
+          updateTuningsHint();
           refreshPlayingUI();
           return;
         }
@@ -6616,6 +7153,7 @@
           });
           stringsGrid.appendChild(btn);
         });
+        updateTuningsHint();
         refreshPlayingUI();
       }
 
@@ -6666,6 +7204,60 @@
          o stepper mantém o click em 220 Hz como retorno do toque. */
       el("octMinus").addEventListener("click", function () { if (!toneNodes) playUiClick(); setOctave(octaveShift - 1); });
       el("octPlus").addEventListener("click", function () { if (!toneNodes) playUiClick(); setOctave(octaveShift + 1); });
+
+      /* DOIS TOQUES PRA ZERAR (v139, item 1 — pedidos do Jonas,
+         2026-12-13): dois toques rápidos (janela de 300 ms)
+         sobre o NÚMERO da oitava (#octVal) devolvem a oitava
+         pra 0 por setOctave(0); dois toques sobre o NÚMERO do
+         BPM (#bpmVal) devolvem o andamento pra 100 por
+         setBpm(100) — os caminhos normais de cada controle:
+         cartões, exibição, tom reafinado e prefs de um lado;
+         dial, sessão e syncNativeMetroConfig do outro,
+         acompanham sozinhos. A detecção mora SÓ nos dois
+         spans, que não têm ação de toque simples: cada um
+         guarda o instante do último pointerdown e o segundo
+         toque dentro da janela dispara — sem timer, sem
+         atrasar nem interceptar nada. O handler NÃO chama
+         preventDefault nem stopPropagation e não toca em
+         nenhum vizinho: os botões +/− (com o hold-to-repeat
+         do BPM), o tap tempo do dial, o arrasto das barras, o
+         swipe de oitava da grade e o deslize entre telas
+         seguem exatamente como estavam (nenhum deles passa
+         por estes spans); seleção de texto e zoom seguem
+         barrados pelo preventDefault global de dblclick, como
+         sempre. O feedback ao disparar é o par de confirmação
+         que as barras já usam — playUiClick() +
+         buzz([12, 30, 18]), os dois sob os interruptores
+         Som/Vibração — e dispara mesmo com o valor já no
+         padrão: setOctave(0) com a oitava já em 0 não muda
+         nada visualmente, mas o toque duplo foi dado e se
+         confirma igual. Disparado o par, o registro zera: um
+         terceiro toque começa uma contagem nova. */
+      (function enableDoubleTapReset() {
+        function watch(elm, reset) {
+          if (!elm) return;
+          var lastTap = 0;
+          elm.addEventListener("pointerdown", function () {
+            var now = Date.now();
+            if (lastTap && now - lastTap <= 300) {
+              lastTap = 0;
+              playUiClick();
+              buzz([12, 30, 18]);
+              reset();
+            } else {
+              // v139, item 16: o toque SIMPLES no número ganha o
+              // tique leve de clique da casa (os spans não são
+              // <button>, então o delegado global não os alcança);
+              // o segundo toque, dentro da janela, troca o tique
+              // pela confirmação do toque duplo, sem empilhar.
+              buzz(25);
+              lastTap = now;
+            }
+          });
+        }
+        watch(el("octVal"), function () { setOctave(0); });
+        watch(el("bpmVal"), function () { setBpm(100); });
+      })();
 
       /* Arrastar para o lado troca a oitava. O gesto é só medido —
          a grade NÃO acompanha o dedo nem desliza de volta: cartões
@@ -6900,7 +7492,12 @@
                 longTimer = 0;
                 if (!drag || drag.moved) return;
                 drag.longFired = true;
-                buzz([12, 30, 18]); // a confirmação das barras
+                /* ABRIR A RODA (v139, item 8 — reforço háptico):
+                   no instante em que o toque longo dispara, um
+                   golpe FORTE — o padrão das travas do Lá,
+                   buzz([40, 35, 40]) — sob o interruptor
+                   Vibração, como toda a háptica da página. */
+                buzz([40, 35, 40]);
                 playUiClick();
                 openTuningChooser(pressKey);
               }, 450);
@@ -7035,43 +7632,200 @@
         }
         return inst.tunings[0].key;
       }
-      /* MODO DE ESCOLHA DE AFINAÇÃO: os cartões de corda são
-         substituídos por um cartão por afinação do instrumento
-         (a padrão primeiro, com o nome de T[nameKey]), na
-         mesma caixa e no mesmo estilo dos cartões de corda
-         (.tuning-card), com a afinação VIGENTE marcada pelo
-         contorno azul — a linguagem de seleção dos cartões.
-         A lista rola na vertical dentro da caixa quando excede
-         (o violino tem a padrão + 14 do Rosário = 15 cartões).
-         Fora do modo, NENHUM selo ou indicador novo: a afinação
-         vigente se reconhece pelas notas dos próprios cartões
-         de corda. */
+      /* RODA DE AFINAÇÕES (v139, item 8 — substitui os cartões
+         de afinação da v138, removidos por completo): a caixa
+         dos cartões de corda vira uma RODA no estilo do
+         seletor de horas do alarme do iPhone — UMA coluna
+         vertical com os NOMES das afinações do instrumento
+         (a padrão, T[nameKey], primeiro; depois as
+         alternativas), uma linha de 40px por afinação. Rolar
+         NÃO aplica nada: a linha do CENTRO é a selecionada e
+         só TOCAR NELA confirma (applyTuningChoice, o caminho
+         de dados/estado de sempre). Tocar numa linha fora do
+         centro só a rola até o centro, sem aplicar. Os
+         cancelamentos são os de sempre (toque fora da caixa,
+         toque de novo na barra de instrumentos, troca de
+         tela — todos passam por closeTuningChooser e pelo
+         estado tuningChooserInst, que a roda reaproveita).
+         Fora do modo, NENHUM selo ou indicador novo: a
+         afinação vigente se reconhece pelas notas dos
+         próprios cartões de corda. */
+      var TW_LINE_H = 40;            // altura da linha da roda (casa com o CSS .tw-row/.tw-band)
+      var tuningWheelIdx = 0;        // linha centrada na roda neste instante
+      var tuningWheelTickIdx = -1;   // última linha centrada que já deu o tique tátil
+      var tuningWheelDownScroll = 0; // scrollTop no pointerdown (distingue toque de rolagem no clique)
+      /* DESCOBRIBILIDADE DA RODA (v139, item 9): (a) o
+         PONTINHO é dirigido pelos DADOS — markTuningDots lê
+         INSTRUMENTS e marca .has-tunings em quem tem mais de
+         uma afinação (hoje violino e violoncelo); o ponto em
+         si é o ::after do CSS, na zona do respiro do botão.
+         (b) a DICA (#tuningsHint) aparece na primeira vez que
+         um instrumento com alternativas está no afinador — e
+         UMA vez só: exibida de forma estável (ver a nota na
+         função), ela grava
+         settings.tuningsHintSeen no MESMO armazenamento dos
+         Ajustes (a chave komma-settings-v1; campo só da
+         página, como o desvio — fora do payload da moldura)
+         e não reaparece nas aberturas seguintes, tenha a
+         pessoa usado o gesto ou ignorado a dica; abrir a
+         roda também grava o campo e some com a dica na hora
+         (ver openTuningChooser). O Redefinir ajustes zera o
+         campo junto do resto. A variável de abertura
+         (tuningsHintShownThisOpen) só segura a dica visível
+         até o fim da abertura em que ela nasceu, se o
+         instrumento trocar e voltar dentro dela. */
+      var tuningsHintShownThisOpen = false;
+      function markTuningDots() {
+        document.querySelectorAll(".segmented button[data-inst]").forEach(function (b) {
+          var inst = INSTRUMENTS[b.dataset.inst];
+          b.classList.toggle("has-tunings", !!(inst && inst.tunings && inst.tunings.length > 1));
+        });
+      }
+      markTuningDots();
+      function updateTuningsHint() {
+        var hint = el("tuningsHint");
+        if (!hint) return;
+        var inst = INSTRUMENTS[currentInstrument];
+        var show = (!settings.tuningsHintSeen || tuningsHintShownThisOpen)
+          && !!inst && !!inst.tunings && inst.tunings.length > 1
+          && !!displayEl && !displayEl.classList.contains("is-waiting")
+          && !tuningChooserInst;
+        var wasVisible = !hint.hidden;
+        hint.hidden = !show;
+        if (show && !settings.tuningsHintSeen) {
+          tuningsHintShownThisOpen = true;
+          /* O "vista" só se grava com a dica ESTÁVEL na tela:
+             já visível numa reavaliação, ou com a escuta viva
+             (afinador aberto de verdade). A montagem passa por
+             um instante transitório fora da espera dentro de
+             setWaitingInvite — gravar ali consumiria a dica
+             sem ela nunca ter sido vista na tela de escolha. */
+          if (wasVisible || (typeof listening !== "undefined" && listening)) {
+            settings.tuningsHintSeen = true;
+            saveSettings();
+          }
+        }
+      }
       function openTuningChooser(instKey) {
         var inst = INSTRUMENTS[instKey];
         if (!inst || !inst.tunings || inst.tunings.length < 2) return;
         tuningChooserInst = instKey;
-        renderTuningChooser();
+        /* v139, item 9: usar o gesto consome a dica pra
+           sempre — grava o campo e a dica some na hora. */
+        if (!settings.tuningsHintSeen) { settings.tuningsHintSeen = true; saveSettings(); }
+        tuningsHintShownThisOpen = false;
+        updateTuningsHint();
+        renderTuningWheel();
       }
       function closeTuningChooser() {
         if (!tuningChooserInst) return;
         tuningChooserInst = null;
         renderStrings(0);
       }
-      function renderTuningChooser() {
+      function renderTuningWheel() {
         var inst = INSTRUMENTS[tuningChooserInst];
         if (!inst || !inst.tunings) { tuningChooserInst = null; return; }
-        stringsGrid.className = "strings tuning-chooser";
+        stringsGrid.className = "strings tuning-wheel";
         stringsGrid.innerHTML = "";
+        var band = document.createElement("div");
+        band.className = "tw-band";
+        band.setAttribute("aria-hidden", "true");
+        stringsGrid.appendChild(band);
+        var scroller = document.createElement("div");
+        scroller.className = "tw-scroll";
+        /* Espaçadores de (caixa − linha)/2 nas duas pontas:
+           com eles, a conta do centro é exata pra TODAS as
+           linhas — a linha i está centrada quando
+           scrollTop = i × TW_LINE_H — inclusive a primeira e
+           a última (o violino tem a padrão + 14 do Rosário =
+           15 linhas; o violoncelo, 2). */
+        var topSpacer = document.createElement("div");
+        var bottomSpacer = document.createElement("div");
+        scroller.appendChild(topSpacer);
         var activeKey = tuningKeyFor(tuningChooserInst);
-        inst.tunings.forEach(function (d) {
+        var activeIdx = 0;
+        inst.tunings.forEach(function (d, i) { if (d.key === activeKey) activeIdx = i; });
+        inst.tunings.forEach(function (d, i) {
           var b = document.createElement("button");
           b.type = "button";
-          b.className = "tuning-card" + (d.key === activeKey ? " selected" : "");
+          b.className = "tw-row";
           b.setAttribute("aria-label", (T.tuningWord || "") + ": " + (T[d.nameKey] || d.key));
           b.innerHTML = '<span class="t-name">' + (T[d.nameKey] || d.key) + "</span>";
-          b.addEventListener("click", function () { applyTuningChoice(d.key); });
-          stringsGrid.appendChild(b);
+          b.addEventListener("click", function () { onTuningWheelRowTap(d.key, i); });
+          scroller.appendChild(b);
         });
+        scroller.appendChild(bottomSpacer);
+        stringsGrid.appendChild(scroller);
+        var boxH = scroller.clientHeight || stringsGrid.clientHeight || 208;
+        var sp = Math.max(0, (boxH - TW_LINE_H) / 2) + "px";
+        topSpacer.style.height = sp;
+        bottomSpacer.style.height = sp;
+        /* A roda ABRE centrada na afinação vigente daquele
+           instrumento: scrollTop direto no índice dela, sem
+           animação e sem tique — o tique é só da rolagem. */
+        tuningWheelIdx = activeIdx;
+        tuningWheelTickIdx = activeIdx;
+        scroller.scrollTop = activeIdx * TW_LINE_H;
+        paintTuningWheel(scroller, false);
+        scroller.addEventListener("pointerdown", function () { tuningWheelDownScroll = scroller.scrollTop; });
+        /* Rolagem: a pintura (esmaecer/encolher por distância
+           + negrito do centro + tique tátil ao cruzar de
+           linha) roda em rAF, no máximo uma vez por quadro. A
+           INÉRCIA e o ENCAIXE são os da rolagem nativa com
+           scroll-snap mandatory (ver o CSS): o dedo joga, a
+           coluna desliza com momento e pousa encaixada numa
+           linha — nenhum motor de física próprio. */
+        var paintQueued = false;
+        scroller.addEventListener("scroll", function () {
+          if (paintQueued) return;
+          paintQueued = true;
+          requestAnimationFrame(function () {
+            paintQueued = false;
+            paintTuningWheel(scroller, true);
+          });
+        }, { passive: true });
+      }
+      /* Pintura da roda a partir do scrollTop: a posição do
+         centro em linhas (fracionária) manda no esmaecer e no
+         encolher de cada linha — opacidade de 1 no centro até
+         0,22 a 3+ linhas, escala de 1 até 0,86 — e a linha
+         mais perto do centro ganha o .is-center (negrito) e
+         vira a tuningWheelIdx. Ao TROCAR de linha centrada
+         durante a rolagem, um tique tátil leve (buzz(8) — o
+         funil da casa, sob o interruptor Vibração). */
+      function paintTuningWheel(scroller, withTicks) {
+        if (!scroller || !scroller.querySelectorAll) return;
+        var center = scroller.scrollTop / TW_LINE_H;
+        var rows = scroller.querySelectorAll(".tw-row");
+        var nearest = Math.max(0, Math.min(rows.length - 1, Math.round(center)));
+        rows.forEach(function (r, i) {
+          var d = Math.abs(i - center);
+          r.style.opacity = String(Math.max(0.22, 1 - 0.30 * d));
+          r.style.transform = "scale(" + Math.max(0.86, 1 - 0.055 * d).toFixed(3) + ")";
+          r.classList.toggle("is-center", i === nearest);
+        });
+        tuningWheelIdx = nearest;
+        if (withTicks && nearest !== tuningWheelTickIdx) {
+          tuningWheelTickIdx = nearest;
+          buzz(8);
+        }
+      }
+      /* Toque numa linha da roda: se o gesto foi ROLAGEM (o
+         scrollTop se mexeu mais de 6px desde o pointerdown),
+         o clique é ignorado — rolar nunca aplica. Na linha
+         FORA do centro, o toque só a rola até o centro (suave,
+         ou seco com movimento reduzido), sem aplicar. Na
+         linha do CENTRO, o toque CONFIRMA: aplica a afinação
+         pelo applyTuningChoice de sempre (seleciona o
+         instrumento se for outro, selectTuning, sessão salva,
+         cartões de corda redesenhados) e sai do modo. */
+      function onTuningWheelRowTap(key, idx) {
+        var scroller = stringsGrid.querySelector(".tw-scroll");
+        if (!scroller) return;
+        if (Math.abs(scroller.scrollTop - tuningWheelDownScroll) > 6) return;
+        if (idx === tuningWheelIdx) { applyTuningChoice(key); return; }
+        try { scroller.scrollTo({ top: idx * TW_LINE_H, behavior: reduceMotion ? "auto" : "smooth" }); }
+        catch (e) { scroller.scrollTop = idx * TW_LINE_H; }
       }
       /* Tocar num cartão de afinação APLICA: se o instrumento
          do modo não é o vigente, seleciona ele; aplica a
@@ -7087,6 +7841,15 @@
         tuningChooserInst = null;
         if (instKey !== currentInstrument) selectInstrument(instKey);
         selectTuning(key);
+        /* CONFIRMAR NA RODA (v139, item 8 — reforço háptico):
+           a confirmação de sempre da página, o par
+           playUiClick + buzz([12, 30, 18]) — a vibração sai na
+           hora da aplicação e o clique segue o sequenciamento
+           de sempre (depois do fade, se um tom estiver
+           soando). Cancelar a roda não tem háptica nenhuma
+           além do clique que o caminho do cancelamento já
+           fazia — nada novo ali. */
+        buzz([12, 30, 18]);
         if (wasSounding) setTimeout(playUiClick, 150);
         else playUiClick();
       }
@@ -7223,6 +7986,13 @@
         if (notesSegEl2) attachSegStyleDrag(notesSegEl2, Array.prototype.slice.call(notesSegEl2.querySelectorAll("button[data-notes-val]")), false);
         var devSegEl2 = el("devSeg");
         if (devSegEl2) attachSegStyleDrag(devSegEl2, Array.prototype.slice.call(devSegEl2.querySelectorAll("button[data-dev-val]")), false);
+        // v139, item 12: as seis barras da folha de Treino
+        // ganham o mesmo arrasto de lente (os cliques delas
+        // moram na seção do Treino, junto do metrônomo).
+        ["trainModeSeg", "trainStepSeg", "trainEverySeg", "trainTargetSeg", "trainPlaySeg", "trainMuteSeg"].forEach(function (id) {
+          var s = el(id);
+          if (s) attachSegStyleDrag(s, Array.prototype.slice.call(s.querySelectorAll("button")), false);
+        });
       })();
 
       /* ================= Calibração A4 ================= */
@@ -7310,8 +8080,26 @@
         var pct = (input.value - input.min) / (input.max - input.min) * 100;
         input.style.setProperty("--fill", pct + "%");
       }
+      /* BRILHO DA BOLA NA TRAVA (v139, item 15 — pedido do
+         Jonas): com o a4 EXATAMENTE sobre uma referência de
+         A4_DETENTS, a bola do slider BRILHA como o dial do
+         metrônomo (ver .on-detent no CSS: o halo reduzido da
+         v135 — desfoque de 14px e espalhamento de 6px, alfa
+         cheio no platô — na cor da lanterna do tema: branca no
+         escuro, azul Komma #1877F2 no claro). É a confirmação
+         VISUAL do golpe forte das travas (v135): a condição é
+         a mesma — o valor resultante pousado numa referência —
+         e os dois retornos andam juntos por todos os caminhos
+         que passam por setA4 (arrasto com ímã, botões +/−,
+         padrão, cartões do Lá da tela inicial). O sync roda a
+         cada setA4; fora da trava, a classe some e o brilho
+         apaga com a mesma transição suave. */
+      function syncA4DetentGlow() {
+        a4Slider.classList.toggle("on-detent", A4_DETENTS.indexOf(a4) !== -1);
+      }
       function setA4(v, fromSlider) {
         a4 = Math.min(466, Math.max(392, Math.round(v * 2) / 2));
+        syncA4DetentGlow(); // v139, item 15: o brilho segue o valor pousado, em todos os caminhos
         a4Value.textContent = a4.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
         if (!fromSlider) a4Slider.value = a4;
         sliderFill(a4Slider);
@@ -7337,6 +8125,7 @@
         }
       }
       a4Slider.addEventListener("pointerdown", function () {
+        buzz(25); // v139, item 16: o tique leve de clique ao encostar no slider (o <input> não é <button> pro delegado global); os golpes fortes das travas seguem os deles, no encaixe
         // Encostou no slider: começa um arrasto com ponteiro — é só
         // nele que as travas magnéticas atuam (ver applyA4Detents).
         a4PointerDown = true;
@@ -7377,6 +8166,7 @@
       el("a4Minus").addEventListener("click", function () { playUiClick(); setA4(a4 - 1); buzzDetentIfReference(); });
       el("a4Plus").addEventListener("click", function () { playUiClick(); setA4(a4 + 1); buzzDetentIfReference(); });
       el("a4Reset").addEventListener("click", function () { playUiClick(); setA4(440); buzzDetentIfReference(); });
+      syncA4DetentGlow(); // v139, item 15: o estado inicial do brilho (o a4 restaurado da sessão pode nascer sobre uma trava)
 
       /* ===== Arrasto do slider do Lá: tom contínuo cromático =====
          No slider do Lá de referência NÃO há click: enquanto o
@@ -7670,6 +8460,7 @@
         if (displayEl) displayEl.classList.remove("is-waiting");
         syncChoiceCard();
         layoutInstBar(); // a barra pode ter mudado de idioma com ela escondida (Ajustes): a lente pousa certa ao entrar
+        updateTuningsHint(); // v139, item 9: ao entrar no afinador, a dica das afinações se reavalia
         reportKommaMode(); // saiu da espera: o modo passa a ser o da tela vigente (afinador, metrônomo ou ajustes)
         noteShown = false;
         lastDisplayMidi = -1;
@@ -7697,6 +8488,7 @@
         setDisplayIdle();
         if (displayEl) displayEl.classList.add("is-waiting");
         syncChoiceCard();
+        updateTuningsHint(); // v139, item 9: na tela de escolha a dica das afinações nunca aparece (o setDisplayIdle acima a reavalia no instante transitório fora da espera)
         layoutInstBar();
         reportKommaMode(); // a tela de escolha é o modo "choice" (ou "settings", se os Ajustes estiverem abertos por cima dela)
       }
@@ -7735,7 +8527,7 @@
         noteLetter.className = "note-letter" + (state === "tuned" ? " tuned" : "");
 
         freqReadout.textContent = fmtHz(freq);
-        centsReadout.textContent = deviationText(displayCents);
+        centsReadout.textContent = deviationText(displayCents, freqFromMidi(midi)); // v139, item 13: o alvo da nota, pro ramo Hz
         centsReadout.className = "cents-badge " + state;
 
         var clamped = Math.max(-50, Math.min(50, displayCents));
@@ -7867,7 +8659,10 @@
       (function () {
         var meter = el("meterCard");
         if (!meter) return;
-        meter.addEventListener("click", function () { setTraceView(!tunerTrace); });
+        meter.addEventListener("click", function () {
+          buzz(25); // v139, item 16: o cartão da régua não é <button> — o tique de clique entra aqui
+          setTraceView(!tunerTrace);
+        });
       })();
 
       function startLoop() {
@@ -9903,6 +10698,15 @@
         if (!kommaNativeSound()) return;
         var accents = [];
         for (var i = 0; i < metro.num; i++) accents.push(metro.accents[i] || 0);
+        // v139, item 12 (treino na rota nativa, página viva): na
+        // fase de silêncio dos compassos mudos, a config postada
+        // leva os acentos ZERADOS — a casca agenda o compasso
+        // mudo sem que os acentos salvos do Jonas sejam tocados
+        // (o zero é só desta postagem; ao fim da fase, a próxima
+        // sincronização repõe os acentos reais).
+        if (typeof trainSilent !== "undefined" && trainSilent && settings.training && settings.training.mode === "mute") {
+          accents = accents.map(function () { return 0; });
+        }
         nativeSoundPost({
           acao: "metroConfig",
           bpm: metro.bpm,
@@ -9920,6 +10724,7 @@
       function reflectMetroPlaying(on) {
         metro.playing = !!on;
         metroQueue = [];
+        trainResetCycle(); // v139, item 12: pausa remota encerra o ciclo; "tocar" remoto o começa do zero
         if (metroPlayBtn) {
           metroPlayBtn.classList.toggle("playing", !!on);
           metroPlayBtn.setAttribute("aria-label", on ? T.stop : T.play);
@@ -9939,6 +10744,13 @@
          principal que NÃO soou (o "silent" da fila). */
       window.__kommaBatidaNativa = function (d) {
         if (!kommaNativeSound() || !metro.playing || !d) return;
+        // v139, item 12: na rota nativa, os pulsos devolvidos
+        // pela casca (só chegam em primeiro plano) são o relógio
+        // do treino — a volta da batida ao 0 fecha um compasso.
+        if (!d.sub) {
+          if (d.batida === 0 && trainLastNativeBeat > 0) trainOnNewBar();
+          trainLastNativeBeat = d.batida;
+        }
         metroVisualPulse(d.batida, d.nivel, { sub: !!d.sub, silent: !!d.muda });
       };
       /* Controle da tela de bloqueio: a casca já executou o
@@ -10521,6 +11333,7 @@
         a4Slider.value = a4;
         a4Value.textContent = a4.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
         sliderFill(a4Slider);
+        syncA4DetentGlow(); // v139, item 15: a reinicialização reaplica o a4 da sessão — o brilho da trava acompanha
         renderStrings(0);
         syncSettingsUI(); // idem à montagem: a varredura de .segmented acima não pode apagar a seleção da barra de tema
         freqHistory = [];
@@ -10957,6 +11770,26 @@
         dialArc.setAttribute("d", "M " + p0[0].toFixed(1) + " " + p0[1].toFixed(1) +
           " A 134 134 0 " + (270 * f > 180 ? 1 : 0) + " 1 " + p1[0].toFixed(1) + " " + p1[1].toFixed(1));
       }
+      /* MARCAÇÃO ITALIANA DO ANDAMENTO (v139, item 11 — pedido
+         do Jonas): o termo clássico da faixa de BPM, junto ao
+         número na pílula. Os termos são nomes próprios italianos
+         — IGUAIS em todos os idiomas, sem tradução. Faixas:
+         30–39 Grave · 40–59 Largo · 60–65 Larghetto · 66–75
+         Adagio · 76–107 Andante · 108–119 Moderato · 120–155
+         Allegro · 156–167 Vivace · 168–199 Presto · 200+
+         Prestissimo. Atualizado a cada setBpm, como o número. */
+      function tempoTermFor(bpm) {
+        if (bpm < 40) return "Grave";
+        if (bpm < 60) return "Largo";
+        if (bpm < 66) return "Larghetto";
+        if (bpm < 76) return "Adagio";
+        if (bpm < 108) return "Andante";
+        if (bpm < 120) return "Moderato";
+        if (bpm < 156) return "Allegro";
+        if (bpm < 168) return "Vivace";
+        if (bpm < 200) return "Presto";
+        return "Prestissimo";
+      }
       function setBpm(v) {
         metro.bpmFloat = Math.max(30, Math.min(300, v));
         metro.bpm = Math.round(metro.bpmFloat);
@@ -10964,6 +11797,8 @@
         // intermediária (#bpmVal) — o dial não carrega mais número.
         var bv = el("bpmVal");
         if (bv) bv.textContent = metro.bpm;
+        var bt = el("bpmTerm"); // v139, item 11: o termo italiano acompanha o número a cada setBpm
+        if (bt) bt.textContent = tempoTermFor(metro.bpm);
         updateDialArc();
         saveSessionSoon(); // giro do dial, tap tempo e stepper segurado disparam sem parar: a escrita coalesce
         syncNativeMetroConfig(); // v136: a casca lê a config viva a cada passo — BPM novo postado na hora (no-op na web)
@@ -11189,6 +12024,13 @@
       function metroScheduleStep(beat, subIdx, time) {
         var pat = SUBDIVS[metro.sub].pattern;
         var level = metro.accents[beat] || 0;
+        // v139, item 12 (treino — compassos mudos): na fase de
+        // silêncio do ciclo, o nível EFETIVO é 0 — a batida vira
+        // a "batida muda" que o motor já conhece (sem clique,
+        // sem lanterna; só o sopro sutil do dial e a marca da
+        // vez andando, pelo campo "silent" da fila visual). Os
+        // acentos do Jonas não são tocados — só a leitura deles.
+        if (settings.training && settings.training.mode === "mute" && trainSilent) level = 0;
         if (subIdx === 0) {
           // O pulso visual entra na fila mesmo com a batida muda
           // (level 0): a barrinha da vez continua andando, sem som
@@ -11234,6 +12076,10 @@
           if (metroSubIdx >= steps) {
             metroSubIdx = 0;
             metroBeatIdx = (metroBeatIdx + 1) % metro.num;
+            // v139, item 12: a virada do compasso no agendador
+            // (rota web) é o relógio do treino — degrau da
+            // aceleração e virada de fase dos compassos mudos.
+            if (metroBeatIdx === 0) trainOnNewBar();
           }
         }
       }
@@ -11457,6 +12303,7 @@
       }
       function metroStart() {
         buzz([30, 45, 30, 45, 60]); // ligar o metrônomo: padrão ascendente, distinto do desligar (v77)
+        trainResetCycle(); // v139, item 12: cada partida começa o ciclo de treino do zero
         cancelPendingExitSuspend(); // som novo dentro da janela da saída: o contexto não dorme
         // ROTA NATIVA DE SOM (v136): quem agenda e toca é a casca
         // — a página posta a configuração viva e o "tocar", e os
@@ -11503,6 +12350,7 @@
       }
       function metroStop() {
         if (metro.playing) buzz([60, 45, 30]); // desligar: padrão descendente (v77)
+        trainResetCycle(); // v139, item 12: parar encerra o ciclo (a configuração fica; o progresso zera)
         // ROTA NATIVA DE SOM (v136): quem para é a casca — a
         // página só posta o "parar" e acerta o botão e os
         // cartões, como no ramo web (sem o silenciamento de
@@ -11553,6 +12401,9 @@
         }
       }
       metroPlayBtn.addEventListener("click", function () {
+        // v139, item 12: o clique que SOLTA um toque longo (o
+        // que abriu a folha de Treino) não alterna o tocar/parar.
+        if (suppressPlayClick) { suppressPlayClick = false; return; }
         if (metro.playing) {
           metroStop();
           // O click espera os cliques já agendados se calarem
@@ -11560,6 +12411,250 @@
           setTimeout(playUiClick, 120);
         }
         else metroStart();
+      });
+
+      /* ================= TREINO DO METRÔNOMO (v139, item 12 — pedido do Jonas) =================
+         Dois modos de estudo, sem tela nova e sem motor novo:
+         ACELERAÇÃO (a cada N compassos, o BPM sobe o degrau
+         pelo setBpm normal até o alvo, onde para de subir e
+         segue tocando) e COMPASSOS MUDOS (ciclos de compassos
+         tocando e compassos em silêncio — no silêncio, o nível
+         efetivo de cada batida vira 0 no agendador, a "batida
+         muda" que o motor já conhece: sem clique e com o flash
+         reduzido ao sopro sutil do dial; na rota nativa com a
+         página viva, a fase de silêncio posta a config com os
+         acentos zerados, sem tocar nos acentos salvos).
+         O relógio do ciclo é a VIRADA DO COMPASSO: na rota web,
+         o agendador (metroSchedulerTick) chama trainOnNewBar ao
+         fechar cada compasso; na nativa, os pulsos devolvidos
+         pela casca (__kommaBatidaNativa) fazem o mesmo papel.
+         LIMITE HONESTO (regra do Jonas): com o som nativo em
+         SEGUNDO PLANO (app fora da tela), quem agenda é a casca
+         com a ÚLTIMA config postada — sem pulsos de volta, o
+         ciclo não anda: degraus e silêncios valem com a página
+         viva (primeiro plano, nas duas rotas). Nenhuma ponte
+         nova foi criada pra isso.
+         Abertura: SEGURAR a pílula de tocar/parar (~450 ms, o
+         padrão dos toques longos da página) abre a FOLHA DE
+         TREINO (padrão da folha de Atalhos) com golpe háptico
+         forte; o clique da soltura é engolido
+         (suppressPlayClick) e NÃO alterna o tocar/parar.
+         Estado visível: modo armado põe o pontinho na pílula
+         (a linguagem do item 9) e o progresso do ciclo aparece
+         discreto no canto da caixa das batidas. Parar encerra
+         o ciclo (a configuração fica salva; o progresso zera);
+         trocar de tela não para o som — nem o treino. */
+      var trainSheetOpen = false;
+      var suppressPlayClick = false;
+      var trainCycleBars = 0;     // compassos cumpridos no ciclo de aceleração corrente
+      var trainBarInCycle = 0;    // posição (0-based) no ciclo tocar/silenciar
+      var trainSilent = false;    // a fase corrente é de silêncio
+      var trainLastNativeBeat = 0;
+      function trainResetCycle() {
+        trainCycleBars = 0;
+        trainBarInCycle = 0;
+        trainSilent = false;
+        trainLastNativeBeat = 0;
+        updateTrainProgress();
+      }
+      function trainOnNewBar() {
+        var tr = settings.training;
+        if (!tr || tr.mode === "off") { updateTrainProgress(); return; }
+        if (tr.mode === "accel") {
+          trainCycleBars++;
+          if (trainCycleBars >= tr.every) {
+            trainCycleBars = 0;
+            if (metro.bpm < tr.target) setBpm(Math.min(tr.target, metro.bpm + tr.step));
+          }
+        } else if (tr.mode === "mute") {
+          var cycleLen = tr.playBars + tr.silentBars;
+          trainBarInCycle = (trainBarInCycle + 1) % cycleLen;
+          var ns = trainBarInCycle >= tr.playBars;
+          if (ns !== trainSilent) {
+            trainSilent = ns;
+            // Rota nativa: a fase nova entra pela config
+            // postada (acentos zerados no silêncio — ver
+            // syncNativeMetroConfig). Na web, quem lê a fase
+            // é o agendador, passo a passo.
+            if (kommaNativeSound()) syncNativeMetroConfig();
+          }
+        }
+        updateTrainProgress();
+      }
+      function updateTrainProgress() {
+        var p = el("trainProgress");
+        if (!p) return;
+        var tr = settings.training;
+        if (!tr || tr.mode === "off" || !metro.playing) { p.hidden = true; return; }
+        if (tr.mode === "accel") {
+          p.textContent = trainCycleBars + "/" + tr.every;
+          p.classList.remove("is-silent");
+        } else {
+          p.textContent = (trainBarInCycle + 1) + "/" + (tr.playBars + tr.silentBars);
+          p.classList.toggle("is-silent", trainSilent);
+        }
+        p.hidden = false;
+      }
+      function updateTrainUI() {
+        var tr = settings.training;
+        if (metroPlayBtn) metroPlayBtn.classList.toggle("training-armed", !!tr && tr.mode !== "off");
+        updateTrainProgress();
+      }
+      function syncTrainingUI() {
+        var tr = settings.training || defaultTraining();
+        document.querySelectorAll("#trainModeSeg button[data-tmode]").forEach(function (b) {
+          b.classList.toggle("active", b.dataset.tmode === tr.mode);
+        });
+        document.querySelectorAll("#trainStepSeg button[data-tstep]").forEach(function (b) {
+          b.classList.toggle("active", Number(b.dataset.tstep) === tr.step);
+        });
+        document.querySelectorAll("#trainEverySeg button[data-tevery]").forEach(function (b) {
+          b.classList.toggle("active", Number(b.dataset.tevery) === tr.every);
+        });
+        document.querySelectorAll("#trainTargetSeg button[data-ttarget]").forEach(function (b) {
+          b.classList.toggle("active", Number(b.dataset.ttarget) === tr.target);
+        });
+        document.querySelectorAll("#trainPlaySeg button[data-tplay]").forEach(function (b) {
+          b.classList.toggle("active", Number(b.dataset.tplay) === tr.playBars);
+        });
+        document.querySelectorAll("#trainMuteSeg button[data-tmute]").forEach(function (b) {
+          b.classList.toggle("active", Number(b.dataset.tmute) === tr.silentBars);
+        });
+        document.querySelectorAll("[data-train-rows]").forEach(function (row) {
+          row.style.display = row.dataset.trainRows === tr.mode ? "" : "none";
+        });
+        updateTrainUI();
+      }
+      function openTrainingSheet() {
+        trainSheetOpen = true;
+        var w = el("trainSheetWrap");
+        if (w) { w.classList.add("open"); w.setAttribute("aria-hidden", "false"); }
+        var sh = el("trainSheet");
+        if (sh) { sh.style.transform = ""; sh.style.transition = ""; sh.style.opacity = ""; sh.classList.remove("tr-dragging"); }
+        syncTrainingUI();
+      }
+      function closeTrainingSheet() {
+        if (!trainSheetOpen) return;
+        trainSheetOpen = false;
+        var w = el("trainSheetWrap");
+        if (w) { w.classList.remove("open"); w.setAttribute("aria-hidden", "true"); }
+      }
+      // As seis barras: o clique grava o campo, salva e
+      // re-sincroniza — trocar qualquer parâmetro RECOMEÇA o
+      // ciclo do zero, pra contagem valer da configuração nova.
+      // O arrasto da lente delas é ligado na IIFE do
+      // attachSegStyleDrag (onde a função mora), junto das
+      // barras de Tema/Notas/Desvio.
+      function wireTrainSeg(segId, attr, apply) {
+        var seg = el(segId);
+        if (!seg) return;
+        seg.querySelectorAll("button").forEach(function (b) {
+          b.addEventListener("click", function () {
+            apply(b.dataset[attr]);
+            saveSettings();
+            trainResetCycle();
+            syncTrainingUI();
+            playUiClick();
+          });
+        });
+      }
+      wireTrainSeg("trainModeSeg", "tmode", function (v) { settings.training.mode = v === "accel" || v === "mute" ? v : "off"; });
+      wireTrainSeg("trainStepSeg", "tstep", function (v) { settings.training.step = Number(v) || 2; });
+      wireTrainSeg("trainEverySeg", "tevery", function (v) { settings.training.every = Number(v) || 4; });
+      wireTrainSeg("trainTargetSeg", "ttarget", function (v) { settings.training.target = Number(v) || 180; });
+      wireTrainSeg("trainPlaySeg", "tplay", function (v) { settings.training.playBars = Number(v) || 4; });
+      wireTrainSeg("trainMuteSeg", "tmute", function (v) { settings.training.silentBars = Number(v) || 2; });
+      syncTrainingUI();
+      /* TOQUE LONGO NA PÍLULA DE TOCAR/PARAR: segura ~450 ms
+         → golpe forte (o padrão das travas do Lá) + a folha de
+         Treino abre; mover o dedo cancela; a soltura não
+         alterna o tocar/parar (suppressPlayClick). O toque
+         curto segue o clique de sempre. */
+      (function () {
+        var lpTimer = null, lpStart = null;
+        function lpCancel() { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } lpStart = null; }
+        metroPlayBtn.addEventListener("pointerdown", function (e) {
+          if (!e.isPrimary || e.button > 0) return;
+          lpStart = { x: e.clientX, y: e.clientY };
+          lpTimer = setTimeout(function () {
+            lpTimer = null;
+            suppressPlayClick = true;
+            buzz([40, 35, 40]);
+            playUiClick();
+            openTrainingSheet();
+          }, 450);
+        });
+        metroPlayBtn.addEventListener("pointermove", function (e) {
+          if (!lpStart) return;
+          if (Math.abs(e.clientX - lpStart.x) > 10 || Math.abs(e.clientY - lpStart.y) > 10) lpCancel();
+        });
+        metroPlayBtn.addEventListener("pointerup", lpCancel);
+        metroPlayBtn.addEventListener("pointercancel", lpCancel);
+      })();
+      /* ARRASTAR PRA DISPENSAR A FOLHA DE TREINO: a mesma
+         mecânica da folha de Atalhos (faixa do topo de 56px,
+         dispensa aos 110px ou com o flick, retorno com a mola
+         da casa; seco com movimento reduzido). */
+      var trainSheetEl = el("trainSheet");
+      if (trainSheetEl) {
+        var trDrag = null;
+        trainSheetEl.addEventListener("pointerdown", function (e) {
+          if (!trainSheetOpen || !e.isPrimary || e.button > 0) return;
+          if (e.target && e.target.closest && e.target.closest(".segmented, button")) return;
+          var rect = trainSheetEl.getBoundingClientRect();
+          if (e.clientY - rect.top > 56) return;
+          trDrag = { id: e.pointerId, startY: e.clientY, dy: 0, samples: [{ y: e.clientY, t: Date.now() }] };
+          try { trainSheetEl.setPointerCapture(e.pointerId); } catch (err) {}
+          trainSheetEl.classList.add("tr-dragging");
+          trainSheetEl.style.transition = "none";
+        });
+        trainSheetEl.addEventListener("pointermove", function (e) {
+          if (!trDrag || e.pointerId !== trDrag.id) return;
+          var dy = e.clientY - trDrag.startY;
+          trDrag.dy = dy > 0 ? dy : 0;
+          var now = Date.now();
+          trDrag.samples.push({ y: e.clientY, t: now });
+          while (trDrag.samples.length > 2 && now - trDrag.samples[0].t > 90) trDrag.samples.shift();
+          trainSheetEl.style.transform = "translateY(" + trDrag.dy + "px)";
+        });
+        function trDragEnd(e, cancelled) {
+          if (!trDrag || (e && e.pointerId !== trDrag.id)) return;
+          var dy = trDrag.dy, v = 0;
+          if (trDrag.samples.length > 1) {
+            var first = trDrag.samples[0], last = trDrag.samples[trDrag.samples.length - 1];
+            if (last.t > first.t) v = (last.y - first.y) / (last.t - first.t);
+          }
+          trDrag = null;
+          trainSheetEl.classList.remove("tr-dragging");
+          var dismiss = !cancelled && (dy > 110 || (v > 0.5 && dy > 24));
+          if (dismiss) {
+            if (reduceMotion) {
+              trainSheetEl.style.transform = ""; trainSheetEl.style.transition = ""; trainSheetEl.style.opacity = "";
+              closeTrainingSheet();
+              return;
+            }
+            trainSheetEl.style.transition = "transform .26s ease-in, opacity .26s ease-in";
+            trainSheetEl.style.transform = "translateY(" + trainSheetEl.offsetHeight + "px)";
+            trainSheetEl.style.opacity = "0";
+            setTimeout(function () {
+              closeTrainingSheet();
+              trainSheetEl.style.transform = ""; trainSheetEl.style.transition = ""; trainSheetEl.style.opacity = "";
+            }, 270);
+          } else if (reduceMotion) {
+            trainSheetEl.style.transform = ""; trainSheetEl.style.transition = "";
+          } else {
+            trainSheetEl.style.transition = "transform .38s var(--spring)";
+            trainSheetEl.style.transform = "translateY(0px)";
+            setTimeout(function () {
+              if (!trainSheetEl.classList.contains("tr-dragging")) { trainSheetEl.style.transform = ""; trainSheetEl.style.transition = ""; }
+            }, 400);
+          }
+        }
+        trainSheetEl.addEventListener("pointerup", function (e) { trDragEnd(e, false); });
+        trainSheetEl.addEventListener("pointercancel", function (e) { trDragEnd(e, true); });
+      }
+      window.addEventListener("keydown", function (e) {
+        if (trainSheetOpen && e.key === "Escape") closeTrainingSheet();
       });
 
       /* ---------- Atalhos de teclado do metrônomo (web desktop) ----------
@@ -11738,6 +12833,7 @@
         // modificadores do sistema e sem roubar a tecla de um
         // controle focado.
         if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (trainSheetOpen) return; // v139, item 12: folha de Treino aberta, os atalhos do metrônomo calam
         if (currentKommaMode() !== "metro") return;
         var s = settings.shortcuts;
         var action = null;
@@ -11795,7 +12891,7 @@
           return !!(h && typeof h.postMessage === "function");
         } catch (e) { return false; }
       }
-      var SWIPE_BLOCK = 'button, input, select, textarea, a, [role="button"], .seg-bar, .segmented, .lang-bar, .metro-bar, .metro-dial-wrap, .octave-pill, .card, .glass, .display, .meter, .side-col, .controls, .instrument-row, .strings-viewport, .strings, .quick-a, .brand-row, .settings-group, .settings-item, .settings-footer, .wind-info, .mic-notice, .sc-sheet, .qa-btn, .string-btn, .beat-card, .waiting-btn';
+      var SWIPE_BLOCK = 'button, input, select, textarea, a, [role="button"], .seg-bar, .segmented, .lang-bar, .metro-bar, .metro-dial-wrap, .octave-pill, .card, .glass, .display, .meter, .side-col, .controls, .instrument-row, .strings-viewport, .strings, .quick-a, .brand-row, .settings-group, .settings-item, .settings-footer, .wind-line, .mic-notice, .sc-sheet, .qa-btn, .string-btn, .beat-card, .waiting-btn';
       var swipeStart = null;
       window.addEventListener("pointerdown", function (e) {
         swipeStart = null;
@@ -12419,6 +13515,7 @@
          dois ícones e a escuta segue pausada. */
       function exitMetronome(toTuner) {
         if (!metroOpen) return;
+        closeTrainingSheet(); // v139, item 12: sair do metrônomo fecha a folha de Treino (o treino segue com o som)
         buzz([18, 35, 18]); // troca de modo: pulso de confirmação (v77)
         metroOpen = false;
         metroMain.classList.remove("metro-mode");
@@ -12583,7 +13680,7 @@
           b.classList.toggle("active", b.dataset.notesVal === settings.notes);
         });
         document.querySelectorAll("#devSeg button[data-dev-val]").forEach(function (b) {
-          b.classList.toggle("active", b.dataset.devVal === (settings.deviation === "kommas" ? "kommas" : "cents"));
+          b.classList.toggle("active", b.dataset.devVal === settings.deviation); // v139, item 13: comparação direta (o saneamento garante cents/kommas/hz)
         });
         var msw = el("minimalSwitch");
         if (msw) msw.setAttribute("aria-checked", settings.minimal ? "true" : "false");
@@ -12658,12 +13755,28 @@
         if (dseg) {
           dseg.setAttribute("aria-label", T.deviationWord);
           dseg.querySelectorAll("button[data-dev-val]").forEach(function (b) {
-            b.textContent = b.dataset.devVal === "kommas" ? T.devKommas : T.devCents;
+            // v139, itens 13–14: "Hz" é símbolo (não traduz);
+            // Cents/Kommas seguem as chaves vigentes.
+            b.textContent = b.dataset.devVal === "kommas" ? T.devKommas : b.dataset.devVal === "hz" ? "Hz" : T.devCents;
           });
         }
+        t = el("devLabel"); if (t) t.textContent = T.deviationWord; // v139, item 14: o título visível do cartão Desvio
         t = el("minimalLabel"); if (t) t.textContent = T.minimalWord;
         t = el("minimalSwitch"); if (t) t.setAttribute("aria-label", T.minimalWord);
         t = el("settingsReset"); if (t) t.textContent = T.resetSettings;
+        // v139, item 12: os textos da folha de Treino (os valores
+        // numéricos das barras são universais e não traduzem).
+        t = el("trainSheetTitle"); if (t) t.textContent = T.trainingWord;
+        t = el("trainModeLabel"); if (t) t.textContent = T.trainMode;
+        t = el("trainStepLabel"); if (t) t.textContent = T.trainStep;
+        t = el("trainEveryLabel"); if (t) t.textContent = T.trainEvery;
+        t = el("trainTargetLabel"); if (t) t.textContent = T.trainTarget;
+        t = el("trainPlayLabel"); if (t) t.textContent = T.trainPlay;
+        t = el("trainMuteLabel"); if (t) t.textContent = T.trainSilent;
+        document.querySelectorAll("#trainModeSeg button[data-tmode]").forEach(function (b) {
+          b.textContent = b.dataset.tmode === "accel" ? T.trainAccel : b.dataset.tmode === "mute" ? T.trainMute : T.trainOff;
+        });
+        t = el("tuningsHint"); if (t) t.textContent = T.tuningsHint;
         t = el("shortcutsBtn"); if (t) t.textContent = T.shortcuts;
         t = el("scSheetTitle"); if (t) t.textContent = T.shortcuts;
         t = el("scLabelPlay"); if (t) t.textContent = T.scPlay;
@@ -12682,6 +13795,7 @@
         if (modeReturnRecheckPending()) return;
         cancelModeReturnRecheck();
         closeTuningChooser(); // trocar de tela fecha o modo de escolha de afinação (v138, item 5)
+        closeTrainingSheet(); // v139, item 12: idem pra folha de Treino
         buzz([18, 35, 18]); // troca de tela: pulso de confirmação (v77)
         // Vindo do metrônomo (o dock nativo troca de aba direto):
         // o modo fecha antes dos Ajustes abrirem — o clique NÃO
@@ -12985,7 +14099,7 @@
       // tela é reescrito na hora pelo deviationText.
       document.querySelectorAll("#devSeg button[data-dev-val]").forEach(function (b) {
         b.addEventListener("click", function () {
-          settings.deviation = b.dataset.devVal === "kommas" ? "kommas" : "cents";
+          settings.deviation = b.dataset.devVal === "kommas" ? "kommas" : b.dataset.devVal === "hz" ? "hz" : "cents"; // v139, item 13: o terceiro valor
           saveSettings();
           syncSettingsUI();
           centsReadout.textContent = deviationText(noteShown ? displayCents : 0);
@@ -13190,8 +14304,13 @@
         settings.notes = "auto"; // v137: o Redefinir devolve o Automático (a convenção do idioma), como o Tema
         settings.deviation = "cents";
         settings.minimal = false;
+        settings.tuningsHintSeen = false; // v139, item 9: o Redefinir também zera o "já viu a dica" das afinações, como o resto
         applyMinimal();
         settings.shortcuts = defaultShortcuts(); // os atalhos também voltam aos padrões (Espaço, ↑, ↓, T)
+        settings.training = defaultTraining(); // v139, item 12: o treino também zera no Redefinir, como o resto
+        trainResetCycle();
+        syncTrainingUI();
+        updateTrainUI();
         // A sessão salva TAMBÉM é limpa (decisão do Jonas): a
         // próxima abertura nasce do padrão de fábrica por inteiro
         // — tela inicial, metrônomo e afinador nos padrões. Pra
@@ -13223,6 +14342,7 @@
         a4Slider.value = a4;
         a4Value.textContent = a4.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
         sliderFill(a4Slider);
+        syncA4DetentGlow(); // v139, item 15: o Redefinir pousa o Lá em 440 — o brilho da trava acompanha
         renderStrings(0);
         metro.bpm = 100;
         metro.bpmFloat = 100;
@@ -13336,6 +14456,7 @@
       // (attachStream), a interface do afinador abre e o loop de
       // detecção começa.
       el("waitTunerBtn").addEventListener("click", function () {
+        buzz(25); // v139, item 16: o diapasão da inicial é poupado do delegado global (ver o experimento junto dele) — o tique de clique entra aqui, no clique, sem tocar no caminho do microfone
         // ROTA NATIVA (v132): sem pedido web nenhum — o toque no
         // diapasão só arma a escuta nativa (posta o "iniciar") e
         // o afinador abre; o clique soa como retorno do aperto,
