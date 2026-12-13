@@ -31,9 +31,38 @@
          assim — a página nunca fica presa invisível. */
       (function () {
         try {
-          var light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+          /* AJUSTES SALVOS (decisão do Jonas): SÓ tema, vibração e
+             idioma persistem entre aberturas (localStorage, chave
+             própria "komma-settings-v1") — todo o resto do app segue
+             nascendo do padrão de fábrica a cada carga. A leitura
+             acontece AQUI, antes de qualquer pintura, pra o tema
+             manual já nascer valendo (sem piscada de tema errado) e
+             pro idioma salvo já valer no primeiro quadro. A escolha
+             de tema fica exposta em window.__kommaThemeChoice
+             ("light", "dark" ou "" para automático) pra moldura
+             nativa acompanhar, e o atributo data-theme no <html> é
+             o que o CSS usa pra sobrepor o prefers-color-scheme. */
+          var savedSettings = { theme: "", vibration: true, lang: "" };
           try {
-            var lp = String(navigator.language || "pt").toLowerCase().split("-")[0];
+            var rawSaved = window.localStorage ? window.localStorage.getItem("komma-settings-v1") : null;
+            if (rawSaved) {
+              var parsedSaved = JSON.parse(rawSaved);
+              if (parsedSaved) {
+                if (parsedSaved.theme === "light" || parsedSaved.theme === "dark") savedSettings.theme = parsedSaved.theme;
+                if (typeof parsedSaved.vibration === "boolean") savedSettings.vibration = parsedSaved.vibration;
+                if (parsedSaved.lang && ({ pt: 1, en: 1, es: 1, fr: 1, de: 1, it: 1 })[parsedSaved.lang]) savedSettings.lang = parsedSaved.lang;
+              }
+            }
+          } catch (e) { /* armazenamento indisponível: valem os padrões */ }
+          window.__kommaSettings = savedSettings;
+          window.__kommaThemeChoice = savedSettings.theme || "";
+          window.__kommaMode = "choice";
+          if (savedSettings.theme) document.documentElement.setAttribute("data-theme", savedSettings.theme);
+          document.documentElement.setAttribute("data-komma-mode", "choice");
+          var systemLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+          var light = savedSettings.theme === "light" ? true : savedSettings.theme === "dark" ? false : systemLight;
+          try {
+            var lp = savedSettings.lang || String(navigator.language || "pt").toLowerCase().split("-")[0];
             var sup = { pt: 1, en: 1, es: 1, fr: 1, de: 1, it: 1 };
             var lc = sup[lp] ? lp : "en";
             window.__kommaLang = lc;
@@ -1374,6 +1403,226 @@
         .sig-bar-opt.active { font-size: 15px; }
 
       }
+
+      /* ---------- TEMA MANUAL (Ajustes) ----------
+         Quando o Jonas escolhe Claro ou Escuro nos Ajustes, o
+         <html> ganha data-theme="light"/"dark" (posto pelo script
+         do head já na abertura, a partir do ajuste salvo, e pelo
+         script principal ao trocar) e as regras abaixo SOBREPOEM o
+         tema automático do sistema: são as MESMAS paletas dos dois
+         temas de sempre (chapadas, sem borda), com especificidade
+         maior que os blocos @media (prefers-color-scheme) — então
+         valem nos dois sentidos (claro forçado sobre sistema
+         escuro e escuro forçado sobre sistema claro). Sem
+         data-theme (Automático), nada aqui se aplica e o sistema
+         manda, como sempre foi. */
+      html[data-theme="light"] {
+        --surface: #ffffff;
+        --bg: #eef1f6;
+        --text: #333333;
+        --text-dim: rgba(51, 51, 51, 0.66);
+        --text-faint: rgba(51, 51, 51, 0.44);
+        --green: #0b7f38;
+        --amber: #ffd60a;
+        --red: #d70015;
+        --track-idle: rgba(51, 51, 51, 0.16);
+        --tick: rgba(51, 51, 51, 0.20);
+        --tick-major: rgba(51, 51, 51, 0.38);
+        --needle: #333333;
+        --dial-face: #dde2ea;
+        --dial-ink: rgba(51, 51, 51, 0.50);
+        --thumb-shadow: 0 0 0 1px rgba(51, 51, 51, 0.16), 0 1px 4px rgba(51, 51, 51, 0.22);
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        --surface: #181818;
+        --bg: #000000;
+        --text: #ffffff;
+        --text-dim: rgba(255, 255, 255, 0.72);
+        --text-faint: rgba(255, 255, 255, 0.48);
+        --green: #2ee06f;
+        --amber: #ffd60a;
+        --red: #ff3b30;
+        --track-idle: rgba(255, 255, 255, 0.20);
+        --tick: rgba(255, 255, 255, 0.25);
+        --tick-major: rgba(255, 255, 255, 0.45);
+        --needle: #ffffff;
+        --dial-face: #ececf0;
+        --dial-ink: rgba(18, 18, 22, 0.55);
+        --thumb-shadow: none;
+        color-scheme: dark;
+      }
+      html[data-theme="light"] .metro-dial {
+        filter:
+          drop-shadow(0 12px 16px rgba(51, 51, 51, 0.20))
+          drop-shadow(0 3px 5px rgba(51, 51, 51, 0.16));
+      }
+      html[data-theme="dark"] .metro-dial {
+        filter:
+          drop-shadow(0 14px 18px rgba(0, 0, 0, 0.45))
+          drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
+      }
+      html[data-theme="light"] .seg-lens {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(51, 51, 51, 0.07) 55%, rgba(51, 51, 51, 0.11) 100%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.85),
+          inset 0 -1px 1px rgba(51, 51, 51, 0.14),
+          inset 0 -8px 12px rgba(51, 51, 51, 0.07),
+          0 4px 10px rgba(51, 51, 51, 0.22),
+          0 1px 3px rgba(51, 51, 51, 0.16);
+      }
+      html[data-theme="dark"] .seg-lens {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.13) 55%, rgba(255, 255, 255, 0.09) 100%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.55),
+          inset 0 -1px 1px rgba(0, 0, 0, 0.18),
+          inset 0 -8px 12px rgba(0, 0, 0, 0.10),
+          0 4px 10px rgba(0, 0, 0, 0.35),
+          0 1px 3px rgba(0, 0, 0, 0.25);
+      }
+      html[data-theme="light"] .bar-lens { background: rgba(51, 51, 51, 0.10); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+      html[data-theme="dark"] .bar-lens { background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+
+      /* ---------- Tela de Ajustes ----------
+         MESMO esqueleto das outras telas (decisão do Jonas): a
+         tela ocupa a área dos cartões acima do dock — a
+         .settings-screen é display: contents como a do metrônomo,
+         então o bloco dela (a .side-col com o painel) participa
+         direto do layout do main; no modo ajustes, as zonas do
+         afinador somem (main.settings-mode .tuner-zone) e a
+         .side-col dos ajustes, única região flexível da coluna,
+         preenche a altura inteira no celular. No desktop e na
+         paisagem, onde o main é grade de duas colunas, o modo
+         ajustes funde as áreas: a coluna lateral ocupa a grade
+         inteira e o painel fica com a tela toda. O painel é UM
+         cartão chapado na linguagem de sempre, com as seções
+         empilhadas e o rodapé (Instagram + crédito) discreto no
+         fim, colado pela margem automática. */
+      main.settings-mode .tuner-zone { display: none; }
+      .settings-screen { display: contents; }
+      .settings-screen[hidden] { display: none; }
+      .settings-panel {
+        position: relative; flex: 1 1 auto; min-height: 0;
+        display: flex; flex-direction: column; gap: 20px;
+        padding: 20px 18px 16px; overflow: hidden;
+      }
+      .settings-title {
+        font-size: 21px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15;
+        text-align: center; padding-top: 5px;
+      }
+      .settings-section { flex: 0 0 auto; }
+      .settings-label { font-size: 15px; font-weight: 600; margin-bottom: 9px; }
+      .settings-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      }
+      .settings-row-text { min-width: 0; }
+      .settings-row-title { font-size: 15px; font-weight: 600; }
+      .settings-sub { font-size: 12.5px; color: var(--text-dim); margin-top: 2px; }
+      /* Barra de tema: a MESMA barra segmentada com lente de vidro
+         da barra de instrumento — a lente marca a opção ativa e
+         desliza entre as três (Claro / Escuro / Automático) pela
+         classe .active via :has(), com a mesma mola. */
+      .segmented.seg-theme { position: relative; background: var(--bg); }
+      .segmented.seg-theme button { position: relative; z-index: 1; transition: background .25s var(--spring), color .2s ease, transform .45s var(--spring); }
+      .segmented.seg-theme button.active { background: transparent; color: var(--text); transform: scale(1.05); }
+      .segmented.seg-theme button.active:active { transform: scale(1.0); }
+      .segmented.seg-theme:has(> button[data-theme-val="dark"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
+      .segmented.seg-theme:has(> button[data-theme-val="auto"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
+      /* Interruptor de vibração: pílula com o botão deslizante —
+         ligado em azul cheio #1877F2, desligado no trilho neutro. */
+      .switch-btn {
+        width: 52px; height: 32px; min-height: 32px; flex: 0 0 auto;
+        border: none; border-radius: 999px; padding: 0; cursor: pointer; font-family: inherit;
+        background: var(--track-idle); position: relative;
+        transition: background .2s ease, transform .12s ease;
+      }
+      .switch-btn:active { transform: scale(0.94); }
+      .switch-knob {
+        position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%;
+        background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.30);
+        transition: transform .22s var(--spring); pointer-events: none;
+      }
+      .switch-btn[aria-checked="true"] { background: var(--blue); }
+      .switch-btn[aria-checked="true"] .switch-knob { transform: translateX(20px); }
+      /* Idioma: pílulas na caixa do fundo (como as células das
+         barras do metrônomo); a vigente em azul cheio, texto
+         branco. Automático + os seis idiomas, pelos nomes nativos. */
+      .lang-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+      .lang-chip {
+        border: none; background: var(--bg); color: var(--text-dim);
+        height: 40px; min-height: 40px; border-radius: 999px; padding: 0 16px;
+        font-size: 14.5px; font-weight: 600; cursor: pointer; font-family: inherit;
+        transition: transform .12s ease, background .15s ease, color .15s ease;
+      }
+      .lang-chip:active { transform: scale(0.95); }
+      .lang-chip.active { background: var(--blue); color: #ffffff; }
+      /* Redefinir: botão discreto em barra, texto em vermelho
+         funcional — um toque volta tema (automático), vibração
+         (ligada) e idioma (automático) ao padrão. */
+      .settings-reset {
+        border: none; background: var(--bg); color: var(--red);
+        height: 48px; min-height: 48px; border-radius: 16px; width: 100%;
+        font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit;
+        transition: transform .12s ease, opacity .15s ease;
+      }
+      .settings-reset:active { transform: scale(0.98); opacity: 0.75; }
+      /* Rodapé discreto: o Instagram do Komma e a assinatura. */
+      .settings-footer {
+        margin-top: auto; padding-top: 12px;
+        display: flex; flex-direction: column; align-items: center; gap: 4px;
+      }
+      .settings-ig {
+        display: inline-flex; align-items: center; gap: 7px;
+        color: var(--text-dim); text-decoration: none;
+        font-size: 13.5px; font-weight: 600; min-height: 32px; padding: 4px 10px;
+      }
+      .settings-ig svg { width: 17px; height: 17px; display: block; flex: 0 0 auto; }
+      .settings-ig:active { opacity: 0.6; }
+      .settings-credit { font-size: 12px; color: var(--text-faint); }
+      /* Botão de engrenagem DISCRETO na tela de escolha (o caminho
+         da web; no app, quem abre os Ajustes é o dock nativo via
+         window.__kommaOpenSettings): círculo transparente de
+         44×44 centrado no topo do visor, glifo em cinza apagado —
+         só aparece no estado de espera, que É a tela de escolha. */
+      .settings-gear-btn {
+        display: none;
+        position: absolute; top: 10px; left: calc(50% - 22px); z-index: 2;
+        width: 44px; height: 44px; min-height: 44px; border-radius: 50%;
+        border: none; background: transparent; padding: 0;
+        color: var(--text-faint); cursor: pointer; font-family: inherit;
+        align-items: center; justify-content: center;
+        transition: transform .12s ease;
+      }
+      .display.is-waiting .settings-gear-btn { display: flex; }
+      .settings-gear-btn:active { transform: scale(0.92); }
+      .settings-gear-btn svg { width: 23px; height: 23px; display: block; }
+      @media (min-width: 900px) {
+        /* Desktop: no modo ajustes a coluna lateral ocupa a grade
+           inteira (as duas colunas viram uma só pro painel). */
+        main.settings-mode { grid-template-areas: "side side" "side side" "side side"; }
+        .settings-panel { padding: 28px 26px 22px; }
+      }
+      @media (max-height: 660px) and (orientation: portrait) {
+        /* Retrato baixo: o painel compacta os respiros pra caber
+           inteiro — seções, chips e rodapé — sem cortar nada. */
+        .settings-panel { gap: 13px; padding-top: 14px; padding-bottom: 12px; }
+        .settings-title { font-size: 19px; padding-top: 3px; }
+        .lang-chip { height: 36px; min-height: 36px; }
+        .settings-reset { height: 44px; min-height: 44px; }
+        .settings-footer { padding-top: 8px; }
+      }
+      @media (orientation: landscape) and (max-height: 540px) {
+        /* Paisagem de telefone: idem — painel na tela inteira, com
+           as métricas compactas da paisagem pra caber na altura. */
+        main.settings-mode { grid-template-areas: "side side" "side side" "side side"; }
+        .settings-panel { gap: 10px; padding: 12px 14px 10px; border-radius: 22px; }
+        .settings-title { font-size: 18px; padding-top: 2px; }
+        .settings-label { margin-bottom: 6px; }
+        .segmented.seg-theme button { min-height: 38px; font-size: 13.5px; }
+        .lang-chip { height: 34px; min-height: 34px; font-size: 13.5px; padding: 0 13px; }
+        .settings-reset { height: 40px; min-height: 40px; }
+        .settings-footer { padding-top: 6px; }
+      }
     </style>
   </head>
   <body>
@@ -1391,6 +1640,13 @@
         </button>
         <button type="button" class="mode-btn" id="modeMetroBtn" aria-label="Metrônomo">
           <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M29.48 11 L34.52 11 Q37.02 11 37.7 13.4 L48.32 50.6 Q49 53 46.5 53 L17.5 53 Q15 53 15.68 50.6 L26.3 13.4 Q26.98 11 29.48 11 Z M31.9 19 L32.1 19 Q33.02 19 33.52 21.45 L37.89 42.55 Q38.4 45 35.9 45 L28.1 45 Q25.6 45 26.11 42.55 L30.48 21.45 Q30.98 19 31.9 19 Z"/></svg>
+        </button>
+        <!-- Engrenagem discreta dos Ajustes: só aparece na tela de
+             escolha (estado de espera do visor), centrada no topo —
+             é o caminho da WEB pra página de Ajustes; no app, quem
+             abre é o dock nativo, via window.__kommaOpenSettings. -->
+        <button type="button" class="settings-gear-btn" id="settingsGearBtn" aria-label="Ajustes">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
         <div class="waiting-choice">
           <button type="button" class="waiting-btn" id="waitTunerBtn" aria-label="Afinador">
@@ -1560,6 +1816,69 @@
         </section>
         </div>
       </div>
+
+      <!-- Tela de Ajustes: o MESMO esqueleto das outras telas
+           (decisão do Jonas) — a .settings-screen é display:
+           contents e o bloco dela usa a .side-col, então o painel
+           ocupa a área dos cartões acima do dock, sem mover nada
+           das outras telas. Conteúdo: Tema (Claro / Escuro /
+           Automático, na barra segmentada com a lente de vidro),
+           Vibração (interruptor do feedback tátil), Idioma
+           (Automático + os seis, pelos nomes nativos), o botão
+           Redefinir ajustes e, discretos no rodapé, o Instagram
+           @komma.tuner e o crédito do autor. O "k" do painel volta
+           à tela de escolha, como nas outras telas. Nasce
+           escondida; quem mostra é o openSettings do script (a
+           engrenagem da tela de escolha, na web, ou o dock nativo
+           via window.__kommaOpenSettings). -->
+      <div class="settings-screen" id="settingsScreen" hidden>
+        <div class="side-col">
+        <section class="glass settings-panel" aria-label="Ajustes">
+          <button type="button" class="brand-k-btn" id="settingsHomeBtn" aria-label="Voltar à tela de escolha">
+            <span class="brand-k" aria-hidden="true"></span>
+          </button>
+          <div class="settings-title" id="settingsTitle">Ajustes</div>
+          <div class="settings-section">
+            <div class="settings-label" id="themeLabel">Tema</div>
+            <div class="segmented seg-theme" id="themeSeg" role="group" aria-label="Tema">
+              <span class="seg-lens" aria-hidden="true"></span>
+              <button type="button" data-theme-val="light">Claro</button>
+              <button type="button" data-theme-val="dark">Escuro</button>
+              <button type="button" data-theme-val="auto" class="active">Automático</button>
+            </div>
+          </div>
+          <div class="settings-section settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-title" id="vibrationLabel">Vibração</div>
+              <div class="settings-sub" id="vibrationSub">Feedback tátil</div>
+            </div>
+            <button type="button" class="switch-btn" id="vibrationSwitch" role="switch" aria-checked="true" aria-label="Vibração"><span class="switch-knob" aria-hidden="true"></span></button>
+          </div>
+          <div class="settings-section">
+            <div class="settings-label" id="langLabel">Idioma</div>
+            <div class="lang-grid" id="langGrid" role="group" aria-label="Idioma">
+              <button type="button" class="lang-chip active" data-lang-val="auto">Automático</button>
+              <button type="button" class="lang-chip" data-lang-val="pt">Português</button>
+              <button type="button" class="lang-chip" data-lang-val="en">English</button>
+              <button type="button" class="lang-chip" data-lang-val="es">Español</button>
+              <button type="button" class="lang-chip" data-lang-val="fr">Français</button>
+              <button type="button" class="lang-chip" data-lang-val="de">Deutsch</button>
+              <button type="button" class="lang-chip" data-lang-val="it">Italiano</button>
+            </div>
+          </div>
+          <div class="settings-section">
+            <button type="button" class="settings-reset" id="settingsReset">Redefinir ajustes</button>
+          </div>
+          <div class="settings-footer">
+            <a class="settings-ig" href="https://www.instagram.com/komma.tuner" target="_blank" rel="noopener noreferrer" aria-label="Instagram @komma.tuner">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.4" y1="6.6" x2="17.41" y2="6.6"/></svg>
+              <span>@komma.tuner</span>
+            </a>
+            <div class="settings-credit">Desenvolvido por Jonas Araújo</div>
+          </div>
+        </section>
+        </div>
+      </div>
     </main>
 
     <script>
@@ -1569,9 +1888,11 @@
          O Komma segue o idioma do aparelho/navegador a cada carga
          (navigator.language, casado pelo prefixo): Português
          (língua-fonte), English, Español, Français, Deutsch e
-         Italiano; qualquer outro idioma cai no INGLÊS. Nada é
-         salvo: o idioma é detectado de novo a cada abertura, como
-         os demais padrões de fábrica. Os rótulos do dock nativo
+         Italiano; qualquer outro idioma cai no INGLÊS. O idioma
+         AUTOMÁTICO é detectado de novo a cada abertura; um idioma
+         TRAVADO nos Ajustes é a exceção salva (ver o bloco dos
+         Ajustes, logo depois das constantes) — o script do head
+         já adianta o idioma efetivo em window.__kommaLang. Os rótulos do dock nativo
          são expostos em window.__kommaDockLabels, e o <html lang>
          reflete o idioma aplicado (o script do head já o adianta;
          aqui ele é confirmado). Nomes das notas e símbolos
@@ -1609,7 +1930,10 @@
           dialTap: "TOQUE PARA MARCAR O TEMPO", dialTurn: "GIRE PARA AJUSTAR",
           stringsTap: "Cordas · toque para ouvir o tom", notesTap: "Notas · toque para ouvir o tom",
           subdivNames: ["Semínima", "Duas colcheias", "Pausa e colcheia", "Tercina", "Tercina com pausa no início", "Tercina com pausa no meio", "Tercina com pausa no fim", "Quatro semicolcheias"],
-          accentLevels: ["mudo", "fraco", "médio", "forte"] },
+          accentLevels: ["mudo", "fraco", "médio", "forte"],
+          dockSettings: "Ajustes", theme: "Tema", themeLight: "Claro", themeDark: "Escuro", themeAuto: "Automático",
+          vibration: "Vibração", vibrationSub: "Feedback tátil", language: "Idioma", langAuto: "Automático",
+          resetSettings: "Redefinir ajustes" },
         en: { dockTuner: "Tuning Fork", dockMetro: "Metronome", tunerName: "Tuner", metronome: "Metronome",
           violin: "Violin", guitar: "Guitar", chromatic: "Chromatic", instrument: "Instrument",
           octave: "Octave", octaveAria: "Change the octave of the notes", octaveDown: "Lower one octave", octaveUp: "Raise one octave",
@@ -1634,7 +1958,10 @@
           dialTap: "TAP TO SET THE TEMPO", dialTurn: "TURN TO ADJUST",
           stringsTap: "Strings · tap to hear the tone", notesTap: "Notes · tap to hear the tone",
           subdivNames: ["Quarter note", "Two eighth notes", "Rest and eighth note", "Triplet", "Triplet with rest first", "Triplet with rest in the middle", "Triplet with rest at the end", "Four sixteenth notes"],
-          accentLevels: ["muted", "weak", "medium", "strong"] },
+          accentLevels: ["muted", "weak", "medium", "strong"],
+          dockSettings: "Settings", theme: "Theme", themeLight: "Light", themeDark: "Dark", themeAuto: "Automatic",
+          vibration: "Vibration", vibrationSub: "Haptic feedback", language: "Language", langAuto: "Automatic",
+          resetSettings: "Reset settings" },
         es: { dockTuner: "Diapasón", dockMetro: "Metrónomo", tunerName: "Afinador", metronome: "Metrónomo",
           violin: "Violín", guitar: "Guitarra", chromatic: "Cromático", instrument: "Instrumento",
           octave: "Octava", octaveAria: "Cambiar la octava de las notas", octaveDown: "Bajar una octava", octaveUp: "Subir una octava",
@@ -1659,7 +1986,10 @@
           dialTap: "TOCA PARA MARCAR EL TIEMPO", dialTurn: "GIRA PARA AJUSTAR",
           stringsTap: "Cuerdas · toca para oír el tono", notesTap: "Notas · toca para oír el tono",
           subdivNames: ["Negra", "Dos corcheas", "Silencio y corchea", "Tresillo", "Tresillo con silencio al inicio", "Tresillo con silencio en el medio", "Tresillo con silencio al final", "Cuatro semicorcheas"],
-          accentLevels: ["mudo", "débil", "medio", "fuerte"] },
+          accentLevels: ["mudo", "débil", "medio", "fuerte"],
+          dockSettings: "Ajustes", theme: "Tema", themeLight: "Claro", themeDark: "Oscuro", themeAuto: "Automático",
+          vibration: "Vibración", vibrationSub: "Respuesta háptica", language: "Idioma", langAuto: "Automático",
+          resetSettings: "Restablecer ajustes" },
         fr: { dockTuner: "Diapason", dockMetro: "Métronome", tunerName: "Accordeur", metronome: "Métronome",
           violin: "Violon", guitar: "Guitare", chromatic: "Chromatique", instrument: "Instrument",
           octave: "Octave", octaveAria: "Changer l'octave des notes", octaveDown: "Descendre d'une octave", octaveUp: "Monter d'une octave",
@@ -1684,7 +2014,10 @@
           dialTap: "TOUCHEZ POUR BATTRE LE TEMPO", dialTurn: "TOURNEZ POUR RÉGLER",
           stringsTap: "Cordes · touchez pour entendre le son", notesTap: "Notes · touchez pour entendre le son",
           subdivNames: ["Noire", "Deux croches", "Silence et croche", "Triolet", "Triolet avec silence au début", "Triolet avec silence au milieu", "Triolet avec silence à la fin", "Quatre doubles-croches"],
-          accentLevels: ["muet", "faible", "moyen", "fort"] },
+          accentLevels: ["muet", "faible", "moyen", "fort"],
+          dockSettings: "Réglages", theme: "Thème", themeLight: "Clair", themeDark: "Sombre", themeAuto: "Automatique",
+          vibration: "Vibration", vibrationSub: "Retour haptique", language: "Langue", langAuto: "Automatique",
+          resetSettings: "Réinitialiser les réglages" },
         de: { dockTuner: "Stimmgabel", dockMetro: "Metronom", tunerName: "Stimmgerät", metronome: "Metronom",
           violin: "Violine", guitar: "Gitarre", chromatic: "Chromatisch", instrument: "Instrument",
           octave: "Oktave", octaveAria: "Oktave der Noten wechseln", octaveDown: "Eine Oktave tiefer", octaveUp: "Eine Oktave höher",
@@ -1709,7 +2042,10 @@
           dialTap: "TIPPEN ZUM TEMPO MARKIEREN", dialTurn: "DREHEN ZUM EINSTELLEN",
           stringsTap: "Saiten · tippen, um den Ton zu hören", notesTap: "Noten · tippen, um den Ton zu hören",
           subdivNames: ["Viertelnote", "Zwei Achtelnoten", "Pause und Achtelnote", "Triole", "Triole mit Pause am Anfang", "Triole mit Pause in der Mitte", "Triole mit Pause am Ende", "Vier Sechzehntelnoten"],
-          accentLevels: ["stumm", "schwach", "mittel", "stark"] },
+          accentLevels: ["stumm", "schwach", "mittel", "stark"],
+          dockSettings: "Einstellungen", theme: "Erscheinungsbild", themeLight: "Hell", themeDark: "Dunkel", themeAuto: "Automatisch",
+          vibration: "Vibration", vibrationSub: "Haptisches Feedback", language: "Sprache", langAuto: "Automatisch",
+          resetSettings: "Einstellungen zurücksetzen" },
         it: { dockTuner: "Diapason", dockMetro: "Metronomo", tunerName: "Accordatore", metronome: "Metronomo",
           violin: "Violino", guitar: "Chitarra", chromatic: "Cromatico", instrument: "Strumento",
           octave: "Ottava", octaveAria: "Cambiare l'ottava delle note", octaveDown: "Scendere di un'ottava", octaveUp: "Salire di un'ottava",
@@ -1734,11 +2070,91 @@
           dialTap: "TOCCA PER SEGNARE IL TEMPO", dialTurn: "GIRA PER REGOLARE",
           stringsTap: "Corde · tocca per sentire il tono", notesTap: "Note · tocca per sentire il tono",
           subdivNames: ["Semiminima", "Due crome", "Pausa e croma", "Terzina", "Terzina con pausa all'inizio", "Terzina con pausa nel mezzo", "Terzina con pausa alla fine", "Quattro semicrome"],
-          accentLevels: ["muto", "debole", "medio", "forte"] }
+          accentLevels: ["muto", "debole", "medio", "forte"],
+          dockSettings: "Impostazioni", theme: "Tema", themeLight: "Chiaro", themeDark: "Scuro", themeAuto: "Automatico",
+          vibration: "Vibrazione", vibrationSub: "Feedback aptico", language: "Lingua", langAuto: "Automatico",
+          resetSettings: "Ripristina impostazioni" }
       };
       var T = I18N[LANG];
-      /* Rótulos do dock pra moldura nativa, no idioma ativo. */
-      window.__kommaDockLabels = { tuner: T.dockTuner, metro: T.dockMetro };
+      /* Rótulos do dock pra moldura nativa, no idioma ativo — com a
+         aba de Ajustes (settings) junto das duas de sempre. */
+      window.__kommaDockLabels = { tuner: T.dockTuner, metro: T.dockMetro, settings: T.dockSettings };
+
+      /* ================= AJUSTES (persistência seletiva) =================
+         EXCEÇÃO EXPRESSA do Jonas à regra dos padrões de fábrica:
+         SOMENTE os três ajustes da página de Ajustes — tema
+         (settings.theme: "" = automático/sistema, "light" ou
+         "dark"), vibração (settings.vibration) e idioma
+         (settings.lang: "" = automático/aparelho, ou um dos seis
+         códigos) — são SALVOS entre aberturas, no localStorage sob
+         a chave própria "komma-settings-v1". Todo o resto do app
+         (instrumento, oitava, Lá, BPM, fórmula…) continua nascendo
+         do padrão de fábrica a cada carga, como sempre (ver
+         loadPrefs/savePrefs). O script do head já leu a chave antes
+         da primeira pintura e a deixou em window.__kommaSettings
+         (com o tema já aplicado ao <html> via data-theme e a
+         escolha exposta em window.__kommaThemeChoice pra moldura
+         nativa acompanhar); aqui o estado é confirmado e é daqui
+         que toda mudança nova é gravada. */
+      var SETTINGS_KEY = "komma-settings-v1";
+      var settings = (function () {
+        var d = { theme: "", vibration: true, lang: "" };
+        try {
+          var raw = window.__kommaSettings || null;
+          if (raw) {
+            if (raw.theme === "light" || raw.theme === "dark") d.theme = raw.theme;
+            if (typeof raw.vibration === "boolean") d.vibration = raw.vibration;
+            if (raw.lang && I18N[raw.lang]) d.lang = raw.lang;
+          }
+        } catch (e) { /* sem leitura: padrões (automático, ligada, automático) */ }
+        return d;
+      })();
+      var settingsOpen = false;
+      function saveSettings() {
+        try { window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* armazenamento indisponível: o ajuste vale só nesta abertura */ }
+      }
+      function deviceLang() {
+        var p = "en";
+        try { p = String(navigator.language || "en").toLowerCase().split("-")[0]; } catch (e) { /* sem navigator.language */ }
+        return I18N[p] ? p : "en";
+      }
+      /* Aplica a escolha de tema: manual vira data-theme no <html>
+         (o CSS com esse atributo sobrepõe o prefers-color-scheme)
+         e window.__kommaThemeChoice reflete a escolha pra moldura
+         nativa ("light", "dark" ou "" no automático). */
+      function applyThemeChoice() {
+        window.__kommaThemeChoice = settings.theme || "";
+        if (settings.theme) document.documentElement.setAttribute("data-theme", settings.theme);
+        else document.documentElement.removeAttribute("data-theme");
+      }
+      applyThemeChoice();
+      /* MODO ATUAL REPORTADO: a página expõe o modo vigente em
+         window.__kommaMode (e no atributo data-komma-mode do
+         <html>, e pela função window.__kommaGetMode) pra moldura
+         nativa saber em que tela o app está: "choice" (tela de
+         escolha), "tuner" (afinador aberto), "metro" (metrônomo)
+         e, agora, "settings" (Ajustes). reportKommaMode é chamado
+         nas transições de tela; a leitura deriva do estado vivo
+         (settingsOpen, metroOpen e a classe is-waiting do visor),
+         então qualquer caminho de troca reporta certo. */
+      var lastKommaMode = "";
+      function currentKommaMode() {
+        if (settingsOpen) return "settings";
+        if (typeof metroOpen !== "undefined" && metroOpen) return "metro";
+        var d = (typeof displayEl !== "undefined") ? displayEl : null;
+        if (d && d.classList.contains("is-waiting")) return "choice";
+        return "tuner";
+      }
+      function reportKommaMode() {
+        var m = currentKommaMode();
+        window.__kommaMode = m;
+        if (m !== lastKommaMode) {
+          lastKommaMode = m;
+          try { document.documentElement.setAttribute("data-komma-mode", m); } catch (e) { /* sem atributo: a variável já reporta */ }
+        }
+        return m;
+      }
+      window.__kommaGetMode = function () { return reportKommaMode(); };
       function stringWord(n) {
         if (LANG === "en") { var suf = n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"; return n + suf + " string"; }
         if (LANG === "es") return n + "ª cuerda";
@@ -1909,6 +2325,7 @@
         var sigBarEl = document.querySelector(".sig-bar"); if (sigBarEl) sigBarEl.setAttribute("aria-label", T.sig);
         el("sigNumsBar").setAttribute("aria-label", T.sigNum);
         el("sigDensBar").setAttribute("aria-label", T.sigDen);
+        applySettingsTexts();
       }
       applyI18n();
 
@@ -2854,6 +3271,11 @@
          vibração para páginas web (iPhone/Safari), a chamada
          simplesmente não faz nada — sem erro, sem aviso. */
       function buzz(pattern) {
+        /* AJUSTE DE VIBRAÇÃO: com o feedback tátil desligado nos
+           Ajustes, TODA vibração da página silencia — este é um
+           dos dois únicos funis de vibração (o outro é o haptic
+           do metrônomo), e os dois respeitam o ajuste. */
+        if (!settings.vibration) return;
         if (!("vibrate" in navigator)) return;
         try { navigator.vibrate(pattern); } catch (e) { /* plataforma sem vibração */ }
       }
@@ -2955,6 +3377,7 @@
 
       function setDisplayIdle() {
         if (displayEl) displayEl.classList.remove("is-waiting");
+        reportKommaMode(); // saiu da espera: o modo passa a ser o da tela vigente (afinador, metrônomo ou ajustes)
         noteShown = false;
         resetHaptics();
         noteLetter.textContent = "–";
@@ -2978,6 +3401,7 @@
       function setWaitingInvite() {
         setDisplayIdle();
         if (displayEl) displayEl.classList.add("is-waiting");
+        reportKommaMode(); // a tela de escolha é o modo "choice" (ou "settings", se os Ajustes estiverem abertos por cima dela)
       }
 
       function updateDisplay(freq) {
@@ -4292,6 +4716,7 @@
         micReleasedForTone = false;
         setMicStatus("off");
         setWaitingInvite();
+        reportKommaMode();
       }
 
       // Só é chamada a partir de um toque do usuário (pointerdown):
@@ -4537,8 +4962,12 @@
         // metrônomo; a volta ao afinador reativa a captura pelo botão
         // do diapasão, no clique dele (ver exitMetronome).
         if (metroOpen) return;
+        // Ajustes abertos: idem — nenhum toque dentro da página de
+        // Ajustes arma a escuta; a escuta só volta pela tela de
+        // escolha/afinador, nos caminhos de sempre.
+        if (settingsOpen) return;
         var t = e && e.target;
-        if (t && t.closest && t.closest("#waitMetroBtn, #modeMetroBtn, #brandKBtn")) return;
+        if (t && t.closest && t.closest("#waitMetroBtn, #modeMetroBtn, #brandKBtn, #settingsGearBtn")) return;
         // EXPERIMENTO DIAGNÓSTICO (2026-12-11): o DIAPASÃO também é
         // poupado aqui — o toque nele NÃO arma a escuta por este
         // handler global. Quem pede o microfone é o handler de clique
@@ -4661,6 +5090,11 @@
         // desmontagem, pra nenhum timer atrasado religar a escuta
         // por cima do estado novo.
         cancelModeReturnRecheck();
+        // Ajustes abertos não sobrevivem à reinicialização: a tela
+        // fecha e o app volta à tela de escolha (os AJUSTES em si —
+        // tema, vibração, idioma — são a exceção salva e NÃO são
+        // tocados pela reinicialização).
+        hideSettingsScreen();
         // Metrônomo: para o clique, sai do modo e volta aos
         // padrões de fábrica dele (100 BPM, 4/4, sem subdivisão,
         // acento só na primeira batida).
@@ -4719,6 +5153,7 @@
         a4Value.textContent = a4.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
         sliderFill(a4Slider);
         renderStrings(0);
+        syncSettingsUI(); // idem à montagem: a varredura de .segmented acima não pode apagar a seleção da barra de tema
         freqHistory = [];
         displayCents = 0;
         noteShown = false;
@@ -4785,7 +5220,7 @@
           if (ptrId === null || e.pointerId !== ptrId) return;
           // Com o metrônomo aberto, o gesto é do dial (girar/tocar):
           // o puxar para atualizar não dispara nele.
-          var shouldReset = isPull && lastDY >= PULL_THRESHOLD && !metroOpen;
+          var shouldReset = isPull && lastDY >= PULL_THRESHOLD && !metroOpen && !settingsOpen;
           ptrId = null; isPull = false; abandoned = false; lastDY = 0;
           if (shouldReset) {
             resetting = true;
@@ -5031,6 +5466,10 @@
          expõe a Vibration API), a chamada é simplesmente ignorada
          e o gesto segue só com o retorno visual/sonoro. */
       function haptic(ms) {
+        /* AJUSTE DE VIBRAÇÃO: idem ao buzz — desligado nos Ajustes,
+           o feedback tátil do metrônomo (tap tempo e giro do dial)
+           também silencia. */
+        if (!settings.vibration) return;
         try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* sem vibração disponível */ }
       }
 
@@ -5714,6 +6153,9 @@
         // uma transição concorrente — ele é ignorado até a volta
         // se decidir (no máximo ~600 ms).
         if (modeReturnRecheckPending()) return;
+        // Vindo dos Ajustes (o dock nativo pode trocar de aba com a
+        // página de Ajustes aberta): fecha os Ajustes antes de abrir.
+        hideSettingsScreen();
         buzz([18, 35, 18]); // troca de modo: pulso de confirmação (v77)
         metroStop();
         stopListeningForLeave(true);
@@ -5738,6 +6180,7 @@
         metroMain.classList.add("metro-mode");
         metroScreen.hidden = false;
         renderMetroAll();
+        reportKommaMode();
       }
       /* ===== RECONFERÊNCIA DA VOLTA AO AFINADOR (v81) =====
          O defeito (relato do Jonas): trocando VÁRIAS VEZES e rápido
@@ -5885,6 +6328,7 @@
         } else {
           fallBackToWaitingOnModeReturn();
         }
+        reportKommaMode();
       }
       /* Padrões de fábrica do metrônomo — usados na montagem e na
          reinicialização completa (fullResetApp): para o clique,
@@ -5949,6 +6393,184 @@
       });
       // Montagem da tela: desenha batidas, barra de opções e dial no padrão.
       renderMetroAll();
+
+      /* ================= Tela de Ajustes =================
+         Abrir os Ajustes PAUSA a escuta como qualquer saída de
+         tela do afinador (stopListeningForLeave, a mesma pausa da
+         ida ao metrônomo e da volta à escolha — captura mantida
+         viva, trilhas desativadas) e o contexto NÃO dorme por cima
+         do grafo de captura (cancelPendingExitSuspend, a lição da
+         v72): a volta dos Ajustes é sempre pra tela de escolha,
+         pelo "k" do painel (closeSettingsToChoice → returnToChoice,
+         como nas outras telas). Quem abre: a engrenagem discreta
+         da tela de escolha (web) ou a moldura nativa, pela função
+         window.__kommaOpenSettings (a aba de Ajustes do dock).
+         Trocar tema/idioma aplica NA HORA e salva na hora; o
+         idioma automático segue o aparelho a cada abertura. */
+      function hideSettingsScreen() {
+        if (!settingsOpen) return;
+        settingsOpen = false;
+        metroMain.classList.remove("settings-mode");
+        var ss = el("settingsScreen");
+        if (ss) ss.hidden = true;
+      }
+      function syncSettingsUI() {
+        document.querySelectorAll("#themeSeg button[data-theme-val]").forEach(function (b) {
+          var v = b.dataset.themeVal;
+          b.classList.toggle("active", v === "auto" ? !settings.theme : v === settings.theme);
+        });
+        var sw = el("vibrationSwitch");
+        if (sw) sw.setAttribute("aria-checked", settings.vibration ? "true" : "false");
+        document.querySelectorAll("#langGrid button[data-lang-val]").forEach(function (b) {
+          var v = b.dataset.langVal;
+          b.classList.toggle("active", v === "auto" ? !settings.lang : v === settings.lang);
+        });
+      }
+      function applySettingsTexts() {
+        var t;
+        t = el("settingsTitle"); if (t) t.textContent = T.dockSettings;
+        t = el("themeLabel"); if (t) t.textContent = T.theme;
+        var seg = el("themeSeg");
+        if (seg) {
+          seg.setAttribute("aria-label", T.theme);
+          seg.querySelectorAll("button[data-theme-val]").forEach(function (b) {
+            b.textContent = b.dataset.themeVal === "light" ? T.themeLight : b.dataset.themeVal === "dark" ? T.themeDark : T.themeAuto;
+          });
+        }
+        t = el("vibrationLabel"); if (t) t.textContent = T.vibration;
+        t = el("vibrationSub"); if (t) t.textContent = T.vibrationSub;
+        t = el("vibrationSwitch"); if (t) t.setAttribute("aria-label", T.vibration);
+        t = el("langLabel"); if (t) t.textContent = T.language;
+        var lg = el("langGrid");
+        if (lg) {
+          lg.setAttribute("aria-label", T.language);
+          var autoChip = lg.querySelector('button[data-lang-val="auto"]');
+          if (autoChip) autoChip.textContent = T.langAuto;
+        }
+        t = el("settingsReset"); if (t) t.textContent = T.resetSettings;
+        t = el("settingsGearBtn"); if (t) t.setAttribute("aria-label", T.dockSettings);
+        t = el("settingsHomeBtn"); if (t) t.setAttribute("aria-label", T.backToChoice);
+        var panel = document.querySelector(".settings-panel");
+        if (panel) panel.setAttribute("aria-label", T.dockSettings);
+      }
+      function openSettings() {
+        if (settingsOpen) return;
+        // Reconferência da volta em curso (v81): a troca de tela
+        // não empilha sobre uma transição ainda se decidindo.
+        if (modeReturnRecheckPending()) return;
+        cancelModeReturnRecheck();
+        buzz([18, 35, 18]); // troca de tela: pulso de confirmação (v77)
+        // Vindo do metrônomo (o dock nativo troca de aba direto):
+        // o clique para e o modo fecha antes dos Ajustes abrirem.
+        if (metroOpen) {
+          metroStop();
+          metroOpen = false;
+          metroMain.classList.remove("metro-mode");
+          metroScreen.hidden = true;
+        }
+        // A escuta PAUSA como nas outras saídas de tela, com a
+        // captura mantida viva — e o suspend agendado da pausa é
+        // cancelado, como na escolha e no metrônomo (v67/v72).
+        stopListeningForLeave(true);
+        cancelPendingExitSuspend();
+        settingsOpen = true;
+        metroMain.classList.add("settings-mode");
+        el("settingsScreen").hidden = false;
+        syncSettingsUI();
+        reportKommaMode();
+      }
+      /* Gancho pra moldura nativa: a aba de Ajustes do dock chama
+         esta função pra abrir a página de Ajustes. */
+      window.__kommaOpenSettings = openSettings;
+      function closeSettingsToChoice() {
+        if (!settingsOpen) return;
+        hideSettingsScreen();
+        // O "k" dos Ajustes volta à tela de escolha, exatamente
+        // como o "k" das outras telas (returnToChoice já pausa a
+        // escuta, marca a espera e reporta o modo).
+        returnToChoice();
+      }
+      // A engrenagem da tela de escolha (web): o pointerdown não
+      // propaga — o handler global não pode armar a escuta no meio
+      // do gesto que abre os Ajustes (ele também poupa o botão).
+      var settingsGearBtn = el("settingsGearBtn");
+      settingsGearBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+      settingsGearBtn.addEventListener("click", function () {
+        openSettings();
+        playUiClick();
+      });
+      // O "k" do painel de Ajustes: volta à tela de escolha.
+      var settingsHomeBtn = el("settingsHomeBtn");
+      settingsHomeBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+      settingsHomeBtn.addEventListener("click", function () {
+        var wasSounding = !!toneNodes;
+        closeSettingsToChoice();
+        if (wasSounding) setTimeout(playUiClick, 150);
+        else playUiClick();
+      });
+      // Tema: um toque aplica e salva na hora — a lente da barra
+      // segue a classe .active via :has(), como na barra de
+      // instrumento, e o data-theme no <html> troca a paleta.
+      document.querySelectorAll("#themeSeg button[data-theme-val]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var v = b.dataset.themeVal;
+          settings.theme = v === "auto" ? "" : v;
+          saveSettings();
+          applyThemeChoice();
+          syncSettingsUI();
+          playUiClick();
+        });
+      });
+      // Vibração: o interruptor silencia (ou devolve) TODAS as
+      // vibrações da página — buzz e haptic leem o ajuste a cada
+      // chamada. Ao religar, um pulso confirma o feedback de volta.
+      el("vibrationSwitch").addEventListener("click", function () {
+        settings.vibration = !settings.vibration;
+        saveSettings();
+        syncSettingsUI();
+        playUiClick();
+        if (settings.vibration) buzz(25);
+      });
+      // Idioma: trocar aplica NA HORA — rótulos, cartões, barras e
+      // os rótulos do dock são reaplicados no idioma novo, sem
+      // recarregar nada. Automático volta a seguir o aparelho.
+      function setLanguage(choice) {
+        settings.lang = choice || "";
+        saveSettings();
+        var eff = settings.lang || deviceLang();
+        if (eff !== LANG) {
+          LANG = eff;
+          T = I18N[LANG];
+          LOCALE = LANG === "pt" ? "pt-BR" : LANG;
+          document.documentElement.lang = LOCALE;
+          window.__kommaLang = LANG;
+        }
+        window.__kommaDockLabels = { tuner: T.dockTuner, metro: T.dockMetro, settings: T.dockSettings };
+        applyI18n();
+        renderStrings(0);
+        renderMetroAll();
+        var av = el("a4Value");
+        if (av) av.textContent = a4.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
+        syncSettingsUI();
+      }
+      document.querySelectorAll("#langGrid button[data-lang-val]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          setLanguage(b.dataset.langVal === "auto" ? "" : b.dataset.langVal);
+          playUiClick();
+        });
+      });
+      // Redefinir ajustes: tudo ao padrão — tema automático,
+      // vibração ligada, idioma automático — aplicado e salvo na
+      // hora, sem sair da página.
+      el("settingsReset").addEventListener("click", function () {
+        settings.theme = "";
+        settings.vibration = true;
+        applyThemeChoice();
+        setLanguage("");
+        syncSettingsUI();
+        playUiClick();
+      });
+      syncSettingsUI();
 
       /* ================= Inicialização ================= */
       // O aviso do microfone é tocável: o toque chama o pedido de novo,
@@ -6116,6 +6738,10 @@
       document.querySelectorAll(".segmented button").forEach(function (b) {
         b.classList.toggle("active", b.dataset.inst === currentInstrument);
       });
+      // A varredura acima também limpa o .active dos botões da
+      // barra de tema (eles são .segmented sem data-inst): a
+      // seleção dos Ajustes é reposta a partir do ajuste salvo.
+      syncSettingsUI();
       octVal.textContent = fmtOctave(octaveShift);
       a4Slider.value = a4;
       a4Value.textContent = a4.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
