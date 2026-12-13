@@ -31,10 +31,12 @@
          assim — a página nunca fica presa invisível. */
       (function () {
         try {
-          /* AJUSTES SALVOS (decisão do Jonas): SÓ tema, vibração,
-             idioma e o clique dos toques persistem entre aberturas (localStorage, chave
-             própria "komma-settings-v1") — todo o resto do app segue
-             nascendo do padrão de fábrica a cada carga. A leitura
+          /* AJUSTES SALVOS (decisão do Jonas): tema, vibração,
+             idioma, o clique dos toques e as notas persistem entre aberturas (localStorage, chave
+             própria "komma-settings-v1") — e, na mesma chave, o
+             ESTADO DE SESSÃO (campo "session": a tela e os estados
+             do metrônomo e do afinador), que o app restaura na
+             abertura em vez de nascer do padrão de fábrica. A leitura
              acontece AQUI, antes de qualquer pintura, pra o tema
              manual já nascer valendo (sem piscada de tema errado) e
              pro idioma salvo já valer no primeiro quadro. A escolha
@@ -43,6 +45,7 @@
              nativa acompanhar, e o atributo data-theme no <html> é
              o que o CSS usa pra sobrepor o prefers-color-scheme. */
           var savedSettings = { theme: "", vibration: true, lang: "", sound: true, notes: "letters" };
+          var savedSession = null;
           try {
             var rawSaved = window.localStorage ? window.localStorage.getItem("komma-settings-v1") : null;
             if (rawSaved) {
@@ -53,9 +56,18 @@
                 if (parsedSaved.lang && ({ pt: 1, en: 1, es: 1, fr: 1, de: 1, it: 1, zh: 1, ja: 1, ko: 1 })[parsedSaved.lang]) savedSettings.lang = parsedSaved.lang;
                 if (typeof parsedSaved.sound === "boolean") savedSettings.sound = parsedSaved.sound;
                 if (parsedSaved.notes === "letters" || parsedSaved.notes === "solfege") savedSettings.notes = parsedSaved.notes;
+                /* ESTADO DE SESSÃO (decisão do Jonas): a tela em que
+                   o app estava e os estados do metrônomo e do
+                   afinador moram na MESMA chave dos Ajustes, no
+                   campo "session" — o script principal valida e
+                   aplica; aqui o objeto bruto só é repassado e a
+                   TELA salva já adianta o modo reportado abaixo,
+                   pra moldura/Dock nascerem na aba certa. */
+                if (parsedSaved.session && typeof parsedSaved.session === "object") savedSession = parsedSaved.session;
               }
             }
           } catch (e) { /* armazenamento indisponível: valem os padrões */ }
+          window.__kommaSession = savedSession;
           /* Fase 1 (canal de mensagens): o script principal precisa
              saber se havia ajustes PRÓPRIOS salvos nesta abertura —
              é o tinhaSalvo do evento "pronto" e a trava do
@@ -64,9 +76,15 @@
           window.__kommaSettingsHadSaved = !!rawSaved;
           window.__kommaSettings = savedSettings;
           window.__kommaThemeChoice = savedSettings.theme || "";
-          window.__kommaMode = "choice";
+          /* O modo nasce JÁ na tela salva (sessão restaurada): sem
+             sessão ou com a tela inicial salva, é "choice" como
+             sempre; com outra tela, a moldura lê o modo certo
+             desde o primeiro quadro e o script principal confirma
+             pelo evento "modo" ao terminar de montar. */
+          var restoredMode = savedSession && ({ choice: 1, tuner: 1, metro: 1, settings: 1 })[savedSession.mode] ? savedSession.mode : "choice";
+          window.__kommaMode = restoredMode;
           if (savedSettings.theme) document.documentElement.setAttribute("data-theme", savedSettings.theme);
-          document.documentElement.setAttribute("data-komma-mode", "choice");
+          document.documentElement.setAttribute("data-komma-mode", restoredMode);
           var systemLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
           var light = savedSettings.theme === "light" ? true : savedSettings.theme === "dark" ? false : systemLight;
           try {
@@ -732,6 +750,23 @@
       .segmented.seg-inst.dragging .seg-lens { transition: none; }
       .segmented.seg-inst button {
         position: relative; z-index: 1;
+        /* MESMA PEÇA DAS BARRAS DOS AJUSTES (adendo do Jonas): a
+           barra de instrumento tem exatamente a altura das barras
+           segmentadas dos Ajustes (Tema e Notas: botões de 42px —
+           ver .settings-item .segmented button), o mesmo texto
+           (15px/600 da base .segmented, compartilhada), os mesmos
+           raios de cápsula (999px da base), os mesmos respiros
+           (padding 3px e gap 2px da base) e a MESMA lente chapada
+           e fosca (.seg-lens, compartilhada). O que NÃO muda: os
+           segmentos proporcionais à largura da palavra
+           (layoutInstBar) e o arrasto da lente. A cor do trilho
+           segue contextual, como nas dos Ajustes: lá a barra é o
+           encaixe --bg sobre o cartão --surface; aqui a barra é a
+           peça --surface sobre o fundo --bg da página. Nos
+           layouts compactos a altura acompanha a das barras dos
+           Ajustes (38px no retrato baixo e 34px na paisagem —
+           ver as media queries junto das regras delas). */
+        min-height: 42px;
         transition: background .25s var(--spring), color .2s ease, transform .45s var(--spring);
       }
       .segmented.seg-inst button.active { background: transparent; color: var(--text); transform: scale(1.05); }
@@ -2050,6 +2085,9 @@
         .settings-item { padding: 8px 14px; }
         .lang-bar button { min-height: 38px; }
         .settings-item .segmented button { min-height: 38px; }
+        /* Barra de instrumento na mesma altura compacta das
+           barras dos Ajustes neste layout (a mesma peça). */
+        .segmented.seg-inst button { min-height: 38px; }
         .settings-reset { height: 42px; min-height: 42px; }
         .settings-footer { padding-top: 6px; }
       }
@@ -2083,7 +2121,7 @@
         .settings-icon { width: 22px; height: 22px; border-radius: 5px; }
         .settings-icon svg { width: 15px; height: 15px; }
         .settings-item .segmented, .settings-item .lang-bar { margin-top: 5px; }
-        .segmented.seg-theme button, .segmented.seg-notes button { min-height: 34px; font-size: 13.5px; }
+        .segmented.seg-theme button, .segmented.seg-notes button, .segmented.seg-inst button { min-height: 34px; font-size: 13.5px; }
         .lang-bar button { min-height: 34px; }
         .settings-reset { height: 34px; min-height: 34px; }
         .settings-footer { flex: 0 0 100%; padding-top: 3px; gap: 6px; }
@@ -2750,18 +2788,79 @@
          (settings.lang: "" = automático/aparelho, ou um dos seis
          códigos) e o clique dos toques (settings.sound: true =
          ligado, o padrão) — são SALVOS entre aberturas, no localStorage sob
-         a chave própria "komma-settings-v1". Todo o resto do app
-         (instrumento, oitava, Lá, BPM, fórmula…) continua nascendo
-         do padrão de fábrica a cada carga, como sempre (ver
-         loadPrefs/savePrefs). O script do head já leu a chave antes
+         a chave própria "komma-settings-v1". Na MESMA chave mora
+         também o estado de sessão (campo "session": tela,
+         instrumento, oitava, Lá, BPM, fórmula…), salvo a cada
+         mudança e restaurado na abertura — ver o bloco da sessão,
+         logo abaixo (loadPrefs/savePrefs são os pontos do
+         afinador). O script do head já leu a chave antes
          da primeira pintura e a deixou em window.__kommaSettings
          (com o tema já aplicado ao <html> via data-theme e a
          escolha exposta em window.__kommaThemeChoice pra moldura
          nativa acompanhar); aqui o estado é confirmado e é daqui
          que toda mudança nova é gravada. */
       var SETTINGS_KEY = "komma-settings-v1";
+      /* ================= ESTADO DE SESSÃO (persistência) =================
+         Decisão do Jonas: ao fechar e reabrir (ou recarregar), o
+         app VOLTA DE ONDE ESTAVA — a tela (inicial, afinador,
+         metrônomo ou ajustes), o estado do metrônomo (BPM, padrão
+         de acentos, subdivisão e fórmula de compasso) e o do
+         afinador (instrumento, oitava e Lá de referência) são
+         salvos A CADA MUDANÇA, no MESMO armazenamento dos Ajustes
+         (a mesma chave "komma-settings-v1", campo "session" do
+         mesmo objeto) e restaurados na abertura. Sons e microfone
+         NÃO retomam sozinhos: metrônomo restaurado volta PARADO e
+         afinador restaurado rearma a escuta só no primeiro toque
+         (micNeedsTap, como já era). O Redefinir ajustes limpa
+         também este campo — a próxima abertura nasce do padrão de
+         fábrica (ver o handler do Redefinir). */
+      function defaultSessionState() {
+        return {
+          mode: "choice",
+          metro: { bpm: 100, accents: [3, 1, 1, 1], sub: 0, num: 4, den: 4 },
+          tuner: { inst: "violin", octave: 0, a4: 440 }
+        };
+      }
+      function sanitizeSessionState(raw) {
+        var d = defaultSessionState();
+        if (!raw || typeof raw !== "object") return d;
+        if (({ choice: 1, tuner: 1, metro: 1, settings: 1 })[raw.mode]) d.mode = raw.mode;
+        try {
+          var m = raw.metro;
+          if (m && typeof m === "object") {
+            var bpm = Number(m.bpm);
+            if (isFinite(bpm)) d.metro.bpm = Math.max(30, Math.min(300, bpm));
+            var num = Math.round(Number(m.num));
+            if (isFinite(num) && num >= 1 && num <= 8) d.metro.num = num;
+            if ([2, 4, 8, 16].indexOf(Number(m.den)) >= 0) d.metro.den = Number(m.den);
+            var sub = Math.round(Number(m.sub));
+            if (isFinite(sub) && sub >= 0 && sub <= 7) d.metro.sub = sub;
+            if (Array.isArray(m.accents)) {
+              var acc = [];
+              for (var i = 0; i < d.metro.num; i++) {
+                var a = Math.round(Number(m.accents[i]));
+                acc.push(isFinite(a) && a >= 0 && a <= 3 ? a : 1);
+              }
+              d.metro.accents = acc;
+            } else if (d.metro.num !== 4) {
+              var fill = [3];
+              while (fill.length < d.metro.num) fill.push(1);
+              d.metro.accents = fill;
+            }
+          }
+          var t = raw.tuner;
+          if (t && typeof t === "object") {
+            if (({ violin: 1, guitar: 1, chromatic: 1 })[t.inst]) d.tuner.inst = t.inst;
+            var oct = Math.round(Number(t.octave));
+            if (isFinite(oct)) d.tuner.octave = Math.max(-4, Math.min(4, oct));
+            var a4v = Number(t.a4);
+            if (isFinite(a4v)) d.tuner.a4 = Math.min(466, Math.max(392, Math.round(a4v * 2) / 2));
+          }
+        } catch (e) { /* sessão ilegível: valem os padrões de fábrica */ }
+        return d;
+      }
       var settings = (function () {
-        var d = { theme: "", vibration: true, lang: "", sound: true, notes: "letters" };
+        var d = { theme: "", vibration: true, lang: "", sound: true, notes: "letters", session: sanitizeSessionState(window.__kommaSession) };
         try {
           var raw = window.__kommaSettings || null;
           if (raw) {
@@ -2774,14 +2873,70 @@
         } catch (e) { /* sem leitura: padrões (automático, ligada, automático, clique ligado, notas em letras) */ }
         return d;
       })();
+      var sessionState = settings.session;
       var settingsOpen = false;
-      function saveSettings() {
+      function writeSettingsStore() {
         try { window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* armazenamento indisponível: o ajuste vale só nesta abertura */ }
+      }
+      function saveSettings() {
+        writeSettingsStore();
         // Canal de mensagens (Fase 1): TODA gravação de ajuste é
         // uma mudança nos Ajustes — a moldura é avisada pelo evento
         // "ajustes" (ver o bloco do canal, logo abaixo).
         notifyKommaAjustes();
       }
+      /* Sincroniza o campo "session" a partir do estado VIVO do
+         app (a tela pelo currentKommaMode, o objeto metro e as
+         variáveis do afinador) — é a fonte única do que será
+         restaurado na próxima abertura. Os guardas de typeof
+         valem pras chamadas antes de cada bloco montar. */
+      function syncSessionFromLive() {
+        try { sessionState.mode = currentKommaMode(); } catch (e) { /* modo ainda indeterminado: fica o salvo */ }
+        try {
+          if (typeof metro !== "undefined" && metro) {
+            sessionState.metro.bpm = metro.bpmFloat;
+            sessionState.metro.accents = metro.accents.slice();
+            sessionState.metro.sub = metro.sub;
+            sessionState.metro.num = metro.num;
+            sessionState.metro.den = metro.den;
+          }
+        } catch (e) { /* metrônomo ainda não montado */ }
+        try {
+          sessionState.tuner.inst = currentInstrument;
+          sessionState.tuner.octave = octaveShift;
+          sessionState.tuner.a4 = a4;
+        } catch (e) { /* afinador ainda não montado */ }
+      }
+      /* Salva a sessão NA HORA (mudanças discretas: tela,
+         instrumento, oitava, acentos, subdivisão, fórmula). NÃO
+         avisa "ajustes" à moldura: sessão não é ajuste — quem
+         avisa a troca de tela é o evento "modo" de
+         reportKommaMode. */
+      function saveSession() {
+        syncSessionFromLive();
+        writeSettingsStore();
+      }
+      /* Salva a sessão com coalescência curta (mudanças contínuas:
+         giro do dial, stepper segurado e arrasto do slider do Lá
+         disparam dezenas de vezes por segundo). A sincronização é
+         imediata — só a ESCRITA espera ~180 ms de quietude — e o
+         flush abaixo garante a escrita ao esconder/fechar. */
+      var sessionSaveTimer = null;
+      function saveSessionSoon() {
+        syncSessionFromLive();
+        if (sessionSaveTimer) clearTimeout(sessionSaveTimer);
+        sessionSaveTimer = setTimeout(function () { sessionSaveTimer = null; writeSettingsStore(); }, 180);
+      }
+      function flushSessionSave() {
+        if (!sessionSaveTimer) return;
+        clearTimeout(sessionSaveTimer);
+        sessionSaveTimer = null;
+        writeSettingsStore();
+      }
+      window.addEventListener("pagehide", flushSessionSave);
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "hidden") flushSessionSave();
+      });
       /* ================= CANAL DE MENSAGENS COM A MOLDURA (Fase 1) =================
          Nova arquitetura, fase 1: a página AVISA a moldura do app
          por eventos, via window.webkit.messageHandlers.kommaEventos
@@ -2950,6 +3105,9 @@
           // como evento "modo" pra moldura — o polling de reserva
           // (__kommaGetMode/__kommaMode) segue intacto.
           kommaPost({ tipo: "modo", modo: m });
+          // Sessão: a tela vigente é salva a cada troca, pra
+          // próxima abertura voltar de onde esta parou.
+          saveSession();
         }
         return m;
       }
@@ -3172,24 +3330,20 @@
         wrap.innerHTML = html;
       })();
 
-      /* ================= Sem preferências restauradas (v37) =================
-         Correção ampliada do Jonas, no lugar do pedido só da oitava:
-         ao ABRIR ou ATUALIZAR, TODAS as opções nascem do padrão de
-         fábrica — oitava 0, Lá de referência em 440 Hz, instrumento
-         Violino e a página na tela de escolha, como numa primeira
-         visita. NENHUMA preferência é lida na carga: o que versões
-         antigas gravaram neste aparelho fica intocado no armazenamento
-         e simplesmente nunca é aplicado. Dentro da sessão os controles
-         funcionam normalmente; foi atualizar, volta tudo ao padrão.
-         Por isso savePrefs é intencionalmente um no-op (nada é gravado,
-         já que nada seria lido) e loadPrefs só reafirma os padrões —
-         as duas funções seguem existindo porque os controles as chamam
-         nos pontos de sempre, sem nenhum efeito colateral. */
-      function savePrefs() { /* sem persistência: ver o bloco acima */ }
+      /* ================= Preferências do afinador = sessão salva =================
+         Até a v171 valia a regra da v37 (tudo nascia do padrão de
+         fábrica a cada carga). A decisão nova do Jonas inverte o
+         ponto de partida: instrumento, oitava e Lá de referência
+         são parte do ESTADO DE SESSÃO salvo (ver o bloco da sessão
+         junto dos Ajustes) — loadPrefs os APLICA na abertura (sem
+         sessão salva, são os padrões de fábrica de sempre: Violino,
+         oitava 0, Lá 440) e savePrefs, chamado pelos controles nos
+         pontos de sempre, SALVA a sessão a cada mudança. */
+      function savePrefs() { saveSession(); }
       function loadPrefs() {
-        currentInstrument = "violin";
-        octaveShift = 0;
-        a4 = 440;
+        currentInstrument = sessionState.tuner.inst;
+        octaveShift = sessionState.tuner.octave;
+        a4 = sessionState.tuner.a4;
       }
 
       /* ================= Música: conversões ================= */
@@ -4053,7 +4207,7 @@
         a4Value.textContent = a4.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
         if (!fromSlider) a4Slider.value = a4;
         sliderFill(a4Slider);
-        savePrefs();
+        saveSessionSoon(); // o arrasto do slider dispara sem parar: a escrita coalesce (ver saveSessionSoon)
         /* NUNCA renderStrings aqui: durante o arrasto, o evento
            "input" dispara dezenas de vezes e recriar os cartões a
            cada vez reiniciava a animação de entrada deles — os
@@ -6093,9 +6247,10 @@
 
       /* ================= REINICIALIZAÇÃO COMPLETA (v42) =================
          O "atualizar" do app SEM navegar: no MESMO documento, volta
-         à tela de escolha com os padrões de fábrica — instrumento
-         Violino, oitava 0, Lá de referência em 440 Hz — como numa
-         primeira visita. Nenhum location.reload(), nenhum
+         à tela de escolha MANTENDO o estado de sessão salvo
+         (instrumento, oitava, Lá e os ajustes do metrônomo — a
+         regra nova do Jonas; padrão de fábrica só depois do
+         Redefinir ajustes). Nenhum location.reload(), nenhum
          location.replace(): o documento não troca, então a sessão
          de captura nunca é envenenada por uma navegação.
          MICROFONE: diferente da reinicialização suave da v41 — que
@@ -6124,10 +6279,18 @@
         // tema, vibração, idioma — são a exceção salva e NÃO são
         // tocados pela reinicialização).
         hideSettingsScreen();
-        // Metrônomo: para o clique, sai do modo e volta aos
-        // padrões de fábrica dele (100 BPM, 4/4, sem subdivisão,
-        // acento só na primeira batida).
-        resetMetronomeToFactory();
+        // Metrônomo: para o clique e sai do modo — os ajustes dele
+        // (BPM, acentos, subdivisão e fórmula) NÃO voltam ao padrão:
+        // são estado de sessão salvo e seguem valendo, como numa
+        // recarga comum (a reinicialização volta à tela de escolha,
+        // e é essa troca de tela que a sessão registra).
+        metroStop();
+        if (metroOpen) {
+          metroOpen = false;
+          metroMain.classList.remove("metro-mode");
+          metroScreen.hidden = true;
+        }
+        renderMetroAll();
         // Invalida qualquer tentativa de microfone ainda pendente:
         // a resposta tardia dela não pode reabrir o afinador depois
         // da reinicialização (ver micAttemptSeq em startListening).
@@ -6172,7 +6335,7 @@
         micDenied = false;
         micNeedsTap = true;
         micPausedByLeave = false;
-        // Padrões de fábrica, aplicados como na montagem inicial.
+        // Estado de sessão, aplicado como na montagem inicial.
         loadPrefs();
         document.querySelectorAll(".segmented button").forEach(function (b) {
           b.classList.toggle("active", b.dataset.inst === currentInstrument);
@@ -6303,12 +6466,13 @@
       /* ================= Metrônomo =================
          Tela no MESMO esqueleto de cartões do afinador (ver o CSS:
          .metro-screen é display: contents e os blocos usam as
-         classes estruturais das zonas do afinador). Estado SEM
-         persistência: nasce no padrão de fábrica a cada carga da
-         página (100 BPM, 4/4, sem subdivisão, acento forte só na
-         primeira batida) e os ajustes vivem só na memória da
-         sessão — ir e voltar entre afinador e metrônomo os
-         mantém; atualizar (fullResetApp) os repõe.
+         classes estruturais das zonas do afinador). Estado COM
+         persistência de sessão (decisão do Jonas): BPM, acentos,
+         subdivisão e fórmula são salvos a cada mudança e
+         restaurados na abertura (ver o bloco da sessão junto dos
+         Ajustes) — sem sessão salva, nasce no padrão de fábrica
+         (100 BPM, 4/4, sem subdivisão, acento forte só na
+         primeira batida); restaurado, volta sempre PARADO.
          SEM CONTROLE DE VOLUME: o clique sai no nível fixo
          projetado (METRO_CLICK_LEVEL) e o volume quem define é o
          próprio aparelho, pelos botões/sistema.
@@ -6485,6 +6649,7 @@
         var bv = el("bpmVal");
         if (bv) bv.textContent = metro.bpm;
         updateDialArc();
+        saveSessionSoon(); // giro do dial, tap tempo e stepper segurado disparam sem parar: a escrita coalesce
       }
 
       /* ---------- Feedback tátil do andamento (pedido do Jonas):
@@ -6993,6 +7158,7 @@
               }
               if (next === null) next = cur === 0 ? 3 : cur - 1;
               metro.accents[idx] = next;
+              saveSession();
               playUiClick();
               renderBeats();
             });
@@ -7017,6 +7183,7 @@
           b.addEventListener("click", function () {
             metro.sub = i;
             if (metroSubIdx >= SUBDIVS[i].pattern.length) metroSubIdx = 0;
+            saveSession();
             playUiClick();
             renderSubBar();
           });
@@ -7030,6 +7197,7 @@
         while (metro.accents.length < n) metro.accents.push(1);
         metro.accents.length = n;
         if (metroBeatIdx >= n) metroBeatIdx = 0;
+        saveSession();
         renderSigBar();
         renderBeats();
       }
@@ -7356,10 +7524,12 @@
         }
         reportKommaMode();
       }
-      /* Padrões de fábrica do metrônomo — usados na montagem e na
-         reinicialização completa (fullResetApp): para o clique,
-         sai do modo e repõe 100 BPM, 4/4, sem subdivisão e acento
-         só na primeira batida. */
+      /* Padrões de fábrica do metrônomo: para o clique, sai do
+         modo e repõe 100 BPM, 4/4, sem subdivisão e acento só na
+         primeira batida. (Desde a persistência de sessão, a
+         reinicialização completa NÃO o chama mais — os ajustes
+         do metrônomo sobrevivem a ela; a função fica como a
+         referência dos valores de fábrica do modo.) */
       function resetMetronomeToFactory() {
         metroStop();
         if (metroOpen) {
@@ -7980,18 +8150,97 @@
       })();
       // Redefinir ajustes: tudo ao padrão — tema automático,
       // vibração ligada, idioma automático, clique dos toques
-      // ligado — aplicado e salvo na hora, sem sair da página.
+      // ligado e a SESSÃO salva limpa (fábrica na próxima
+      // abertura) — aplicado e salvo na hora, sem sair da página.
       el("settingsReset").addEventListener("click", function () {
         settings.theme = "";
         settings.vibration = true;
         settings.sound = true;
         settings.notes = "letters";
+        // A sessão salva TAMBÉM é limpa (decisão do Jonas): a
+        // próxima abertura nasce do padrão de fábrica por inteiro
+        // — tela inicial, metrônomo e afinador nos padrões. Pra
+        // nenhuma gravação posterior ressuscitar os valores
+        // antigos (toda mudança sincroniza a sessão a partir do
+        // estado VIVO — sair dos Ajustes pelo "k", por exemplo, é
+        // uma troca de tela e salvaria de novo), o estado vivo do
+        // metrônomo e do afinador também volta à fábrica aqui —
+        // as duas telas estão escondidas atrás dos Ajustes, então
+        // nada do que o Jonas está vendo muda; a tela vigente (os
+        // Ajustes) fica onde está. Um tom ou o metrônomo tocando
+        // param antes, como em qualquer troca desses estados.
+        if (toneNodes) stopTone(true);
+        if (metro.playing) metroStop();
+        settings.session = defaultSessionState();
+        sessionState = settings.session;
+        currentInstrument = "violin";
+        octaveShift = 0;
+        a4 = 440;
+        document.querySelectorAll(".segmented button[data-inst]").forEach(function (b) {
+          b.classList.toggle("active", b.dataset.inst === currentInstrument);
+        });
+        syncInstLens();
+        octVal.textContent = fmtOctave(octaveShift);
+        a4Slider.value = a4;
+        a4Value.textContent = a4.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
+        sliderFill(a4Slider);
+        renderStrings(0);
+        metro.bpm = 100;
+        metro.bpmFloat = 100;
+        metro.num = 4;
+        metro.den = 4;
+        metro.sub = 0;
+        metro.accents = [3, 1, 1, 1];
+        renderMetroAll();
         applyThemeChoice();
-        setLanguage("");
+        setLanguage(""); // salva tudo na hora, já com a sessão limpa
         syncSettingsUI();
         playUiClick();
       });
       syncSettingsUI();
+
+      /* ================= RESTAURAÇÃO DA SESSÃO NA ABERTURA =================
+         Aplica o estado salvo (ver o bloco da sessão junto dos
+         Ajustes): os valores do metrônomo entram no objeto metro
+         PARADO (playing segue false — som nenhum retoma sozinho)
+         e a tela salva é reaberta DIRETO, sem passar pelos
+         caminhos de toque (sem buzz, sem clique, sem pausa de
+         escuta — ainda não há escuta nenhuma). Quem reporta a
+         tela à moldura é o reportKommaMode de cada ramo: com uma
+         tela diferente da inicial, o evento "modo" sai na
+         montagem e a aba do Dock acompanha. No afinador, o visor
+         sai da espera e a escuta fica por armar no primeiro toque
+         (micNeedsTap, posto pela inicialização logo abaixo), como
+         já era o comportamento do primeiro toque. Sem sessão
+         salva, o ramo final é o de sempre: a tela de escolha. */
+      function restoreSessionScreen() {
+        metro.bpmFloat = sessionState.metro.bpm;
+        metro.bpm = Math.round(sessionState.metro.bpm);
+        metro.num = sessionState.metro.num;
+        metro.den = sessionState.metro.den;
+        metro.sub = sessionState.metro.sub;
+        metro.accents = sessionState.metro.accents.slice();
+        metro.playing = false;
+        renderMetroAll();
+        var mode = sessionState.mode;
+        if (mode === "metro") {
+          metroOpen = true;
+          metroMain.classList.add("metro-mode");
+          metroScreen.hidden = false;
+          renderMetroAll();
+          reportKommaMode();
+        } else if (mode === "settings") {
+          settingsOpen = true;
+          metroMain.classList.add("settings-mode");
+          el("settingsScreen").hidden = false;
+          syncSettingsUI();
+          reportKommaMode();
+        } else if (mode === "tuner") {
+          setDisplayIdle();
+        } else {
+          setWaitingInvite();
+        }
+      }
 
       /* ================= Inicialização ================= */
       // O aviso do microfone é tocável: o toque chama o pedido de novo,
@@ -8218,9 +8467,9 @@
          inset: 0 e a própria janela visual o dimensiona em qualquer
          modo, sem script nenhum. Ver o CSS junto da regra do main.) */
 
-      // Aplica os padrões de fábrica (instrumento Violino, oitava 0, Lá
-      // 440 Hz) antes de desenhar qualquer coisa — nenhuma preferência
-      // de sessão anterior é restaurada (ver loadPrefs).
+      // Aplica o estado de sessão do afinador (instrumento, oitava
+      // e Lá salvos; sem sessão, os padrões de fábrica) antes de
+      // desenhar qualquer coisa (ver loadPrefs).
       loadPrefs();
       document.querySelectorAll(".segmented button").forEach(function (b) {
         b.classList.toggle("active", b.dataset.inst === currentInstrument);
@@ -8239,9 +8488,14 @@
       // página (ver o pointerdown acima). Sem botão novo, sem barra nova.
       // Em repouso, o visor mostra só os ícones do diapasão e do
       // metrônomo (ver setWaitingInvite): o diapasão é o convite ao
-      // toque que liga a escuta.
+      // toque que liga a escuta. A abertura RESTAURA a sessão
+      // salva (restoreSessionScreen): sem sessão, ela cai na tela
+      // de escolha de sempre; com sessão, volta à tela e aos
+      // estados salvos — e a escuta, se a tela for o afinador,
+      // rearma neste primeiro toque (micNeedsTap), sem pedido
+      // automático nenhum.
       micNeedsTap = true;
-      setWaitingInvite();
+      restoreSessionScreen();
       // FIM DA MONTAGEM — avisa ao script do head que o app está
       // montado: layout desenhado (cordas renderizadas,
       // preferências aplicadas) e estado inicial pronto (visor em
