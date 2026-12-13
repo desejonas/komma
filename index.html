@@ -3927,6 +3927,7 @@
       function resetMicStateForBfcache() {
         micAttemptSeq++; // invalida qualquer tentativa pendente da vida anterior da página
         clearTimeout(micWatchdogTimer);
+        cancelModeReturnRecheck(); // v81: idem à tentativa pendente — a reconferência de volta é da vida anterior da página
         listening = false;
         loopActive = false;
         if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) { /* já parado */ } rafId = null; }
@@ -4144,6 +4145,11 @@
          seguinte no diapasão reativa a mesma captura, sem
          getUserMedia e sem InvalidStateError. */
       function stopListeningForLeave(deferSuspend) {
+        // Qualquer saída de tela cancela a reconferência de volta
+        // pendente (v81): com a página fora da vista (ou de volta à
+        // escolha), quem manda no estado é este fluxo, nunca um
+        // timer de conferência atrasado.
+        cancelModeReturnRecheck();
         if (!listening && !micStream && !micPausedByLeave) return;
         if (listening || micStream) micPausedByLeave = true;
         if (toneNodes) stopTone(deferSuspend);
@@ -4284,6 +4290,10 @@
          vigia de silêncio da volta (v72, ver
          checkMicSilenceWatchdog) a derruba e readquire uma vez. */
       function returnToChoice() {
+        // Saída deliberada (v81): cancela qualquer reconferência de
+        // volta ainda pendente — ela não pode religar a escuta por
+        // cima da tela de escolha depois desta saída.
+        cancelModeReturnRecheck();
         buzz([18, 35, 18]); // troca de modo: pulso de confirmação (v77)
         micPausedByLeave = true;
         if (toneNodes) stopTone(true);
@@ -4657,6 +4667,11 @@
          flag é só limpa e vale o repouso. Junto, em segundo plano,
          pede a verificação de atualização do service worker. */
       function fullResetApp() {
+        // Reconferência de volta pendente não sobrevive à
+        // reinicialização (v81): cancelada antes de qualquer
+        // desmontagem, pra nenhum timer atrasado religar a escuta
+        // por cima do estado novo.
+        cancelModeReturnRecheck();
         // Metrônomo: para o clique, sai do modo e volta aos
         // padrões de fábrica dele (100 BPM, 4/4, sem subdivisão,
         // acento só na primeira batida).
@@ -5705,6 +5720,11 @@
          do tom no meio, o mesmo chiado da saída pelo "k". */
       function openMetronome() {
         if (metroOpen) return;
+        // Reconferência da volta em curso (v81, ver
+        // scheduleModeReturnRecheck): o toque de troca NÃO empilha
+        // uma transição concorrente — ele é ignorado até a volta
+        // se decidir (no máximo ~600 ms).
+        if (modeReturnRecheckPending()) return;
         buzz([18, 35, 18]); // troca de modo: pulso de confirmação (v77)
         metroStop();
         stopListeningForLeave(true);
@@ -5730,12 +5750,112 @@
         metroScreen.hidden = false;
         renderMetroAll();
       }
+      /* ===== RECONFERÊNCIA DA VOLTA AO AFINADOR (v81) =====
+         O defeito (relato do Jonas): trocando VÁRIAS VEZES e rápido
+         pelo botão do canto entre afinador e metrônomo, às vezes a
+         volta ao afinador caía na tela de escolha. A causa: a volta
+         só religava a escuta se a captura fosse confirmada viva
+         NAQUELE EXATO INSTANTE do toque (streamAlive +
+         reactivateHeldCapture) — no meio de transições rápidas, a
+         trilha pisca como silenciada (muted) por um instante, a
+         confirmação falha naquele milissegundo e a decisão caía
+         direto na reserva (o visor de espera), mesmo com a captura
+         saudável de novo uma fração de segundo depois.
+         O conserto: quando a confirmação falha no toque SEM morte
+         confirmada da trilha (micReacquireOnReturn desligado — a
+         morte de verdade, marcada pelo onTrackEnded, segue com a
+         reaquisição imediata da v67, dentro do gesto), a decisão
+         NÃO é tomada na hora: a conferência se repete mais 3 vezes,
+         uma a cada ~200 ms (~600 ms de janela), e só se TODAS
+         falharem é que vale a decisão original, tomada com o estado
+         fresco daquele instante (trilha morta → reaquisição;
+         captura constando viva sem reativar → reserva da espera).
+         Durante a janela, a reserva NÃO é aplicada (nada de
+         setWaitingInvite prematuro) e os toques de troca de modo
+         não empilham transições concorrentes: openMetronome é
+         ignorado enquanto a reconferência está pendente, e uma
+         saída deliberada (o "k", uma pausa de saída da vista, a
+         reinicialização completa) a CANCELA — ver
+         cancelModeReturnRecheck em returnToChoice,
+         stopListeningForLeave, fullResetApp e
+         resetMicStateForBfcache. A vigia de silêncio (v72) e o
+         __kommaReleaseForExit não são tocados por este caminho. */
+      var modeReturnRecheckTimer = null;
+      var modeReturnRechecksLeft = 0;
+      function cancelModeReturnRecheck() {
+        if (modeReturnRecheckTimer) { clearTimeout(modeReturnRecheckTimer); modeReturnRecheckTimer = null; }
+        modeReturnRechecksLeft = 0;
+      }
+      function modeReturnRecheckPending() { return modeReturnRecheckTimer !== null; }
+      /* Reaquisição da volta (v67): a trilha morreu de verdade —
+         o pedido novo sai e a escuta religa sozinha, sem toque
+         extra na faixa. Se o pedido falhar, a faixa honesta dele
+         assume como reserva. */
+      function reacquireMicOnModeReturn() {
+        micReacquireOnReturn = false;
+        cancelPendingExitSuspend();
+        micNeedsTap = false;
+        startListening(true);
+      }
+      /* Reserva da volta: o visor de espera, como num afinador
+         ainda não iniciado. A escuta NÃO religou nesta saída — e
+         mesmo assim o contexto NÃO dorme (v72): o sono dele sobre
+         o grafo de captura vivo é exatamente o que devolvia a
+         captura muda na volta pelo "k" do afinador (ver
+         returnToChoice). Contexto acordado aqui também, igual ao
+         metrônomo (v67) e à tela de escolha (v72): qualquer
+         suspend pendente é cancelado, nenhum novo é agendado. */
+      function fallBackToWaitingOnModeReturn() {
+        micReacquireOnReturn = false;
+        micNeedsTap = true;
+        setWaitingInvite();
+        cancelPendingExitSuspend();
+      }
+      function scheduleModeReturnRecheck() {
+        cancelModeReturnRecheck();
+        modeReturnRechecksLeft = 3; // 3 conferências: ~200, ~400 e ~600 ms depois do toque
+        modeReturnRecheckTimer = setTimeout(runModeReturnRecheck, 200);
+      }
+      function runModeReturnRecheck() {
+        modeReturnRecheckTimer = null;
+        // A página saiu da vista no meio da janela: quem manda no
+        // estado é o fluxo de saída (stopListeningForLeave) — a
+        // reconferência se encerra sem decidir nada por cima dele.
+        if (document.visibilityState === "hidden" || document.hidden) { modeReturnRechecksLeft = 0; return; }
+        // Outro caminho já religou a escuta, já tem pedido em voo
+        // ou o metrônomo reabriu: a volta está resolvida (ou nem é
+        // mais esta a tela) — nada a decidir aqui.
+        if (listening || metroOpen || micAttemptPending || micInFlight) { modeReturnRechecksLeft = 0; return; }
+        if (streamAlive()) {
+          // A captura assentou dentro da janela: reativa a mantida,
+          // como a volta sempre fez — sem pedido novo.
+          cancelPendingExitSuspend();
+          if (reactivateHeldCapture()) { modeReturnRechecksLeft = 0; return; }
+        }
+        // A trilha morreu DE VERDADE no meio da janela (o
+        // onTrackEnded marcou a reaquisição): não há o que esperar
+        // das conferências restantes — reaquire já.
+        if (micReacquireOnReturn) { modeReturnRechecksLeft = 0; reacquireMicOnModeReturn(); return; }
+        modeReturnRechecksLeft--;
+        if (modeReturnRechecksLeft > 0) {
+          modeReturnRecheckTimer = setTimeout(runModeReturnRecheck, 200);
+          return;
+        }
+        // TODAS as conferências falharam de verdade: só agora vale
+        // a decisão original da volta, com o estado fresco deste
+        // instante — sem captura viva, reaquisição (v67); com a
+        // captura constando viva mas sem reativar, a reserva.
+        if (!streamAlive()) reacquireMicOnModeReturn();
+        else fallBackToWaitingOnModeReturn();
+      }
       /* Sair do metrônomo SEMPRE para o clique. Pro afinador
          (toTuner, botão do diapasão): com a captura mantida viva,
-         a escuta reativa na hora, sem pedido; sem captura, o visor
-         fica na tela de escolha, como num afinador ainda não
-         iniciado. Pra escolha (botão "k"): o visor volta aos dois
-         ícones e a escuta segue pausada. */
+         a escuta reativa na hora, sem pedido; confirmação falha no
+         instante do toque (sem morte confirmada) NÃO cai direto na
+         espera — a reconferência da v81 decide em até ~600 ms;
+         sem captura nenhuma, o visor fica na tela de escolha, como
+         num afinador ainda não iniciado. Pra escolha (botão "k"):
+         o visor volta aos dois ícones e a escuta segue pausada. */
       function exitMetronome(toTuner) {
         if (!metroOpen) return;
         buzz([18, 35, 18]); // troca de modo: pulso de confirmação (v77)
@@ -5756,33 +5876,25 @@
         }
         if (heldReactivated) {
           // A escuta religou pela captura mantida: nada mais a fazer.
-        } else if (toTuner && micEverGranted && (micReacquireOnReturn || !streamAlive())) {
-          // A TRILHA MORREU COM O METRÔNOMO ABERTO (v67): a captura
-          // mantida não existe mais pra reativar — mas a volta é um
-          // TOQUE do usuário no diapasão, então o pedido novo sai
-          // AQUI, dentro do gesto, e a escuta religa sozinha no ato
-          // da volta, sem toque extra na faixa (ver
+        } else if (toTuner && micEverGranted && micReacquireOnReturn) {
+          // A TRILHA MORREU COM O METRÔNOMO ABERTO (v67): a morte
+          // é CONFIRMADA (o onTrackEnded a marcou), não uma
+          // cintilação de transição — a captura mantida não existe
+          // mais pra reativar e o pedido novo sai AQUI, dentro do
+          // gesto, sem esperar a reconferência da v81 (ver
           // autoReacquireMicAfterTrackLoss, que marcou a flag
-          // quando a trilha terminou). Se o pedido falhar, a faixa
-          // honesta dele assume como reserva.
-          micReacquireOnReturn = false;
-          cancelPendingExitSuspend();
-          micNeedsTap = false;
-          startListening(true);
+          // quando a trilha terminou).
+          reacquireMicOnModeReturn();
+        } else if (toTuner && micEverGranted) {
+          // A CONFIRMAÇÃO FALHOU NESTE INSTANTE (v81): a captura
+          // não constou viva no toque (ou constou e não reativou),
+          // sem morte confirmada — em vez de cair direto na tela de
+          // escolha, a conferência se repete ao longo de ~600 ms e
+          // só o fracasso de todas aplica a reserva (ver o bloco da
+          // reconferência acima).
+          scheduleModeReturnRecheck();
         } else {
-          micReacquireOnReturn = false;
-          micNeedsTap = true;
-          setWaitingInvite();
-          // A escuta NÃO religou nesta saída — e mesmo assim o
-          // contexto NÃO dorme (v72): este ramo é a saída pra tela
-          // de escolha (o "k" do metrônomo) ou pro visor de espera
-          // do afinador, e o sono do contexto sobre o grafo de
-          // captura vivo é exatamente o que devolvia a captura muda
-          // na volta pelo "k" do afinador (ver returnToChoice).
-          // Contexto acordado aqui também, igual ao metrônomo
-          // (v67) e à tela de escolha (v72): qualquer suspend
-          // pendente é cancelado, nenhum novo é agendado.
-          cancelPendingExitSuspend();
+          fallBackToWaitingOnModeReturn();
         }
       }
       /* Padrões de fábrica do metrônomo — usados na montagem e na
