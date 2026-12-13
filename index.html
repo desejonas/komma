@@ -54,6 +54,12 @@
               }
             }
           } catch (e) { /* armazenamento indisponível: valem os padrões */ }
+          /* Fase 1 (canal de mensagens): o script principal precisa
+             saber se havia ajustes PRÓPRIOS salvos nesta abertura —
+             é o tinhaSalvo do evento "pronto" e a trava do
+             __kommaAplicarAjustes (a restauração vinda da moldura
+             só vale com o armazenamento próprio vazio). */
+          window.__kommaSettingsHadSaved = !!rawSaved;
           window.__kommaSettings = savedSettings;
           window.__kommaThemeChoice = savedSettings.theme || "";
           window.__kommaMode = "choice";
@@ -1694,7 +1700,13 @@
       }
       .settings-ig svg { width: 17px; height: 17px; display: block; flex: 0 0 auto; }
       .settings-ig:active { opacity: 0.6; }
-      .settings-credit { font-size: 12px; color: var(--text-faint); line-height: 1.2; }
+      .settings-credit { font-size: 12px; color: var(--text-faint); line-height: 1.2; display: flex; align-items: baseline; justify-content: center; gap: 6px; flex-wrap: wrap; }
+      /* Selo da versão da página (Fase 1): ao lado do crédito, no
+         mesmo cinza discreto; nasce escondido e só aparece se o
+         marcador KOMMA_VERSION do sw.js for lido (ver
+         loadKommaVersion no script). */
+      .settings-version { font-size: 11px; color: var(--text-faint); line-height: 1.2; }
+      .settings-version[hidden] { display: none; }
       @media (min-width: 900px) {
         /* Desktop: no modo ajustes a coluna lateral ocupa a grade
            inteira (as duas colunas viram uma só pro painel). */
@@ -1968,7 +1980,7 @@
               <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.4" y1="6.6" x2="17.41" y2="6.6"/></svg>
               <span>@komma.tuner</span>
             </a>
-            <div class="settings-credit" id="settingsCredit">Desenvolvido por Jonas Araújo</div>
+            <div class="settings-credit"><span id="settingsCredit">Desenvolvido por Jonas Araújo</span><span class="settings-version" id="settingsVersion" hidden></span></div>
           </div>
         </section>
         </div>
@@ -2206,7 +2218,127 @@
       var settingsOpen = false;
       function saveSettings() {
         try { window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* armazenamento indisponível: o ajuste vale só nesta abertura */ }
+        // Canal de mensagens (Fase 1): TODA gravação de ajuste é
+        // uma mudança nos Ajustes — a moldura é avisada pelo evento
+        // "ajustes" (ver o bloco do canal, logo abaixo).
+        notifyKommaAjustes();
       }
+      /* ================= CANAL DE MENSAGENS COM A MOLDURA (Fase 1) =================
+         Nova arquitetura, fase 1: a página AVISA a moldura do app
+         por eventos, via window.webkit.messageHandlers.kommaEventos
+         .postMessage — SEMPRE protegido: se o handler não existir
+         (página aberta na web, ou moldura antiga), kommaPost não
+         faz nada e tudo segue como sempre; os ganchos de leitura
+         (__kommaDockLabels, __kommaThemeChoice, __kommaGetMode)
+         continuam expostos e funcionando como reserva.
+         Eventos emitidos:
+         - "pronto": ao terminar a montagem, com os ajustes atuais
+           e tinhaSalvo (vieram do armazenamento próprio?);
+         - "modo": a cada troca de tela (em reportKommaMode);
+         - "rotulos": a cada troca de idioma (em setLanguage), com
+           os rótulos do dock no idioma ativo;
+         - "tema": a cada troca de tema, manual (applyThemeChoice)
+           ou do sistema (o ouvinte de prefers-color-scheme abaixo);
+         - "ajustes": a cada mudança nos Ajustes (toda gravação
+           passa por saveSettings, que avisa daqui).
+         Os ajustes no canal usam os nomes tema/vibracao/idioma,
+         espelhando settings.theme/vibration/lang. */
+      var settingsHadSaved = (function () {
+        try {
+          if (typeof window.__kommaSettingsHadSaved === "boolean") return window.__kommaSettingsHadSaved;
+          return !!(window.localStorage && window.localStorage.getItem(SETTINGS_KEY));
+        } catch (e) { return false; }
+      })();
+      function kommaPost(payload) {
+        try {
+          var handlers = window.webkit && window.webkit.messageHandlers;
+          var h = handlers && handlers.kommaEventos;
+          if (h && typeof h.postMessage === "function") h.postMessage(payload);
+        } catch (e) { /* sem moldura escutando: o evento é opcional */ }
+      }
+      function kommaAjustesPayload() {
+        return { tema: settings.theme || "", vibracao: !!settings.vibration, idioma: settings.lang || "" };
+      }
+      function notifyKommaAjustes() {
+        kommaPost({ tipo: "ajustes", ajustes: kommaAjustesPayload() });
+      }
+      var lastKommaTemaPosted = null;
+      function notifyKommaTema(force) {
+        var t = settings.theme || "";
+        if (!force && t === lastKommaTemaPosted) return;
+        lastKommaTemaPosted = t;
+        kommaPost({ tipo: "tema", tema: t });
+      }
+      function notifyKommaRotulos() {
+        kommaPost({ tipo: "rotulos", tuner: T.dockTuner, metro: T.dockMetro, settings: T.dockSettings });
+      }
+      /* Troca de tema do SISTEMA com o app aberto: a escolha pode
+         continuar "automático" (""), mas o evento sai do mesmo
+         jeito, pra moldura reaplicar o tema efetivo dela. */
+      try {
+        var kommaSysThemeMq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+        if (kommaSysThemeMq) {
+          var onKommaSysTheme = function () { notifyKommaTema(true); };
+          if (typeof kommaSysThemeMq.addEventListener === "function") kommaSysThemeMq.addEventListener("change", onKommaSysTheme);
+          else if (typeof kommaSysThemeMq.addListener === "function") kommaSysThemeMq.addListener(onKommaSysTheme);
+        }
+      } catch (e) { /* sem matchMedia: sem aviso de tema do sistema */ }
+      /* VERSÃO DA PÁGINA NO RODAPÉ DOS AJUSTES (Fase 1): lida do
+         marcador KOMMA_VERSION do sw.js vizinho, buscado SEM cache
+         a cada abertura, e mostrada discreta ao lado do crédito.
+         Se o sw.js não existir, não responder ou não trouxer o
+         marcador, o selo simplesmente não aparece — nada mais
+         muda. */
+      function loadKommaVersion() {
+        try {
+          if (typeof fetch !== "function") return;
+          fetch("sw.js", { cache: "no-store" }).then(function (r) {
+            if (!r || !r.ok) return null;
+            return r.text();
+          }).then(function (txt) {
+            if (!txt) return;
+            var m = /KOMMA_VERSION\s*=\s*["'`]([^"'`]+)["'`]/.exec(txt) || /KOMMA_VERSION\s*[:=]\s*([A-Za-z0-9._-]+)/.exec(txt);
+            if (!m) return;
+            var vm = /v\d+(?:\.\d+)?/.exec(m[1]);
+            var label = vm ? vm[0] : m[1];
+            var slot = document.getElementById("settingsVersion");
+            if (slot && label) { slot.textContent = label; slot.hidden = false; }
+          }).catch(function () { /* sem versão legível: o rodapé fica como está */ });
+        } catch (e) { /* idem */ }
+      }
+      /* RESTAURAÇÃO VINDA DA MOLDURA: se o armazenamento próprio
+         estiver VAZIO (o sistema apagou os dados da webview), a
+         moldura pode devolver os ajustes que ela espelhou dos
+         eventos "ajustes" — a página os aplica e SALVA, e eles
+         voltam a ser os ajustes próprios. Se já houver ajustes
+         próprios salvos, o espelho é IGNORADO: quem manda é a
+         página. Aceita as chaves do canal (tema/vibracao/idioma)
+         e, por tolerância, as internas (theme/vibration/lang). */
+      window.__kommaAplicarAjustes = function (obj) {
+        try {
+          if (!obj || typeof obj !== "object") return false;
+          var hasOwn = settingsHadSaved;
+          if (!hasOwn) {
+            try { hasOwn = !!(window.localStorage && window.localStorage.getItem(SETTINGS_KEY)); } catch (e) { /* sem leitura: trata como vazio */ }
+          }
+          if (hasOwn) return false;
+          var tema = obj.tema !== undefined ? obj.tema : obj.theme;
+          var vib = obj.vibracao !== undefined ? obj.vibracao : obj.vibration;
+          var idi = obj.idioma !== undefined ? obj.idioma : obj.lang;
+          if (tema === "auto") tema = "";
+          if (tema === "light" || tema === "dark" || tema === "") settings.theme = tema;
+          if (typeof vib === "boolean") settings.vibration = vib;
+          applyThemeChoice();
+          if (typeof idi === "string" && (idi === "" || I18N[idi])) {
+            setLanguage(idi); // aplica o idioma, reaplica os rótulos e salva tudo
+          } else {
+            saveSettings();
+          }
+          syncSettingsUI();
+          settingsHadSaved = true; // o que acabou de ser salvo vira o armazenamento próprio
+          return true;
+        } catch (e) { return false; }
+      };
       function deviceLang() {
         var p = "en";
         try { p = String(navigator.language || "en").toLowerCase().split("-")[0]; } catch (e) { /* sem navigator.language */ }
@@ -2220,6 +2352,11 @@
         window.__kommaThemeChoice = settings.theme || "";
         if (settings.theme) document.documentElement.setAttribute("data-theme", settings.theme);
         else document.documentElement.removeAttribute("data-theme");
+        // Canal de mensagens (Fase 1): toda aplicação de tema avisa
+        // a moldura pelo evento "tema" (notifyKommaTema só posta
+        // quando o valor muda; a troca do sistema força o aviso
+        // pelo ouvinte de prefers-color-scheme).
+        notifyKommaTema(false);
       }
       applyThemeChoice();
       /* MODO ATUAL REPORTADO: a página expõe o modo vigente em
@@ -2245,6 +2382,10 @@
         if (m !== lastKommaMode) {
           lastKommaMode = m;
           try { document.documentElement.setAttribute("data-komma-mode", m); } catch (e) { /* sem atributo: a variável já reporta */ }
+          // Canal de mensagens (Fase 1): a troca de tela também sai
+          // como evento "modo" pra moldura — o polling de reserva
+          // (__kommaGetMode/__kommaMode) segue intacto.
+          kommaPost({ tipo: "modo", modo: m });
         }
         return m;
       }
@@ -6683,6 +6824,11 @@
           window.__kommaLang = LANG;
         }
         window.__kommaDockLabels = { tuner: T.dockTuner, metro: T.dockMetro, settings: T.dockSettings };
+        // Canal de mensagens (Fase 1): a troca de idioma avisa a
+        // moldura pelo evento "rotulos", com os rótulos do dock já
+        // no idioma novo (o __kommaDockLabels acima segue como
+        // reserva de leitura).
+        notifyKommaRotulos();
         applyI18n();
         renderStrings(0);
         renderMetroAll();
@@ -6923,6 +7069,14 @@
         window.__kommaOpenSettingsPending = false;
         window.__kommaOpenSettings();
       }
+      // CANAL DE MENSAGENS (Fase 1): a montagem TERMINOU — a
+      // moldura é avisada pelo evento "pronto", com os ajustes
+      // atuais e tinhaSalvo (se eles vieram do armazenamento
+      // próprio desta página). Sem handler registrado (web ou
+      // moldura antiga), kommaPost não faz nada. E a versão da
+      // página é buscada pro selo discreto do rodapé dos Ajustes.
+      kommaPost({ tipo: "pronto", ajustes: kommaAjustesPayload(), tinhaSalvo: settingsHadSaved });
+      loadKommaVersion();
       document.documentElement.style.backgroundColor = "";
     </script>
     <script>
