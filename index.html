@@ -1881,7 +1881,7 @@
               <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.4" y1="6.6" x2="17.41" y2="6.6"/></svg>
               <span>@komma.tuner</span>
             </a>
-            <div class="settings-credit">Desenvolvido por Jonas Araújo</div>
+            <div class="settings-credit" id="settingsCredit">Desenvolvido por Jonas Araújo</div>
           </div>
         </section>
         </div>
@@ -1940,7 +1940,7 @@
           accentLevels: ["mudo", "fraco", "médio", "forte"],
           dockSettings: "Ajustes", theme: "Tema", themeLight: "Claro", themeDark: "Escuro", themeAuto: "Automático",
           vibration: "Vibração", vibrationSub: "Feedback tátil", language: "Idioma", langAuto: "Automático",
-          resetSettings: "Redefinir ajustes" },
+          resetSettings: "Redefinir ajustes", credit: "Desenvolvido por Jonas Araújo" },
         en: { dockTuner: "Tuning Fork", dockMetro: "Metronome", tunerName: "Tuner", metronome: "Metronome",
           violin: "Violin", guitar: "Guitar", chromatic: "Chromatic", instrument: "Instrument",
           octave: "Octave", octaveAria: "Change the octave of the notes", octaveDown: "Lower one octave", octaveUp: "Raise one octave",
@@ -1968,7 +1968,7 @@
           accentLevels: ["muted", "weak", "medium", "strong"],
           dockSettings: "Settings", theme: "Theme", themeLight: "Light", themeDark: "Dark", themeAuto: "Automatic",
           vibration: "Vibration", vibrationSub: "Haptic feedback", language: "Language", langAuto: "Automatic",
-          resetSettings: "Reset settings" },
+          resetSettings: "Reset settings", credit: "Developed by Jonas Araújo" },
         es: { dockTuner: "Diapasón", dockMetro: "Metrónomo", tunerName: "Afinador", metronome: "Metrónomo",
           violin: "Violín", guitar: "Guitarra", chromatic: "Cromático", instrument: "Instrumento",
           octave: "Octava", octaveAria: "Cambiar la octava de las notas", octaveDown: "Bajar una octava", octaveUp: "Subir una octava",
@@ -1996,7 +1996,7 @@
           accentLevels: ["mudo", "débil", "medio", "fuerte"],
           dockSettings: "Ajustes", theme: "Tema", themeLight: "Claro", themeDark: "Oscuro", themeAuto: "Automático",
           vibration: "Vibración", vibrationSub: "Respuesta háptica", language: "Idioma", langAuto: "Automático",
-          resetSettings: "Restablecer ajustes" },
+          resetSettings: "Restablecer ajustes", credit: "Desarrollado por Jonas Araújo" },
         fr: { dockTuner: "Diapason", dockMetro: "Métronome", tunerName: "Accordeur", metronome: "Métronome",
           violin: "Violon", guitar: "Guitare", chromatic: "Chromatique", instrument: "Instrument",
           octave: "Octave", octaveAria: "Changer l'octave des notes", octaveDown: "Descendre d'une octave", octaveUp: "Monter d'une octave",
@@ -2024,7 +2024,7 @@
           accentLevels: ["muet", "faible", "moyen", "fort"],
           dockSettings: "Réglages", theme: "Thème", themeLight: "Clair", themeDark: "Sombre", themeAuto: "Automatique",
           vibration: "Vibration", vibrationSub: "Retour haptique", language: "Langue", langAuto: "Automatique",
-          resetSettings: "Réinitialiser les réglages" },
+          resetSettings: "Réinitialiser les réglages", credit: "Développé par Jonas Araújo" },
         de: { dockTuner: "Stimmgabel", dockMetro: "Metronom", tunerName: "Stimmgerät", metronome: "Metronom",
           violin: "Violine", guitar: "Gitarre", chromatic: "Chromatisch", instrument: "Instrument",
           octave: "Oktave", octaveAria: "Oktave der Noten wechseln", octaveDown: "Eine Oktave tiefer", octaveUp: "Eine Oktave höher",
@@ -2052,7 +2052,7 @@
           accentLevels: ["stumm", "schwach", "mittel", "stark"],
           dockSettings: "Einstellungen", theme: "Erscheinungsbild", themeLight: "Hell", themeDark: "Dunkel", themeAuto: "Automatisch",
           vibration: "Vibration", vibrationSub: "Haptisches Feedback", language: "Sprache", langAuto: "Automatisch",
-          resetSettings: "Einstellungen zurücksetzen" },
+          resetSettings: "Einstellungen zurücksetzen", credit: "Entwickelt von Jonas Araújo" },
         it: { dockTuner: "Diapason", dockMetro: "Metronomo", tunerName: "Accordatore", metronome: "Metronomo",
           violin: "Violino", guitar: "Chitarra", chromatic: "Cromatico", instrument: "Strumento",
           octave: "Ottava", octaveAria: "Cambiare l'ottava delle note", octaveDown: "Scendere di un'ottava", octaveUp: "Salire di un'ottava",
@@ -2080,7 +2080,7 @@
           accentLevels: ["muto", "debole", "medio", "forte"],
           dockSettings: "Impostazioni", theme: "Tema", themeLight: "Chiaro", themeDark: "Scuro", themeAuto: "Automatico",
           vibration: "Vibrazione", vibrationSub: "Feedback aptico", language: "Lingua", langAuto: "Automatico",
-          resetSettings: "Ripristina impostazioni" }
+          resetSettings: "Ripristina impostazioni", credit: "Sviluppato da Jonas Araújo" }
       };
       var T = I18N[LANG];
       /* Rótulos do dock pra moldura nativa, no idioma ativo — com a
@@ -6455,6 +6455,7 @@
           if (autoChip) autoChip.textContent = T.langAuto;
         }
         t = el("settingsReset"); if (t) t.textContent = T.resetSettings;
+        t = el("settingsCredit"); if (t) t.textContent = T.credit;
         t = el("settingsGearBtn"); if (t) t.setAttribute("aria-label", T.dockSettings);
         t = el("settingsHomeBtn"); if (t) t.setAttribute("aria-label", T.backToChoice);
         var panel = document.querySelector(".settings-panel");
