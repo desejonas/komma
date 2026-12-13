@@ -603,7 +603,10 @@
          pra web em qualquer formato: a regra é a mesma no
          desktop e no navegador do celular. */
       .gear-btn .gear-icon {
-        width: 29px; height: 29px; display: block; pointer-events: none;
+        /* Um toque MENOR (refino do Jonas): 29px → 27px — a
+           caixa do botão, a posição no canto e o comportamento
+           não mudam. */
+        width: 27px; height: 27px; display: block; pointer-events: none;
       }
       html.web-open .display.is-waiting .gear-btn { display: flex; pointer-events: auto; }
       .note-row { display: flex; align-items: baseline; justify-content: center; gap: 6px; }
@@ -2886,6 +2889,270 @@
          pílula de tocar, steppers, barras internas, trilho da
          régua, células das barras — NÃO aparece neste bloco:
          segue chapado como na v115, sem sombra deste sistema. */
+
+      /* ================= v122 (pedidos do Jonas, 2026-12-13) =================
+         (1) FOLHA DE ATALHOS NO BLOCO, TAMBÉM NO DESKTOP: a folha
+         mora agora dentro de .settings-cards — o contêiner que
+         abraça SÓ o título + os grupos + a linha de ações dos
+         Ajustes (o rodapé fica fora) — e o .sc-sheet-wrap de
+         inset: 0 cobre EXATAMENTE esse bloco, nos mesmos limites
+         e na mesma coluna dos Ajustes, em qualquer formato:
+         nada de folha flutuando centralizada na tela nem
+         esticada pelo espaço livre do rodapé. O contêiner é uma
+         coluna flexível com o mesmo vão de 8px do painel, então
+         o desenho dos Ajustes não muda; na paisagem ele vira a
+         fileira enrolada que distribui os grupos em duas
+         colunas, como o painel fazia. */
+      .settings-cards {
+        position: relative; flex: 0 0 auto; min-width: 0;
+        display: flex; flex-direction: column; gap: 8px;
+      }
+      @media (orientation: landscape) and (max-height: 540px) {
+        .settings-cards {
+          flex: 0 0 100%; flex-direction: row; flex-wrap: wrap;
+          align-content: flex-start;
+        }
+      }
+      /* (2) RELEVO METÁLICO DOS SÍMBOLOS DA INICIAL (diapasão e
+         metrônomo grandes da escolha): MAIS presença, mas com a
+         sombra CURTA e COLADA no contorno — deslocamento de 1px
+         e desfoque de no máximo 1px, abraçando a silhueta: o
+         glifo lê como uma peça de metal em relevo sobre o
+         cartão, não como um cartão flutuando com sombra
+         espalhada em volta. Vale nos quatro cruzamentos de tema
+         (as variáveis são redefinidas aqui, depois do bloco do
+         alto relevo, com os mesmos valores nos pares). */
+      :root {
+        --glyph-relief:
+          drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.45))
+          drop-shadow(-1px 0 0 rgba(255, 255, 255, 0.30))
+          drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.55))
+          drop-shadow(0 1px 1px rgba(0, 0, 0, 0.50));
+        /* Relevo PEQUENO pras células das barras do metrônomo
+           (subdivisão e fórmula): o mesmo sistema do perímetro
+           — luz em cima/esquerda, sombra embaixo/direita, sombra
+           fosca projetada curta, NENHUM inset, face chapada —
+           em escala de célula (projeção de 4px, não a de cartão). */
+        --relief-xs:
+          -1px -1px 0 rgba(255, 255, 255, 0.10),
+          1px 1px 0 rgba(0, 0, 0, 0.35),
+          0 4px 8px rgba(0, 0, 0, 0.35),
+          0 1px 3px rgba(0, 0, 0, 0.30);
+        --relief-xs-pressed:
+          -1px -1px 0 rgba(255, 255, 255, 0.05),
+          1px 1px 0 rgba(0, 0, 0, 0.28),
+          0 2px 4px rgba(0, 0, 0, 0.30);
+        /* Relevo da pílula de PLAY em tons do PRÓPRIO azul
+           (#1877F2): luz azul clara em cima/esquerda, sombra
+           azul profunda embaixo/direita e projeção azulada —
+           nunca uma linha branca em volta do azul. Vale nos
+           dois temas, porque o azul é o mesmo nos dois. */
+        --relief-play:
+          -1px -1px 0 rgba(110, 182, 255, 0.85),
+          1px 1px 0 rgba(6, 62, 148, 0.55),
+          0 10px 20px rgba(24, 119, 242, 0.30),
+          0 3px 8px rgba(8, 80, 184, 0.28);
+        --relief-play-pressed:
+          -1px -1px 0 rgba(110, 182, 255, 0.45),
+          1px 1px 0 rgba(6, 62, 148, 0.40),
+          0 3px 8px rgba(24, 119, 242, 0.25);
+        /* Relevo da pílula TOCANDO (o estado cinza): tons de
+           cinza/preto — no escuro a pílula é branca (fundo
+           --text), então luz e sombra são as do sistema escuro. */
+        --relief-play-gray:
+          -1px -1px 0 rgba(255, 255, 255, 0.30),
+          1px 1px 0 rgba(0, 0, 0, 0.50),
+          0 10px 20px rgba(0, 0, 0, 0.50),
+          0 3px 8px rgba(0, 0, 0, 0.40);
+        --relief-play-gray-pressed:
+          -1px -1px 0 rgba(255, 255, 255, 0.15),
+          1px 1px 0 rgba(0, 0, 0, 0.40),
+          0 3px 8px rgba(0, 0, 0, 0.40);
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --glyph-relief:
+            drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.95))
+            drop-shadow(-1px 0 0 rgba(255, 255, 255, 0.90))
+            drop-shadow(1px 1px 0 rgba(31, 41, 55, 0.28))
+            drop-shadow(0 1px 1px rgba(31, 41, 55, 0.30));
+          --relief-xs:
+            -1px -1px 0 rgba(255, 255, 255, 0.90),
+            1px 1px 0 rgba(31, 41, 55, 0.12),
+            0 4px 8px rgba(31, 41, 55, 0.10),
+            0 1px 3px rgba(31, 41, 55, 0.07);
+          --relief-xs-pressed:
+            -1px -1px 0 rgba(255, 255, 255, 0.50),
+            1px 1px 0 rgba(31, 41, 55, 0.08),
+            0 2px 4px rgba(31, 41, 55, 0.07);
+          /* No claro a pílula tocando é CINZA (fundo --text
+             translúcido): o relevo é em tons de cinza — luz
+             cinza clara, sombra cinza escura — sem branco. */
+          --relief-play-gray:
+            -1px -1px 0 rgba(175, 175, 185, 0.90),
+            1px 1px 0 rgba(40, 40, 48, 0.35),
+            0 10px 20px rgba(51, 51, 51, 0.18),
+            0 3px 8px rgba(51, 51, 51, 0.14);
+          --relief-play-gray-pressed:
+            -1px -1px 0 rgba(175, 175, 185, 0.50),
+            1px 1px 0 rgba(40, 40, 48, 0.25),
+            0 3px 8px rgba(51, 51, 51, 0.12);
+        }
+      }
+      html[data-theme="light"] {
+        --glyph-relief:
+          drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.95))
+          drop-shadow(-1px 0 0 rgba(255, 255, 255, 0.90))
+          drop-shadow(1px 1px 0 rgba(31, 41, 55, 0.28))
+          drop-shadow(0 1px 1px rgba(31, 41, 55, 0.30));
+        --relief-xs:
+          -1px -1px 0 rgba(255, 255, 255, 0.90),
+          1px 1px 0 rgba(31, 41, 55, 0.12),
+          0 4px 8px rgba(31, 41, 55, 0.10),
+          0 1px 3px rgba(31, 41, 55, 0.07);
+        --relief-xs-pressed:
+          -1px -1px 0 rgba(255, 255, 255, 0.50),
+          1px 1px 0 rgba(31, 41, 55, 0.08),
+          0 2px 4px rgba(31, 41, 55, 0.07);
+        --relief-play-gray:
+          -1px -1px 0 rgba(175, 175, 185, 0.90),
+          1px 1px 0 rgba(40, 40, 48, 0.35),
+          0 10px 20px rgba(51, 51, 51, 0.18),
+          0 3px 8px rgba(51, 51, 51, 0.14);
+        --relief-play-gray-pressed:
+          -1px -1px 0 rgba(175, 175, 185, 0.50),
+          1px 1px 0 rgba(40, 40, 48, 0.25),
+          0 3px 8px rgba(51, 51, 51, 0.12);
+      }
+      html[data-theme="dark"] {
+        --glyph-relief:
+          drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.45))
+          drop-shadow(-1px 0 0 rgba(255, 255, 255, 0.30))
+          drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.55))
+          drop-shadow(0 1px 1px rgba(0, 0, 0, 0.50));
+        --relief-xs:
+          -1px -1px 0 rgba(255, 255, 255, 0.10),
+          1px 1px 0 rgba(0, 0, 0, 0.35),
+          0 4px 8px rgba(0, 0, 0, 0.35),
+          0 1px 3px rgba(0, 0, 0, 0.30);
+        --relief-xs-pressed:
+          -1px -1px 0 rgba(255, 255, 255, 0.05),
+          1px 1px 0 rgba(0, 0, 0, 0.28),
+          0 2px 4px rgba(0, 0, 0, 0.30);
+        --relief-play-gray:
+          -1px -1px 0 rgba(255, 255, 255, 0.30),
+          1px 1px 0 rgba(0, 0, 0, 0.50),
+          0 10px 20px rgba(0, 0, 0, 0.50),
+          0 3px 8px rgba(0, 0, 0, 0.40);
+        --relief-play-gray-pressed:
+          -1px -1px 0 rgba(255, 255, 255, 0.15),
+          1px 1px 0 rgba(0, 0, 0, 0.40),
+          0 3px 8px rgba(0, 0, 0, 0.40);
+      }
+      /* (3) PLAY TODO SÓLIDO, SEM BORDA BRANCA (correção do
+         Jonas, modo claro no desktop): o que lia como filete
+         branco em volta da pílula era a MOLDURA do cartão que a
+         contém — o respiro de 3px da barra .segmented mostrando
+         o fundo branco dela (e a linha de luz branca do relevo
+         do cartão por fora). Agora a barra do tocar/parar NÃO
+         tem respiro nem relevo próprio: a pílula ocupa o cartão
+         INTEIRO (altura cheia, raio de cápsula igual ao do
+         cartão) e quem carrega o relevo é ELA — em tons do
+         próprio azul parada (--relief-play) e em tons de cinza
+         tocando (--relief-play-gray). Parada = toda azul
+         #1877F2; tocando = toda cinza; nenhum branco entre a
+         pílula e o mundo em nenhum estado. O cartão do BPM ao
+         lado mantém o relevo do sistema (--relief-sm, tons da
+         própria superfície dele), na mesma altura única de 48px. */
+      #metroScreen .segmented { padding: 0; box-shadow: none; }
+      button.metro-play {
+        height: 100%;
+        box-shadow: var(--relief-play);
+        transition: transform .12s ease, background .18s ease, color .18s ease, box-shadow .18s ease;
+      }
+      button.metro-play:active { box-shadow: var(--relief-play-pressed); }
+      button.metro-play.playing { box-shadow: var(--relief-play-gray); }
+      button.metro-play.playing:active { box-shadow: var(--relief-play-gray-pressed); }
+      /* (4) RELEVO NAS BARRAS DE SUBDIVISÃO E FÓRMULA (pedido
+         do Jonas): as células da barra inferior do metrônomo
+         ganham o relevo do sistema em escala de célula
+         (--relief-xs): perímetro, sem inset, face chapada — o
+         aperto achata pro --relief-xs-pressed. */
+      .sub-bar-cell, .sig-bar-opt { box-shadow: var(--relief-xs); }
+      .sub-bar-cell:active, .sig-bar-opt:active { box-shadow: var(--relief-xs-pressed); }
+      /* (5) FIGURAS DA SUBDIVISÃO CINZA NO CLARO (correção do
+         Jonas): no modo claro as figuras rítmicas brancas sobre
+         a célula clara perdiam o contraste — no claro elas
+         ficam CINZA, como os números da fórmula (--text); a
+         célula ATIVA segue azul com a figura branca, nos dois
+         temas. No escuro, brancas como definido. */
+      @media (prefers-color-scheme: light) {
+        .sub-bar-cell { color: var(--text); }
+        .sub-bar-cell.active { color: #ffffff; }
+      }
+      html[data-theme="light"] .sub-bar-cell { color: var(--text); }
+      html[data-theme="light"] .sub-bar-cell.active { color: #ffffff; }
+      html[data-theme="dark"] .sub-bar-cell { color: #ffffff; }
+      /* (6) SEPARADOR DA FÓRMULA RETO NA VERTICAL (pedido do
+         Jonas): entre a quantidade de tempos e a unidade de
+         tempo vai um TRAÇO VERTICAL reto — um filete de 2px por
+         24px na cor esmaecida de sempre, sem a inclinação da
+         barra "/" de antes (o caractere some: fonte 0 e o
+         filete é o próprio elemento). */
+      .sig-slash {
+        align-self: center; flex: 0 0 auto;
+        width: 2px; height: 24px; border-radius: 1px;
+        background: var(--text-faint); color: transparent;
+        font-size: 0; line-height: 0; padding: 0;
+      }
+      /* (7) CARTÕES DE BATIDA COM RESPIRO (refino do Jonas):
+         cada cartão fica um pouco mais ESTREITO dentro da sua
+         coluna (margem de 4px de cada lado), o vão entre eles
+         cresce um pouquinho e por igual (gap 11px → 14px), os
+         cantos ficam MAIS arredondados (30px → 34px; segmentos
+         14px → 16px) e o relevo do sistema (--relief-sm, que
+         eles já tinham) segue no perímetro, sem inset. */
+      .metro-beats { gap: 14px; }
+      .beat-card { margin: 2px 4px; border-radius: 34px; box-shadow: var(--relief-sm); }
+      .beat-seg { border-radius: 16px; }
+      /* (8) DESKTOP: cantos das batidas ainda mais redondos
+         (40px; segmentos 18px), respiro maior (margem de 6px,
+         gap de 17px) — e os SÍMBOLOS DE CANTO das telas do
+         afinador e do metrônomo (o glifo do botão-gêmeo da
+         direita) um pouquinho MAIORES, no mesmo tamanho visual
+         do "k" da esquerda: o SVG sobe de 36,6px pra 42px
+         (altura desenhada de ~24px pra ~27,5px). Só desktop:
+         a paisagem de telefone (altura ≤ 540px) fica de fora. */
+      @media (min-width: 900px) and (min-height: 541px) {
+        .metro-beats { gap: 17px; }
+        .beat-card { margin: 3px 6px; border-radius: 40px; }
+        .beat-seg { border-radius: 18px; }
+        .mode-btn svg { width: 42px; height: 42px; }
+      }
+      /* Paisagem de telefone: as batidas acompanham o respiro
+         novo na escala compacta (gap 10px, margem de 2px,
+         cantos de 27px) e o traço da fórmula encurta junto das
+         células de 32px. */
+      @media (orientation: landscape) and (max-height: 540px) {
+        .metro-beats { gap: 10px; }
+        .beat-card { margin: 1px 2px; border-radius: 27px; }
+        .beat-seg { border-radius: 12px; }
+        .sig-slash { height: 20px; }
+      }
+      /* (9) SERRILHADO DO DIAL (ver o SVG): os dois anéis
+         tracejados da borda — 72 casas de ~5,28 unidades
+         (2π × 121 ÷ 72) sobre o anel do bisel (r=121, traço de
+         10): sombra num anel, luz no outro, defasado de meia
+         casa. Só textura da borda: nenhuma cor nova entra —
+         são os tons de luz e sombra que o dial já tinha. */
+      .dial-knurl-shade {
+        fill: none; stroke: rgba(18, 18, 22, 0.20); stroke-width: 10;
+        stroke-dasharray: 5.28 5.28; pointer-events: none;
+      }
+      .dial-knurl-light {
+        fill: none; stroke: rgba(255, 255, 255, 0.34); stroke-width: 10;
+        stroke-dasharray: 5.28 5.28; stroke-dashoffset: 5.28; pointer-events: none;
+      }
     </style>
   </head>
   <body>
@@ -3099,10 +3366,23 @@
               <circle cx="170" cy="170" r="126" fill="url(#dialReliefGrad)" pointer-events="none" />
               <circle cx="170" cy="170" r="126" fill="url(#dialFaceShadeGrad)" pointer-events="none" />
               <circle class="dial-bevel" cx="170" cy="170" r="121" />
-              <path class="dial-relief-top" d="M 64.1 118 A 118 118 0 0 1 275.9 118" />
-              <path class="dial-relief-bottom" d="M 64.1 222 A 118 118 0 0 0 275.9 222" />
-              <path class="dial-rim-shadow" d="M 69.5 120.7 A 112 112 0 0 1 270.5 120.7" />
-              <circle class="dial-relief-rim" cx="170" cy="170" r="125.5" />
+              <!-- SERRILHADO DO BOTÃO GIRATÓRIO (pedido do Jonas):
+                   os traços cinza em volta do dial SAÍRAM (o arco
+                   de luz do topo, o arco de sombra da base, a
+                   sombra do aro e o fio do rim) e a borda virou a
+                   pegada de um botão físico: 72 entradinhas em
+                   volta do rim, desenhadas como dois anéis
+                   tracejados sobre o bisel — um nos tons de sombra
+                   que o dial já tinha (rgba(18,18,22,0.20)) e um
+                   nos tons de luz dele (branco a 0.34), defasado
+                   de meia casa, pra cada dente ler luz de um lado
+                   e sombra do outro. SEM cor nem luminosidade
+                   novas: é só textura/geometria da borda, nos
+                   mesmos tons e brilhos de sempre — a face segue
+                   limpa, a rotação, o tap tempo e o clarão da
+                   batida não mudam. -->
+              <circle class="dial-knurl-shade" cx="170" cy="170" r="121" />
+              <circle class="dial-knurl-light" cx="170" cy="170" r="121" />
               <circle class="dial-glow" id="dialGlow" cx="170" cy="170" r="126" fill="url(#dialGlowGrad)" />
               <path class="dial-arc" id="dialArc" d="" fill="none" />
             </svg>
@@ -3207,6 +3487,12 @@
           <button type="button" class="settings-back-btn" id="settingsBackBtn" aria-label="Voltar à tela de escolha">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.35 4.8 L7.65 12 L14.35 19.2" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
+          <!-- BLOCO DE CARTÕES dos Ajustes (título + grupos +
+               ações): é ESTE bloco que a folha de Atalhos cobre
+               exatamente, em qualquer formato — a folha mora
+               dentro dele (ver .settings-cards e .sc-sheet-wrap
+               no CSS). O rodapé fica FORA do bloco. -->
+          <div class="settings-cards">
           <div class="settings-title" id="settingsTitle">Ajustes</div>
           <!-- Grupo: Som — o interruptor "Clique dos toques"
                liga/desliga SÓ o clique da interface (playUiClick);
@@ -3310,22 +3596,14 @@
               <button type="button" class="settings-reset" id="settingsReset">Redefinir ajustes</button>
             </div>
           </div>
-          <div class="settings-footer">
-            <div class="settings-wordmark" aria-hidden="true">KOMMA</div>
-            <a class="settings-ig" href="https://www.instagram.com/komma.tuner" target="_blank" rel="noopener noreferrer" aria-label="Instagram @komma.tuner">
-              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.4" y1="6.6" x2="17.41" y2="6.6"/></svg>
-              <span>@komma.tuner</span>
-            </a>
-            <div class="settings-credit"><span id="settingsCredit">Desenvolvido por Jonas Araújo</span></div>
-            <div class="settings-version" id="settingsVersion" hidden></div>
-          </div>
           <!-- Folha de atalhos do metrônomo (web desktop): mora
-               DENTRO do painel e o cobre inteiro (mesmos limites
-               do bloco dos Ajustes — ver .sc-sheet-wrap no CSS);
-               tocar numa linha arma a captura e a próxima tecla
-               apertada vira o atalho daquela ação (Esc cancela a
-               captura). Sem botão de fechar: quem fecha é o
-               botão de voltar de sempre, um nível por vez. -->
+               DENTRO do bloco de cartões e o cobre inteiro
+               (mesmos limites do bloco, na coluna dos Ajustes —
+               ver .sc-sheet-wrap no CSS); tocar numa linha arma
+               a captura e a próxima tecla apertada vira o atalho
+               daquela ação (Esc cancela a captura). Sem botão de
+               fechar: quem fecha é o botão de voltar de sempre,
+               um nível por vez. -->
           <div class="sc-sheet-wrap" id="scSheetWrap" aria-hidden="true">
             <div class="sc-sheet" role="dialog" aria-modal="true" aria-labelledby="scSheetTitle">
               <div class="sc-sheet-title" id="scSheetTitle">Atalhos</div>
@@ -3334,6 +3612,16 @@
               <button type="button" class="sc-row" data-sc="bpmDown"><span id="scLabelBpmDown">BPM −</span><span class="sc-key" id="scKeyBpmDown">↓</span></button>
               <button type="button" class="sc-row" data-sc="tap"><span id="scLabelTap">Tap tempo</span><span class="sc-key" id="scKeyTap">T</span></button>
             </div>
+          </div>
+          </div>
+          <div class="settings-footer">
+            <div class="settings-wordmark" aria-hidden="true">KOMMA</div>
+            <a class="settings-ig" href="https://www.instagram.com/komma.tuner" target="_blank" rel="noopener noreferrer" aria-label="Instagram @komma.tuner">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.4" y1="6.6" x2="17.41" y2="6.6"/></svg>
+              <span>@komma.tuner</span>
+            </a>
+            <div class="settings-credit"><span id="settingsCredit">Desenvolvido por Jonas Araújo</span></div>
+            <div class="settings-version" id="settingsVersion" hidden></div>
           </div>
         </section>
         </div>
@@ -3910,7 +4198,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "121";
+      var kommaPageVersionNum = "122";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
