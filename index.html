@@ -442,6 +442,15 @@
         max-width: 560px;
         margin: 0 auto;
         overflow: hidden;
+        /* FUNDO PINTADO TAMBÉM NO MAIN (correção do Jonas —
+           a faixa branca no claro, junto do dock): o main era
+           a única camada de tela cheia TRANSPARENTE — quem
+           pintava o fundo eram só o html e o body. Agora o
+           próprio main pinta o --bg do tema (no claro, o
+           #eef1f6) de borda a borda, inclusive na faixa
+           inferior junto do dock: nenhum pixel que a página
+           controla fica sem o fundo do tema por baixo. */
+        background: var(--bg);
         padding: max(14px, calc(env(safe-area-inset-top, 0px) + 24px)) 14px 14px;
         display: flex;
         flex-direction: column;
@@ -2144,8 +2153,9 @@
          e do título (o mesmo top do botão-gêmeo da esquerda; a
          caixa, que era a gêmea de 44×44, ficou um pouquinho
          menor — 40px, ver a nota do tamanho junto da regra),
-         com a borda direita alinhada à
-         borda dos cartões das seções. Tocar nele volta à tela de
+         com a borda direita alinhada à borda direita dos
+         INTERRUPTORES dos cartões abaixo (ver a nota do
+         alinhamento junto da regra). Tocar nele volta à tela de
          escolha pelo MESMO caminho do botão "k"
          (closeSettingsToChoice — ver a fiação no script).
          TEMA (correção do Jonas): a regra base é o ESCURO —
@@ -2172,10 +2182,19 @@
          de 44px pra 40px — redução mínima, de poucos pixels —
          e a seta acompanhou na mesma proporção (22px → 20px,
          metade do diâmetro, como era), mantidos o centrado
-         óptico dela e o cinza mais fechado acima. A âncora não
-         muda: mesmo top e mesma borda direita de sempre. */
+         óptico dela e o cinza mais fechado acima.
+         ALINHADO AOS INTERRUPTORES (correção do Jonas): a
+         borda direita do botão NÃO é mais a borda dos cartões
+         (right: 0) — ela recua pro trilho direito do CONTEÚDO
+         dos cartões, a mesma linha onde terminam os
+         interruptores (o padding direito de .settings-item:
+         16px na base, 14px no retrato baixo e 12px na
+         paisagem — os overrides acompanham nas media queries).
+         Com a folha de Atalhos aberta, o botão ganha esse
+         mesmo respiro da margem direita da folha, em vez de
+         ficar colado nela, de fora da linha dos controles. */
       .settings-back-btn {
-        position: absolute; top: 8px; right: 0; z-index: 2;
+        position: absolute; top: 8px; right: 16px; z-index: 2;
         width: 40px; height: 40px; min-height: 40px; border-radius: 50%;
         border: none; background: #242426; color: #ffffff; padding: 0;
         cursor: pointer; font-family: inherit;
@@ -2345,13 +2364,16 @@
       }
       /* TIRA ROLÁVEL DE IDIOMAS (correção do Jonas, que revoga o
          encolhimento de fonte por cqw da v119): a barra continua
-         na mesma caixa, mas o conteúdo ROLA na horizontal, no
-         mesmo modelo da barra de instrumentos — rótulos em
-         tamanho bom e legível, IGUAL ao das barras de Notas e de
-         Tema (15px, sem encolher), cada segmento com a largura
-         proporcional à sua palavra e o respiro dela; arrastar
-         rola a tira e a lente acompanha a seleção (ela mora
-         dentro da tira e rola junto); tocar seleciona. */
+         na mesma caixa, mas o conteúdo ROLA na horizontal —
+         rótulos em tamanho bom e legível, IGUAL ao das barras
+         de Notas e de Tema (15px, sem encolher), cada segmento
+         com a largura proporcional à sua palavra e o respiro
+         dela. Quem comanda o ARRASTO é a LENTE, como nas
+         barras de Tema e de Notas (refino do Jonas, que revoga
+         o rolador livre): segurar e arrastar move a lente sobre
+         as opções até soltá-la na desejada; a tira só rola
+         pra REVELAR opções quando a lente chega perto das
+         bordas (e pela roda do mouse); tocar seleciona direto. */
       .lang-track {
         display: flex; flex-wrap: nowrap; gap: 2px; padding: 3px;
         overflow-x: auto; overflow-y: hidden; position: relative;
@@ -2379,7 +2401,11 @@
            ganha top/altura pra troca de fileira deslizar inteira
            com a mesma mola, em vez de pular na vertical. */
         top: 3px; bottom: auto; height: 42px; border-radius: 999px; pointer-events: none;
-        transition: transform .45s var(--spring), top .45s var(--spring), height .45s var(--spring);
+        /* A largura entra na transição como na barra de
+           instrumento: cada idioma tem a largura da sua palavra,
+           então o encaixe da lente ao soltar o arrasto desliza
+           posição E largura juntas, com a mesma mola. */
+        transition: transform .45s var(--spring), width .45s var(--spring), top .45s var(--spring), height .45s var(--spring);
         /* CHAPADO E FOSCO: mesmo preenchimento sólido da
            .seg-lens, sem gradiente, sem desfoque e sem sombra. */
         background: rgba(255, 255, 255, 0.14);
@@ -2444,9 +2470,12 @@
       .settings-action:active { transform: scale(0.98); opacity: 0.75; }
       /* FOLHA DE ATALHOS (refino do Jonas): a folha ocupa
          EXATAMENTE o espaço do bloco de cartões dos Ajustes —
-         ela mora DENTRO do .settings-panel (que é position:
+         ela mora DENTRO do .settings-cards (que é position:
          relative) e o cobre inteiro (inset: 0): mesmos limites,
-         largura e altura do bloco, nem menor nem a tela inteira.
+         largura e altura do bloco — do título à BASE da fileira
+         de ações (os cartões de Atalhos e Redefinir ajustes),
+         sem descer pelo espaço livre do rodapé até o fim da
+         página, nem menor nem a tela inteira.
          Sem fundo escurecido e sem botão de fechar próprio: a
          navegação é a PILHA do botão de voltar de sempre (o
          círculo com a seta e o "k", z-index 2, ficam ACIMA da
@@ -2565,7 +2594,7 @@
            seções): o centro da coluna dos ícones vai a 26px e o
            "k" acompanha (left:4px — ver a nota do cabeçalho). */
         #settingsHomeBtn { left: 3px; top: 8px; }
-        .settings-back-btn { top: 8px; }
+        .settings-back-btn { top: 8px; right: 14px; }
         .settings-title { font-size: 19px; padding-left: 48px; }
         .settings-item { padding: 8px 14px; }
         .lang-bar button { min-height: 38px; }
@@ -2598,7 +2627,7 @@
         /* Ícones começam a 12px neste layout e têm 22px: o centro
            da coluna vai a 23px e o "k" acompanha (left:1px). */
         #settingsHomeBtn { left: 0px; top: 3px; }
-        .settings-back-btn { top: 3px; }
+        .settings-back-btn { top: 3px; right: 12px; }
         .settings-title { font-size: 18px; min-height: 38px; padding-left: 44px; flex: 0 0 100%; }
         .settings-group { flex: 1 1 calc(50% - 6px); min-width: 0; }
         .settings-actions-row { flex: 0 0 100%; }
@@ -2913,6 +2942,13 @@
           align-content: flex-start;
         }
       }
+      /* BASE DA FOLHA TRAVADA NO BLOCO (refino do Jonas): a
+         borda INFERIOR da folha termina na base da última
+         fileira do bloco (os cartões de Atalhos e Redefinir
+         ajustes) — a âncora é o próprio .settings-cards, nunca
+         o painel inteiro: o espaço do rodapé, abaixo do bloco,
+         fica fora da folha em qualquer formato. */
+      .settings-cards > .sc-sheet-wrap { inset: 0; }
       /* (2) RELEVO METÁLICO DOS SÍMBOLOS DA INICIAL (diapasão e
          metrônomo grandes da escolha): MAIS presença, mas com a
          sombra CURTA e COLADA no contorno — deslocamento de 1px
@@ -4198,7 +4234,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "122";
+      var kommaPageVersionNum = "123";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -9907,20 +9943,34 @@
           playUiClick();
         });
       });
-      // A barra de idioma é um ROLADOR horizontal (correção do
-      // Jonas, que revoga a lente que acompanhava o dedo e o
-      // encolhimento de fonte): no mesmo modelo da barra de
-      // instrumentos, arrastar ROLA a tira de idiomas — os
-      // rótulos têm o tamanho das barras de Notas e de Tema e
-      // cada segmento tem a largura da sua palavra; a lente
-      // acompanha a SELEÇÃO (mora dentro da tira e rola junto
-      // com ela, pousada pelo syncSegLens sobre a opção ativa);
-      // tocar, sem arrastar, seleciona pelo clique normal dos
-      // botões. Depois de um arrasto de verdade, o clique que o
-      // navegador dispara ao soltar é suprimido uma vez
-      // (captura). A roda do mouse também rola a tira.
+      // A barra de idioma é comandada pela LENTE (refino do
+      // Jonas, que revoga o rolador livre em que arrastar só
+      // rolava a tira e a lente apenas acompanhava a seleção):
+      // o gesto é o MESMO das barras de Tema e de Notas
+      // (attachSegStyleDrag) — segurar e arrastar move a LENTE
+      // com o dedo, centrada nele e presa entre o centro da
+      // primeira e o da última opção, com o mesmo limiar de
+      // 6px, o mesmo esticamento no meio do caminho entre duas
+      // opções, o mesmo tique tátil ao cruzar de opção e o
+      // mesmo encaixe ao soltar: a opção sob a lente é
+      // selecionada pelo clique dela (o handler de sempre, que
+      // aplica e salva o idioma), e o clique natural que o
+      // navegador dispara ao soltar um arrasto é suprimido uma
+      // vez (captura). Tocar sem arrastar segue selecionando
+      // direto pelo clique do botão. A diferença pras barras
+      // irmãs é só a TIRA: as opções não cabem todas na caixa,
+      // então, com a lente em arrasto perto de uma borda
+      // (zona de 44px), a tira rola sozinha pra revelar as
+      // opções seguintes — quem viaja é a lente; a rolagem só
+      // a acompanha. A roda do mouse também rola a tira, sem
+      // selecionar nada. A geometria é a dos botões reais
+      // (offsetLeft/offsetWidth no conteúdo da tira, o mesmo
+      // sistema de coordenadas do syncSegLens), medida a cada
+      // pointerdown; a posição do dedo no conteúdo é a posição
+      // na janela mais a rolagem vigente da tira.
       (function () {
         var track = el("langTrack");
+        var bar = el("langGrid");
         if (!track) return;
         track.addEventListener("wheel", function (e) {
           var delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
@@ -9935,28 +9985,93 @@
           e.preventDefault();
         }, { passive: false });
         if (!window.PointerEvent) return;
-        var drag = null, suppressClick = false;
+        var btns = Array.prototype.slice.call(track.querySelectorAll("button[data-lang-val]"));
+        var lens = track.querySelector(".bar-lens");
+        if (!lens || btns.length < 2) return;
+        var drag = null, suppressClick = false, rafId = 0;
+        var EDGE = 44; // zona de borda que dispara a rolagem reveladora
+        function paintLens(clientX) {
+          var rect = track.getBoundingClientRect();
+          var x = (clientX - rect.left) + track.scrollLeft;
+          var mets = drag.mets;
+          var first = mets[0].center, last = mets[mets.length - 1].center;
+          if (x < first) x = first;
+          if (x > last) x = last;
+          var i = 0;
+          while (i < mets.length - 2 && x > mets[i + 1].center) i++;
+          var c0 = mets[i], c1 = mets[i + 1];
+          var frac = c1.center > c0.center ? (x - c0.center) / (c1.center - c0.center) : 0;
+          if (frac < 0) frac = 0;
+          if (frac > 1) frac = 1;
+          var leftEdge = c0.left + (c1.left - c0.left) * frac;
+          var wdt = c0.width + (c1.width - c0.width) * frac;
+          var stretch = 1 + 0.09 * Math.sin(Math.PI * frac);
+          lens.style.width = wdt + "px";
+          lens.style.transform = "translateX(" + leftEdge + "px) scaleX(" + stretch.toFixed(3) + ")";
+          var underI = frac >= 0.5 ? i + 1 : i;
+          drag.idx = underI;
+          if (underI !== drag.curIdx) { drag.curIdx = underI; buzz(8); }
+        }
+        // Rolagem reveladora enquanto o arrasto dura: com o
+        // dedo parado dentro da zona de borda, a tira anda em
+        // ritmo proporcional à penetração na zona e a lente é
+        // repintada a cada quadro — ela continua sob o dedo,
+        // sobre opções cada vez mais distantes.
+        function autoTick() {
+          rafId = 0;
+          if (!drag || !drag.moved) return;
+          var rect = track.getBoundingClientRect();
+          var max = track.scrollWidth - track.clientWidth;
+          if (max > 0) {
+            var before = track.scrollLeft;
+            var penR = drag.lastX - (rect.right - EDGE);
+            var penL = (rect.left + EDGE) - drag.lastX;
+            if (penR > 0 && track.scrollLeft < max) track.scrollLeft = Math.min(max, track.scrollLeft + Math.min(14, 3 + penR * 0.3));
+            else if (penL > 0 && track.scrollLeft > 0) track.scrollLeft = Math.max(0, track.scrollLeft - Math.min(14, 3 + penL * 0.3));
+            if (track.scrollLeft !== before) paintLens(drag.lastX);
+          }
+          rafId = requestAnimationFrame(autoTick);
+        }
         track.addEventListener("pointerdown", function (e) {
           if (!e.isPrimary) return;
           if (e.pointerType === "mouse" && e.button !== 0) return;
-          drag = { id: e.pointerId, startX: e.clientX, startScroll: track.scrollLeft, moved: false };
+          var mets = btns.map(function (b) {
+            return { left: b.offsetLeft, width: b.offsetWidth, center: b.offsetLeft + b.offsetWidth / 2 };
+          });
+          var cur = 0;
+          btns.forEach(function (b, i) { if (b.classList.contains("active")) cur = i; });
+          drag = { id: e.pointerId, startX: e.clientX, lastX: e.clientX, moved: false, mets: mets, idx: cur, curIdx: cur };
+          // SEM captura no pointerdown (a mesma correção das
+          // barras irmãs): ela é tomada ao confirmar o arrasto,
+          // pra o clique simples cair no botão e selecionar.
         });
         track.addEventListener("pointermove", function (e) {
           if (!drag || e.pointerId !== drag.id) return;
-          var dx = e.clientX - drag.startX;
-          if (!drag.moved && Math.abs(dx) > 6) {
+          drag.lastX = e.clientX;
+          if (!drag.moved && Math.abs(e.clientX - drag.startX) > 6) {
             drag.moved = true;
-            try { track.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: a rolagem segue enquanto o dedo estiver sobre a tira */ }
+            try { track.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o arrasto segue enquanto o dedo estiver sobre a tira */ }
+            if (bar) bar.classList.add("dragging");
+            rafId = requestAnimationFrame(autoTick);
           }
-          if (drag.moved) track.scrollLeft = drag.startScroll - dx;
+          if (drag.moved) paintLens(e.clientX);
         });
         function endDrag(e, commit) {
           if (!drag || e.pointerId !== drag.id) return;
           var wasMoved = drag.moved;
+          var idx = drag.idx;
           drag = null;
+          if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+          if (bar) bar.classList.remove("dragging");
           if (commit && wasMoved) {
+            if (idx < 0) idx = 0;
+            if (idx > btns.length - 1) idx = btns.length - 1;
+            btns[idx].click();
+            buzz([12, 30, 18]);
             suppressClick = true;
             setTimeout(function () { suppressClick = false; }, 350);
+          } else if (wasMoved) {
+            syncSegLens(track); // cancelado no meio: a lente volta à opção vigente, com a mola
           }
         }
         track.addEventListener("pointerup", function (e) { endDrag(e, true); });
