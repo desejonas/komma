@@ -1860,13 +1860,14 @@
       }
       .settings-reset:active { transform: scale(0.98); opacity: 0.75; }
       /* Rodapé discreto: o Instagram do Komma e a assinatura. */
-      /* RODAPÉ COM VÃOS IGUAIS (pedido do Jonas): as três linhas
-         — KOMMA, @komma.tuner e o crédito com a versão — são
-         separadas por UM vão só (gap de 9px entre as caixas, com
-         as alturas internas enxutas pra o vão VISUAL ser o mesmo
-         entre a 1ª e a 2ª e entre a 2ª e a 3ª), num conjunto mais
-         compacto que o anterior (que somava min-height e
-         paddings diferentes em cada linha). */
+      /* RODAPÉ (pedido do Jonas): as três linhas — KOMMA,
+         @komma.tuner e o crédito com a versão. O vão entre o
+         KOMMA e o Instagram é o gap de 9px abaixo e NÃO muda;
+         o KOMMA fica exatamente onde está. Só o vão entre o
+         Instagram e o crédito é MENOR: o crédito sobe 6px por
+         margin-top negativo (ver .settings-credit), então as
+         duas linhas de baixo ficam mais próximas uma da outra
+         sem mover nenhuma das duas linhas de cima. */
       .settings-footer {
         margin-top: auto; padding-top: 10px;
         display: flex; flex-direction: column; align-items: center; gap: 9px;
@@ -1901,7 +1902,7 @@
       }
       .settings-ig svg { width: 17px; height: 17px; display: block; flex: 0 0 auto; }
       .settings-ig:active { opacity: 0.6; }
-      .settings-credit { font-size: 12px; color: var(--text-faint); line-height: 1.2; display: flex; align-items: baseline; justify-content: center; gap: 6px; flex-wrap: wrap; }
+      .settings-credit { font-size: 12px; color: var(--text-faint); line-height: 1.2; display: flex; align-items: baseline; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: -6px; }
       /* Selo da versão da página (Fase 1): ao lado do crédito, no
          mesmo cinza discreto; nasce escondido e só aparece se o
          marcador KOMMA_VERSION do sw.js for lido (ver
@@ -1965,6 +1966,7 @@
         .lang-bar button { min-height: 34px; }
         .settings-reset { height: 36px; min-height: 36px; }
         .settings-footer { flex: 0 0 100%; padding-top: 4px; gap: 7px; }
+        .settings-credit { margin-top: -4px; }
       }
     </style>
   </head>
