@@ -949,8 +949,14 @@
          preenchimentos de seleção do app (pedido do Jonas): a
          classe .playing, aplicada pelo refreshPlayingUI a
          partir da chave "qa:…" do tom vigente — só um cartão
-         azul por vez, o que está soando; parou o tom ou outro
-         cartão assumiu, ele volta à superfície normal. */
+         preenchido por vez, o que está soando; parou o tom ou
+         outro cartão assumiu, o preenchimento sai. E o cartão
+         SELECIONADO — o último Lá tocado aqui, que é o Lá de
+         referência vigente do afinador (a seleção deriva do
+         a4: ver refreshQuickASelection) — fica marcado SÓ pelo
+         CONTORNO azul do cartão, sem preenchimento: a classe
+         .selected. Tocar de novo no cartão que está soando
+         desliga o som, mas a seleção (e o contorno) fica. */
       .quick-a { display: none; flex: 1 1 auto; width: 100%; min-height: 0; flex-direction: column; gap: 11px; }
       main.choice-mode .quick-a { display: flex; }
       main.choice-mode .strings { display: none; }
@@ -990,15 +996,20 @@
       }
       .quick-a-grid { display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 11px; flex: 1 1 auto; min-height: 0; }
       .qa-btn {
-        border-radius: 22px; border: none; background: var(--surface);
+        border-radius: 22px; border: 2px solid transparent; background: var(--surface);
         color: var(--text); cursor: pointer; font-family: inherit;
         padding: 10px; min-height: 0;
         display: flex; align-items: center; justify-content: center; gap: 5px;
-        transition: background .18s ease, transform .12s ease;
+        transition: background .18s ease, border-color .18s ease, transform .12s ease;
       }
       .qa-btn:active { transform: scale(0.94); }
       .qa-btn .qa-freq { font-size: 30px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.08; font-variant-numeric: tabular-nums; }
       .qa-btn.playing { background: var(--blue); color: #fff; }
+      /* Selecionado: SÓ o contorno azul do cartão (pedido do
+         Jonas) — a borda de 2px já existe transparente em todos
+         os cartões, então acender a cor não move nem redimensiona
+         nada; o miolo segue na superfície normal. */
+      .qa-btn.selected { border-color: var(--blue); }
       .string-btn.playing {
         background: var(--blue);
       }
@@ -2298,12 +2309,16 @@
         <div class="strings violin" id="stringsGrid"></div>
         <!-- Cartões do Lá: SÓ na tela de escolha (o <main> em
              choice-mode), esta caixa mostra estes quatro botões
-             no lugar da grade de cordas — tocar num deles só
-             emite o Lá naquela frequência, com o comportamento
-             das notas das cordas, sem sair da tela inicial e sem
-             mexer no Lá de referência do afinador (ver a fiação
-             no script). Na página do afinador, a grade de cordas
-             é a de sempre e estes cartões não aparecem. -->
+             no lugar da grade de cordas — tocar num deles emite
+             o Lá naquela frequência, com o comportamento das
+             notas das cordas, sem sair da tela inicial, E define
+             o Lá de referência do afinador: o último cartão
+             tocado é a referência vigente (slider, cordas e tons
+             da página de afinação passam a usar essa frequência)
+             e fica selecionado só pelo contorno azul do cartão
+             (ver a fiação no script). Na página do afinador, a
+             grade de cordas é a de sempre e estes cartões não
+             aparecem. -->
         <div class="quick-a" id="quickA">
           <div class="quick-a-grid">
             <button type="button" class="qa-btn" data-a4="440"><span class="qa-freq">440</span></button>
@@ -3104,7 +3119,7 @@
       } catch (e) { /* sem matchMedia: sem aviso de tema do sistema */ }
       /* VERSÕES NO RODAPÉ DOS AJUSTES (pedido do Jonas): o selo
          discreto ABAIXO do crédito mostra as DUAS versões, no
-         formato compacto de siglas — "VP 113 · VM 38": VP é a
+         formato compacto de siglas — "VP 114 · VM 38": VP é a
          versão da PÁGINA, gravada AQUI no código a cada versão
          nova da página (o selo precisa aparecer também onde não
          há sw.js vizinho servido — no artefato publicado só
@@ -3117,13 +3132,13 @@
          o gancho window.__kommaVersaoMoldura(numero) ao
          carregar — só o número (ex.: "38"). Na web, sem
          moldura, ninguém chama o gancho e o selo mostra só
-         "VP 113", sem texto sobrando nem espaço vazio. Se a
+         "VP 114", sem texto sobrando nem espaço vazio. Se a
          moldura chamar o gancho com os Ajustes já abertos, o
          selo atualiza na hora (a chamada redesenha o rodapé).
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "113";
+      var kommaPageVersionNum = "114";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -3154,7 +3169,7 @@
         window.__kommaVersaoMoldura(pendingFrameVersion);
       }
       /* Desenho inicial do selo: a versão da página já é
-         conhecida (gravada acima), então o "VP 113" aparece
+         conhecida (gravada acima), então o "VP 114" aparece
          desde a montagem — sem depender do fetch do sw.js nem
          de a moldura chamar o gancho. */
       renderKommaVersions();
@@ -3990,6 +4005,31 @@
         document.querySelectorAll(".qa-btn").forEach(function (b) {
           b.classList.toggle("playing", playingKey === "qa:" + b.dataset.a4);
         });
+        refreshQuickASelection();
+      }
+
+      /* SELEÇÃO dos cartões do Lá da tela inicial (pedido do
+         Jonas): o cartão selecionado é o do Lá de referência
+         VIGENTE — a seleção não é um estado à parte, ela DERIVA
+         do a4: o cartão cuja frequência é exatamente o a4 atual
+         ganha só o CONTORNO azul (.selected, sem preenchimento)
+         e os demais, nenhum. Assim, tocar num cartão (que chama
+         setA4) seleciona ele; mudar o Lá na página do afinador
+         (slider, +/−, padrão) move a seleção junto quando o
+         valor cai num dos quatro cartões — e fora deles (ex.:
+         438 Hz) nenhum cartão fica selecionado, porque a
+         referência não é nenhum deles. Parar o som NÃO mexe na
+         seleção: ela é do a4, não do tom. Chamada pelo
+         refreshPlayingUI (toda mudança de tom), pelo setA4
+         (toda mudança de referência) e, por eles, já vale na
+         abertura — a sessão restaurada traz o a4 salvo e o
+         cartão correspondente já nasce com o contorno. */
+      function refreshQuickASelection() {
+        document.querySelectorAll(".qa-btn").forEach(function (b) {
+          var sel = Number(b.dataset.a4) === a4;
+          b.classList.toggle("selected", sel);
+          b.setAttribute("aria-pressed", sel ? "true" : "false");
+        });
       }
 
       function showToneDisplay(freq) {
@@ -4390,6 +4430,10 @@
            ficam estáveis durante todo o arrasto, e ao soltar já
            estão com o valor final, sem nenhuma atualização extra. */
         updateStringFrequencies();
+        // A referência nova pode mover a SELEÇÃO dos cartões do
+        // Lá da tela inicial (ela deriva do a4 — ver
+        // refreshQuickASelection).
+        refreshQuickASelection();
         if (toneNodes && playingKey && playingKey.indexOf("midi:") === 0) {
           var m = Number(playingKey.split(":")[1]);
           // Reafina o tom que já toca, sem parar/recomeçar: startTone
@@ -8421,21 +8465,32 @@
       // O pedido vem ANTES do click: tocar o som primeiro criaria/
       // retomaria o AudioContext antes do getUserMedia — a ordem que
       // a correção de 2026-12-11 eliminou de todos os caminhos.
-      // Cartões do Lá (tela de escolha): o toque SÓ emite o som
-      // do Lá na frequência do cartão — e nada mais (correção do
-      // Jonas): NÃO abre o afinador, NÃO pede microfone (o
-      // pointerdown dos cartões é poupado pelo handler global que
-      // arma a escuta) e NÃO altera o Lá de referência do
-      // afinador (nada de setA4: slider, cordas e tons da página
-      // de afinação ficam exatamente como estavam).
-      // O comportamento é o das notas das cordas, pelo mesmo
-      // motor (toggleTone): o tom é contínuo — apertou, fica
-      // soando sem parar; apertou o MESMO cartão de novo, para
-      // (stopTone); apertou OUTRO cartão, troca pra frequência
-      // dele SEM parar nem recomeçar — o toggleTone desvia a
-      // troca qa: → qa: pro retuneTone, que mantém os mesmos
-      // osciladores/ganho vivos e só desliza a frequência (o
-      // caminho antigo, startTone, cortava o som na troca). A
+      // Cartões do Lá (tela de escolha): o toque emite o som do
+      // Lá na frequência do cartão E define essa frequência
+      // como o Lá de referência do afinador (pedido do Jonas —
+      // revoga a regra anterior, de o toque não mexer na
+      // referência): o setA4(f) move slider, cordas e tons da
+      // página de afinação pra frequência do cartão, salva a
+      // sessão e marca o cartão como SELECIONADO — só o
+      // contorno azul, pela seleção que deriva do a4 (ver
+      // refreshQuickASelection). O toque NÃO abre o afinador e
+      // NÃO pede microfone (o pointerdown dos cartões é poupado
+      // pelo handler global que arma a escuta).
+      // O som segue o comportamento das notas das cordas, pelo
+      // mesmo motor (toggleTone): o tom é contínuo — apertou,
+      // fica soando sem parar; apertou o MESMO cartão de novo,
+      // para (stopTone) MAS a seleção fica — o contorno azul
+      // continua no cartão, porque a seleção é do a4 e o setA4
+      // do segundo toque reafirma a mesma frequência; apertou
+      // OUTRO cartão, a referência e a seleção passam pra ele e
+      // o tom troca pra frequência dele SEM parar nem recomeçar
+      // — o toggleTone desvia a troca qa: → qa: pro retuneTone,
+      // que mantém os mesmos osciladores/ganho vivos e só
+      // desliza a frequência (o caminho antigo, startTone,
+      // cortava o som na troca). A ordem no handler importa: o
+      // setA4 vem ANTES do toggleTone — o setA4 só reafina tons
+      // da família midi:, então o tom qa: vigente atravessa ele
+      // intacto e quem liga/desliga/troca é o toggleTone. A
       // chave é própria de cada cartão
       // ("qa:440", "qa:442", "qa:415", "qa:430") — é ela que faz
       // o mesmo-cartão parar e o outro-cartão trocar (com a
@@ -8444,10 +8499,13 @@
       // visor da espera: a tela inicial não muda em nada.
       // Ao sair da tela inicial (afinador ou metrônomo), o tom
       // para — ver openMetronome, reactivateHeldCapture e as
-      // chegadas de captura do startListening e do diapasão.
+      // chegadas de captura do startListening e do diapasão —
+      // mas a seleção (a referência) permanece a do último
+      // cartão tocado.
       document.querySelectorAll(".qa-btn").forEach(function (b) {
         b.addEventListener("click", function () {
           var f = Number(b.dataset.a4);
+          setA4(f);
           toggleTone(f, "qa:" + f);
         });
       });
