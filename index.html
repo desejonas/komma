@@ -880,8 +880,13 @@
          a classe choice-mode no <main> (syncChoiceCard, no
          script): fora da escolha, as três zonas voltam e o
          cartão some — na página do afinador, tudo fica como
-         está. O botão da frequência vigente acende em azul,
-         como um cartão tocando (syncQuickA, via setA4). */
+         está. O cartão que está SOANDO fica azul — preenchido
+         com o azul Komma e o número em branco, como os
+         preenchimentos de seleção do app (pedido do Jonas): a
+         classe .playing, aplicada pelo refreshPlayingUI a
+         partir da chave "qa:…" do tom vigente — só um cartão
+         azul por vez, o que está soando; parou o tom ou outro
+         cartão assumiu, ele volta à superfície normal. */
       .quick-a { display: none; flex: 1 1 auto; width: 100%; min-height: 0; flex-direction: column; gap: 11px; }
       main.choice-mode .quick-a { display: flex; }
       main.choice-mode .strings { display: none; }
@@ -912,7 +917,7 @@
       }
       .qa-btn:active { transform: scale(0.94); }
       .qa-btn .qa-freq { font-size: 30px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.08; font-variant-numeric: tabular-nums; }
-      .qa-btn.current { background: var(--blue); color: #fff; }
+      .qa-btn.playing { background: var(--blue); color: #fff; }
       .string-btn.playing {
         background: var(--blue);
       }
@@ -2160,7 +2165,7 @@
              é a de sempre e estes cartões não aparecem. -->
         <div class="quick-a" id="quickA">
           <div class="quick-a-grid">
-            <button type="button" class="qa-btn current" data-a4="440"><span class="qa-freq">440</span></button>
+            <button type="button" class="qa-btn" data-a4="440"><span class="qa-freq">440</span></button>
             <button type="button" class="qa-btn" data-a4="442"><span class="qa-freq">442</span></button>
             <button type="button" class="qa-btn" data-a4="415"><span class="qa-freq">415</span></button>
             <button type="button" class="qa-btn" data-a4="430"><span class="qa-freq">430</span></button>
@@ -3254,15 +3259,6 @@
         }
         m.classList.toggle("choice-mode", choice);
       }
-      /* Destaque do Lá vigente nos botões do Lá rápido: o botão
-         da frequência atual acende como um cartão tocando; os
-         demais ficam no repouso. Chamado pelo setA4 (o caminho
-         do slider) e na montagem. */
-      function syncQuickA() {
-        document.querySelectorAll(".qa-btn").forEach(function (b) {
-          b.classList.toggle("current", Number(b.dataset.a4) === a4);
-        });
-      }
       function fmtHz(f) {
         return f.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
       }
@@ -3647,6 +3643,15 @@
         var btns = stringsGrid.querySelectorAll(".string-btn");
         btns.forEach(function (b) {
           b.classList.toggle("playing", b.dataset.key === playingKey);
+        });
+        /* Cartões do Lá da tela inicial: o que está SOANDO fica
+           azul (pedido do Jonas) — a chave do tom dele é
+           "qa:<freq>", então só o cartão da frequência vigente
+           acende; quando o tom para (playingKey some) ou outro
+           cartão assume, ele volta à superfície normal. Um só
+           azul por vez: o que está soando. */
+        document.querySelectorAll(".qa-btn").forEach(function (b) {
+          b.classList.toggle("playing", playingKey === "qa:" + b.dataset.a4);
         });
       }
 
@@ -4048,7 +4053,6 @@
            ficam estáveis durante todo o arrasto, e ao soltar já
            estão com o valor final, sem nenhuma atualização extra. */
         updateStringFrequencies();
-        syncQuickA();
         if (toneNodes && playingKey && playingKey.indexOf("midi:") === 0) {
           var m = Number(playingKey.split(":")[1]);
           // Reafina o tom que já toca, sem parar/recomeçar: startTone
@@ -8012,7 +8016,6 @@
           toggleTone(f, "qa:" + f);
         });
       });
-      syncQuickA();
       el("micNotice").addEventListener("click", function () { startListening(true); playUiClick(); });
       // Ícones do estado de espera. O METRÔNOMO abre a tela do
       // metrônomo (ver openMetronome): o toque nele é interceptado
