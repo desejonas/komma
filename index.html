@@ -2146,9 +2146,9 @@
          retrato baixo: 8 → 3; paisagem, faixa de 38px e fonte
          de 18px: 3 → −4 — a caixa de toque avança 4px acima do
          painel, mas a TINTA do "k" continua dentro dele). */
-      #settingsHomeBtn { left: 5px; top: 3px; }
+      #settingsHomeBtn { left: 5px; top: 5px; }
       .settings-title {
-        font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1;
+        font-size: 25px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1;
         text-align: left; padding-left: 50px; min-height: 44px;
         display: flex; align-items: center;
       }
@@ -2472,32 +2472,45 @@
         transition: transform .12s ease, opacity .15s ease;
       }
       .settings-action:active { transform: scale(0.98); opacity: 0.75; }
-      /* FOLHA DE ATALHOS (refino do Jonas): a folha ocupa
-         EXATAMENTE o espaço do bloco de cartões dos Ajustes —
-         ela mora DENTRO do .settings-cards (que é position:
-         relative) e o cobre inteiro (inset: 0): mesmos limites,
-         largura e altura do bloco — do título à BASE da fileira
-         de ações (os cartões de Atalhos e Redefinir ajustes),
-         sem descer pelo espaço livre do rodapé até o fim da
-         página, nem menor nem a tela inteira.
-         Sem fundo escurecido e sem botão de fechar próprio: a
-         navegação é a PILHA do botão de voltar de sempre (o
-         círculo com a seta e o "k", z-index 2, ficam ACIMA da
-         folha, z-index 1): com a folha aberta, voltar fecha a
-         folha e devolve os Ajustes; com os Ajustes abertos sem
-         folha, voltar vai à tela inicial — um nível por vez
-         (ver onSettingsBackToChoice no script). */
+      /* FOLHA DE ATALHOS (v135, item 12 — SUBSTITUI a geometria
+         da VP134 e todas as anteriores): a folha ocupa a PÁGINA
+         INTEIRA na parte inferior — position: fixed, bordas
+         laterais nas bordas da página (left/right: 0), base na
+         borda inferior da viewport (bottom: 0, por baixo da área
+         do Dock) e TOPO alinhado ao topo do cartão de SOM, o
+         primeiro cartão dos Ajustes. A fórmula do top soma o
+         respiro superior do main (max(14px, área segura + 24px))
+         com 60px — o padding-top do painel (8) + a faixa do
+         título (44) + o vão (8) até o topo do cartão Som. Os
+         overrides de formato (desktop e paisagem) estão no
+         bloco v135, no fim da folha de estilos. O elemento segue
+         no DOM dentro do .settings-cards, mas NENHUMA geometria
+         vem mais dele: sem inset, sem left/right/top/bottom
+         herdados das versões anteriores.
+         Sem fundo escurecido e sem botão de fechar próprio: as
+         saídas são as de sempre (o "k", z-index 2, acima da
+         folha, z-index 1; o toque no fundo; a troca de tela
+         pelo Dock — ver onSettingsBackToChoice no script) MAIS
+         o arrastar pra baixo pela faixa do topo (v135, item
+         13, no script). */
       .sc-sheet-wrap {
-        position: absolute; inset: 0; z-index: 1;
+        position: fixed; left: 0; right: 0; bottom: 0;
+        top: calc(max(14px, calc(env(safe-area-inset-top, 0px) + 24px)) + 60px);
+        z-index: 1;
         visibility: hidden; pointer-events: none;
       }
       .sc-sheet-wrap.open { visibility: visible; pointer-events: auto; }
       .sc-sheet {
         position: absolute; inset: 0;
         background: var(--surface); color: var(--text);
-        border-radius: var(--radius);
+        /* v135, item 13a: cantos SUPERIORES arredondados no
+           raio dos cartões (--radius = 28px); cantos de baixo
+           RETOS — a folha desce até o fim da tela, full-bleed. */
+        border-radius: var(--radius) var(--radius) 0 0;
         box-shadow: var(--relief-lg);
-        padding: 8px 20px 16px;
+        /* Topo com 18px: a faixa da barrinha de alça (item 13b)
+           mora nesses primeiros 18px, acima do título. */
+        padding: 18px 20px 16px;
         overflow-y: auto;
         display: flex; flex-direction: column;
         opacity: 0; transform: translateY(10px);
@@ -2587,7 +2600,7 @@
            inteira (as duas colunas viram uma só pro painel). */
         main.settings-mode { grid-template-areas: "side side" "side side" "side side"; }
         .settings-panel { padding-top: 14px; }
-        #settingsHomeBtn { top: 9px; }
+        #settingsHomeBtn { top: 11px; }
         .settings-back-btn { top: 14px; }
       }
       @media (max-height: 660px) and (orientation: portrait) {
@@ -2597,9 +2610,9 @@
         /* Ícones começam a 14px neste layout (padding menor das
            seções): o centro da coluna dos ícones vai a 26px e o
            "k" acompanha (left:4px — ver a nota do cabeçalho). */
-        #settingsHomeBtn { left: 3px; top: 3px; }
+        #settingsHomeBtn { left: 3px; top: 5px; }
         .settings-back-btn { top: 8px; right: 0; }
-        .settings-title { font-size: 19px; padding-left: 48px; }
+        .settings-title { font-size: 25px; padding-left: 48px; }
         .settings-item { padding: 8px 14px; }
         .lang-bar button { min-height: 38px; }
         .settings-item .segmented button { min-height: 38px; }
@@ -2630,9 +2643,9 @@
         }
         /* Ícones começam a 12px neste layout e têm 22px: o centro
            da coluna vai a 23px e o "k" acompanha (left:1px). */
-        #settingsHomeBtn { left: 0px; top: -4px; }
+        #settingsHomeBtn { left: 0px; top: -1px; }
         .settings-back-btn { top: 3px; right: 0; }
-        .settings-title { font-size: 18px; min-height: 38px; padding-left: 44px; flex: 0 0 100%; }
+        .settings-title { font-size: 25px; min-height: 38px; padding-left: 44px; flex: 0 0 100%; }
         .settings-group { flex: 1 1 calc(50% - 6px); min-width: 0; }
         .settings-actions-row { flex: 0 0 100%; }
         .settings-actions-row .settings-group { flex: 1 1 0; }
@@ -2946,13 +2959,11 @@
           align-content: flex-start;
         }
       }
-      /* BASE DA FOLHA TRAVADA NO BLOCO (refino do Jonas): a
-         borda INFERIOR da folha termina na base da última
-         fileira do bloco (os cartões de Atalhos e Redefinir
-         ajustes) — a âncora é o próprio .settings-cards, nunca
-         o painel inteiro: o espaço do rodapé, abaixo do bloco,
-         fica fora da folha em qualquer formato. */
-      .settings-cards > .sc-sheet-wrap { inset: 0; }
+      /* (A regra .settings-cards > .sc-sheet-wrap { inset: 0 }
+         que morava aqui SAIU na v135, item 12: a folha não é
+         mais ancorada no bloco — a geometria vigente é a do
+         .sc-sheet-wrap fixo junto da regra base da folha e dos
+         overrides de formato no bloco v135.) */
       /* (2) RELEVO METÁLICO DOS SÍMBOLOS DA INICIAL (diapasão e
          metrônomo grandes da escolha): MAIS presença, mas com a
          sombra CURTA e COLADA no contorno — deslocamento de 1px
@@ -3699,6 +3710,184 @@
          intocadas. */
       .settings-back-btn { display: none; }
       html.web-open .settings-back-btn { display: flex; }
+
+      /* ================= v135 (pedidos do Jonas, 2026-12-13) =================
+         (1) RAIO DO HALO DO DIAL MENOR (script, metroVisualPulse
+         e dialTouchLight): o box-shadow do halo da lanterna cai
+         de "0 0 56px 18px" pra "0 0 14px 6px" — a luz sai só um
+         pouco além da barra azul; intensidade intacta.
+         (2) FIGURAS DA SUBDIVISÃO NUM EIXO COMUM (script,
+         subdivIcon): o centro da tinta de todas as 8 figuras
+         pousa no centro da célula (24, 20), via translate por
+         figura (FIG_SHIFT) — mesma linha horizontal, cada uma
+         centrada no seu cartão.
+         (3) TERCINA COM PAUSA NO INÍCIO (script, subdivIcon
+         case 4): o colchete do "3" termina no fim da figura
+         (42,4) e a viga se estende pra esquerda até a linha de
+         centro da pausa (10,3).
+         (4) TERCINA COM PAUSA NO MEIO (script, case 5): a pausa
+         central desce pra 23,0, centrada entre as duas cabeças.
+         (5) TERCINA COM PAUSA NO FIM (script, case 6): a pausa
+         final desce pra 24,0 e o colchete do "3" termina em
+         42,4, como no item 3.
+         (6) TRIO DO BPM SOBRE A LINHA MÉDIA DO CARTÃO: ver a
+         regra da .oct-val logo abaixo — vale pras DUAS pílulas
+         (a do BPM e a da oitava do afinador, item 7b), que são
+         a mesma peça.
+         (7) AFINADOR, DUAS BARRAS COM CONTEÚDO ABAIXO DA
+         METADE: (a) os nomes da barra de instrumentos (e os das
+         barras de Tema/Notas, o mesmo componente .segmented —
+         ver a regra compartilhada abaixo) ganham layout flex
+         centrado, com a linha de texto exatamente sobre a linha
+         média da barra; (b) a pílula de oitava do afinador
+         recebe o mesmo tratamento do item 6.
+         (8) GOLPE TÁTIL FORTE NAS TRAVAS DO LÁ (script): o
+         buzz([40, 35, 40]) do encaixe no arrasto dispara também
+         nos botões +/− e no de padrão quando o valor resultante
+         pousa exatamente numa referência (415/430/440/442).
+         (9) CLIQUE DE INTERFACE AO TROCAR DE MODO PELO DOCK
+         (script): a entrada nos Ajustes (__kommaOpenSettings) e
+         a no metrônomo (ramo "metronomo" de
+         __kommaAbrirDestino) emitem o playUiClick com o
+         sequenciamento dos "k"; a engrenagem da web não clica
+         mais por conta própria, pra não dobrar.
+         (10) SEM ALTERAÇÃO NA PÁGINA: o glifo em questão é da
+         casca (o app), não desta página — o glifo de metrônomo
+         da tela inicial (o trapézio) fica intocado.
+         (11) TÍTULO "Ajustes" COM A ALTURA DE TINTA DO "k"
+         (pedido do Jonas): a tinta do "k" mede 23,74px (caixa
+         de 25,5px × 93,1% de tinta da máscara komma-k.png,
+         y=12→335 de 348). A palavra "Ajustes" na fonte vigente
+         (700) tem tinta de ≈0,95em (maiúscula + descendente do
+         "j", medidos por actualBoundingBox/renderização), então
+         o font-size do .settings-title sobe de 20/19/18px pra
+         25px em TODOS os formatos (o "k" é o mesmo nos quatro)
+         — tinta da palavra ≈23,7px, casando com os 23,74px do
+         "k". Peso, letter-spacing e line-height NÃO mudam. Os
+         top de #settingsHomeBtn foram recalculados pelo método
+         da v128 (base da tinta do "k" sobre a linha de base do
+         título): com a fonte de 25px (linha de 27,5px), a base
+         cai a 30,9px da faixa de 44px (27,9px na faixa de 38px
+         da paisagem); a tinta do "k" termina a 33,87px do topo
+         da caixa do botão (9,25 de centragem + 25,5 × 336/348).
+         Resultado: base 3→5, desktop 9→11, retrato baixo 3→5,
+         paisagem −4→−1. As regras foram editadas no lugar
+         (regra base do título/botão e os overrides de formato).
+         (12) NOVA GEOMETRIA DA FOLHA DE ATALHOS (pedido do
+         Jonas — SUBSTITUI o item 10 da VP134): ver a regra base
+         do .sc-sheet-wrap junto da folha (position: fixed,
+         left/right/bottom: 0, top pela fórmula do cartão Som)
+         e os overrides de formato logo abaixo. Saíram por
+         completo o inset: 0 da folha dentro do .settings-cards
+         e a regra .settings-cards > .sc-sheet-wrap da v122.
+         Conteúdo, abertura/fechamento e saídas NÃO mudam.
+         (13) ACABAMENTO E GESTO DA FOLHA (pedido do Jonas):
+         (a) cantos superiores da folha com o raio dos cartões
+         (28px, ver .sc-sheet) e cantos de baixo retos; (b)
+         barrinha de alça (grabber) no topo — ver .sc-grabber
+         abaixo: faixa de 24px no topo, barra visual de 36×5px,
+         raio total (999px), a 8px do topo, centrada, na cor
+         --text-faint (visível nos dois temas); (c) ARRASTAR
+
+         PRA DISPENSAR (script, junto da folha): pointer events
+         com captura nascidos SÓ na barrinha e na faixa do topo
+         (primeiros 56px da folha); limiar de dispensa =
+         110px de arrasto OU velocidade > 0,5px/ms com pelo
+         menos 24px de arrasto; abaixo disso, retorno com a
+         mola da casa (--spring); com prefers-reduced-motion,
+         dispensa/retorno secos, sem animação; ao dispensar,
+         quem fecha é a closeShortcutsSheet de sempre. */
+      /* (6) + (7b) O TRIO −/NÚMERO/+ SOBRE A LINHA MÉDIA DA
+         PÍLULA (vale pras duas pílulas — BPM no metrônomo e
+         oitava no afinador, a mesma peça .octave-pill): o número
+         (.oct-val) deixa de ser um span de texto corrido — cuja
+         caixa de linha, na fonte do sistema, pousa um pouco
+         ABAIXO do meio da pílula — e vira uma peça flex
+         centrada nos dois eixos, esticada na altura inteira da
+         linha da pílula (align-self: stretch): o centro da caixa
+         dele É o centro da área de conteúdo da pílula, que por
+         sua vez é o centro da pílula (o respiro vertical dela é
+         simétrico, 3px/3px, em todos os formatos). Os botões
+         −/+ já nascem flex centrados com line-height 1 e são
+         centrados pela linha (align-items: center da pílula):
+         o trio inteiro cai sobre a linha horizontal da metade
+         do cartão. NENHUMA altura muda — nem a do cartão/faixa
+         (48px; 40px na paisagem), nem a dos botões (40/36/32px),
+         nem o conteúdo: só o que decide a POSIÇÃO VERTICAL do
+         número. No metrônomo, isto generaliza a receita da v127
+         (que já dava este tratamento só ao #bpmVal) pra peça
+         compartilhada; a regra da v127 segue valendo, com os
+         mesmos valores. */
+      .octave-pill .oct-val {
+        display: flex; align-items: center; justify-content: center;
+        line-height: 1; align-self: stretch;
+      }
+      /* (7a) NOMES DAS BARRAS SOBRE A LINHA MÉDIA: os botões das
+         barras segmentadas eram botões de texto corrido, sem
+         layout flex — a caixa de linha da fonte pousa BAIXA
+         dentro do botão esticado, e a linha dos nomes ficava um
+         pouco abaixo da metade da barra. Agora TODOS os botões
+         do componente .segmented são flex centrados nos dois
+         eixos, com line-height 1: a linha de texto cai
+         exatamente sobre a linha média do botão — e portanto da
+         barra. A declaração é COMPARTILHADA de propósito: a
+         barra de instrumentos do afinador (.seg-track button,
+         dentro de .segmented.seg-inst) e as barras de Tema e de
+         Notas dos Ajustes são o MESMO componente, com a mesma
+         construção e o mesmo desvio — a regra única corrige as
+         três juntas (o botão de tocar/parar do metrônomo, o
+         outro .segmented button da página, já era flex centrado
+         com os mesmos valores e não muda). Nenhuma altura,
+         tamanho ou conteúdo muda: só a posição vertical do
+         texto dentro do botão. */
+      .segmented button {
+        display: flex; align-items: center; justify-content: center;
+        line-height: 1;
+      }
+      /* (12) TOPO DA FOLHA POR FORMATO: a fórmula base (junto
+         da regra do .sc-sheet-wrap) cobre o retrato e o retrato
+         baixo (respiro do main max(14px, área segura + 24px) +
+         painel 8 + título 44 + vão 8 = +60px). No DESKTOP o
+         respiro do main é max(24px, área segura + 24px) e o
+         padding-top do painel é 14: +66px. Na PAISAGEM compacta
+         o respiro do main é max(10px, área segura), o painel
+         tem 5px de topo e a faixa do título tem 38px: +51px.
+         left/right/bottom são 0 em todos — página inteira. */
+      @media (min-width: 900px) {
+        .sc-sheet-wrap {
+          top: calc(max(24px, calc(env(safe-area-inset-top, 0px) + 24px)) + 66px);
+        }
+      }
+      @media (orientation: landscape) and (max-height: 540px) {
+        .sc-sheet-wrap {
+          top: calc(max(10px, env(safe-area-inset-top, 0px)) + 51px);
+        }
+      }
+      /* (13b) BARRINHA DE ALÇA (grabber) DA FOLHA: a faixa
+         invisível de 24px no topo inteiro da folha é o alvo do
+         gesto (touch-action: none — o arrasto é dela, não da
+         rolagem); a barra VISÍVEL é o ::before de 36×5px, raio
+         999px (2,5px efetivos), com o topo a 8px da borda da
+         folha, centrada na horizontal, em --text-faint —
+         rgba(255,255,255,0.48) no escuro e rgba(51,51,51,0.44)
+         no claro, visível nos dois temas sobre a superfície
+         da folha. É enfeite e alvo do gesto, não um controle. */
+      .sc-grabber {
+        position: absolute; top: 0; left: 0; right: 0; height: 24px;
+        display: flex; justify-content: center; padding-top: 8px;
+        touch-action: none; cursor: grab; z-index: 1;
+      }
+      .sc-grabber::before {
+        content: ""; width: 36px; height: 5px; border-radius: 999px;
+        background: var(--text-faint); flex: 0 0 auto;
+      }
+      /* (13c) A faixa do título também nasce o arrasto (é a
+         outra metade da faixa do topo): sem rolagem nem gesto
+         do navegador a partir dela. Durante o arrasto a folha
+         perde a transição e segue o dedo 1:1 (o script comanda
+         o transform inline); o retorno usa a mola inline. */
+      .sc-sheet-title { touch-action: none; cursor: grab; }
+      .sc-sheet.sc-dragging { transition: none; }
     </style>
   </head>
   <body>
@@ -4058,10 +4247,11 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.35 4.8 L7.65 12 L14.35 19.2" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <!-- BLOCO DE CARTÕES dos Ajustes (título + grupos +
-               ações): é ESTE bloco que a folha de Atalhos cobre
-               exatamente, em qualquer formato — a folha mora
-               dentro dele (ver .settings-cards e .sc-sheet-wrap
-               no CSS). O rodapé fica FORA do bloco. -->
+               ações): o TOPO do primeiro cartão dele (o de Som)
+               é a âncora do topo da folha de Atalhos (v135,
+               item 12 — a folha é fixa na página inteira, ver
+               .sc-sheet-wrap no CSS); no DOM ela mora dentro
+               deste bloco. O rodapé fica FORA do bloco. -->
           <div class="settings-cards">
           <div class="settings-title" id="settingsTitle">Ajustes</div>
           <!-- Grupo: Som — o interruptor "Clique dos toques"
@@ -4166,16 +4356,20 @@
               <button type="button" class="settings-reset" id="settingsReset">Redefinir Ajustes</button>
             </div>
           </div>
-          <!-- Folha de atalhos do metrônomo (web desktop): mora
-               DENTRO do bloco de cartões e o cobre inteiro
-               (mesmos limites do bloco, na coluna dos Ajustes —
-               ver .sc-sheet-wrap no CSS); tocar numa linha arma
+          <!-- Folha de atalhos do metrônomo (web desktop): no
+               DOM mora dentro do bloco de cartões, mas a
+               geometria é a da PÁGINA INTEIRA na parte inferior
+               (v135, item 12: fixa, full-bleed, do topo do
+               cartão Som até a base da viewport — ver
+               .sc-sheet-wrap no CSS); tocar numa linha arma
                a captura e a próxima tecla apertada vira o atalho
                daquela ação (Esc cancela a captura). Sem botão de
-               fechar: quem fecha é o botão de voltar de sempre,
-               um nível por vez. -->
+               fechar: fecha pelo "k", pelo fundo, pelo Dock ou
+               arrastando pra baixo pela barrinha do topo (v135,
+               item 13). -->
           <div class="sc-sheet-wrap" id="scSheetWrap" aria-hidden="true">
             <div class="sc-sheet" role="dialog" aria-modal="true" aria-labelledby="scSheetTitle">
+              <span class="sc-grabber" id="scGrabber" aria-hidden="true"></span>
               <div class="sc-sheet-title" id="scSheetTitle">Atalhos</div>
               <button type="button" class="sc-row" data-sc="play"><span id="scLabelPlay">Tocar/Parar</span><span class="sc-key" id="scKeyPlay">Espaço</span></button>
               <button type="button" class="sc-row" data-sc="bpmUp"><span id="scLabelBpmUp">BPM +</span><span class="sc-key" id="scKeyBpmUp">↑</span></button>
@@ -4768,7 +4962,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "134";
+      var kommaPageVersionNum = "135";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -6359,7 +6553,23 @@
          empurrar o dedo um pouco ALÉM da vizinha — ao sair da
          janela de retenção da primeira, o valor cai direto na
          captura da vizinha e assenta nela. É o preço esperado
-         da segurada mais firme nesse par tão próximo. */
+         da segurada mais firme nesse par tão próximo.
+         GOLPE TÁTIL FORTE EM TODOS OS CAMINHOS (v135, regra do
+         Jonas): "chegou numa referência (415/430/440/442 Hz),
+         vibra forte" — por qualquer caminho. O ÍMÃ (grudar o
+         valor) segue existindo só no arrasto com ponteiro,
+         como acima; o GOLPE [40, 35, 40] é que vale pra todos:
+         no arrasto, dispara dentro de applyA4Detents, no
+         encaixe, uma vez por trava; nos botões + e − ao lado do
+         slider e no botão de padrão (que pousa em 440), dispara
+         quando o valor RESULTANTE do passo — o a4 já
+         arredondado por setA4 — é exatamente uma das
+         referências de A4_DETENTS (ver buzzDetentIfReference e
+         os handlers dos botões). Tudo passa pelo funil buzz(),
+         que respeita o ajuste Vibração e usa o
+         navigator.vibrate que a casca atende via kommaHaptics
+         (na web vale o que a plataforma der); o clique da
+         interface dos botões continua como está. */
       var A4_DETENTS = [415, 430, 440, 442];
       var DETENT_CAPTURE = 2.5;  // janela que captura o valor (Hz)
       var DETENT_RELEASE = 4.0;  // janela que segura o valor já travado (Hz)
@@ -6446,9 +6656,16 @@
           dragIdleTimer = setTimeout(stopDragTone, 700);
         }
       });
-      el("a4Minus").addEventListener("click", function () { playUiClick(); setA4(a4 - 1); });
-      el("a4Plus").addEventListener("click", function () { playUiClick(); setA4(a4 + 1); });
-      el("a4Reset").addEventListener("click", function () { playUiClick(); setA4(440); });
+      /* v135: o golpe forte de referência também nos botões —
+         depois do passo, se o a4 resultante (já arredondado por
+         setA4) é exatamente uma referência, o mesmo
+         buzz([40, 35, 40]) do encaixe no arrasto dispara. */
+      function buzzDetentIfReference() {
+        if (A4_DETENTS.indexOf(a4) !== -1) buzz([40, 35, 40]);
+      }
+      el("a4Minus").addEventListener("click", function () { playUiClick(); setA4(a4 - 1); buzzDetentIfReference(); });
+      el("a4Plus").addEventListener("click", function () { playUiClick(); setA4(a4 + 1); buzzDetentIfReference(); });
+      el("a4Reset").addEventListener("click", function () { playUiClick(); setA4(440); buzzDetentIfReference(); });
 
       /* ===== Arrasto do slider do Lá: tom contínuo cromático =====
          No slider do Lá de referência NÃO há click: enquanto o
@@ -9011,7 +9228,26 @@
            recentrada no mesmo meio da viga (9,8 a 46,5); com
            pausa no meio ou sem pausa, vai sem colchete;
          - semicolcheias com as duas vigas paralelas.
-         Tudo em currentColor, como os demais símbolos. */
+         Tudo em currentColor, como os demais símbolos.
+         EIXO COMUM DAS FIGURAS (v135, pedido do Jonas): TODAS
+         as 8 figuras pousam com o centro da TINTA (a caixa que
+         envolve o desenho) no MESMO ponto — o centro da
+         célula/viewBox (24, 20) — pra barra de subdivisão ler
+         numa linha horizontal só, cada figura centrada no seu
+         cartão. Medidos na v134, os centros de tinta variavam
+         (vertical de 17,37 a 20,14; horizontal de 24,06 a
+         26,73): umas figuras mais altas, outras mais baixas,
+         duas puxadas pra direita. Sem mudar NENHUM desenho nem
+         tamanho, o conteúdo de cada caso é envolvido num grupo
+         com translate (FIG_SHIFT, indexada por idx) que leva o
+         centro medido de cada figura ao eixo comum. Os
+         deslocamentos da tabela JÁ consideram os ajustes de
+         desenho da própria v135 (itens 3–5: o colchete do "3"
+         encurtado nas tercinas com pausa na ponta, a viga
+         estendida pra esquerda na tercina com pausa no início
+         e as pausas descidas nas tercinas com pausa no meio e
+         no fim) — por isso são aplicados sobre os desenhos já
+         corrigidos, na ordem em que o switch os monta. */
       function subdivIcon(idx) {
         var S = 0.031;   // escala dos glifos (unidade de fonte → unidade da célula)
         var SR = 0.027;  // escala da pausa de colcheia
@@ -9056,20 +9292,32 @@
            nota), a(s) viga(s) por cima cobrindo o grupo inteiro,
            cabeças e pausas por último. A pausa mora pendurada
            sob a viga, no centro vertical único de todas as
-           figuras (REST_CY). Nas semicolcheias (dbl) as DUAS
-           vigas são mais finas (2,7 contra 3,9 das colcheias e
-           tercinas) e a segunda desce 5,4 em vez de 6,2 — o
-           grupo de quatro lê de relance, sem o bloco pesado
-           que as vigas grossas formavam (v129, pedido do
-           Jonas). */
-        function beamed(items, cy, top, dbl) {
-          var x1 = stemX(items[0].cx), x2 = stemX(items[items.length - 1].cx) + 1.1;
+           figuras (REST_CY) — salvo quando o item traz o seu
+           próprio centro (rcy, ver R() abaixo): é o caso das
+           pausas descidas da v135 nas tercinas com pausa no
+           meio (23,0) e no fim (24,0). Nas semicolcheias (dbl)
+           as DUAS vigas são mais finas (2,7 contra 3,9 das
+           colcheias e tercinas) e a segunda desce 5,4 em vez de
+           6,2 — o grupo de quatro lê de relance, sem o bloco
+           pesado que as vigas grossas formavam (v129, pedido
+           do Jonas).
+           VIGA ESTENDIDA (v135, pedido do Jonas): o parâmetro
+           opcional beamX1 troca o x inicial da(s) viga(s) — por
+           padrão é o stemX do primeiro item, como sempre. Só a
+           tercina com pausa no início (case 4) o informa (10,3,
+           a linha de centro da pausa): a viga, que nascia na
+           posição da haste que a pausa teria (13,9), estende a
+           extremidade esquerda em −3,6 até alcançar a margem
+           de alinhamento da pausa; a extremidade direita
+           (42,4) e todo o resto não mudam. */
+        function beamed(items, cy, top, dbl, beamX1) {
+          var x1 = (beamX1 != null ? beamX1 : stemX(items[0].cx)), x2 = stemX(items[items.length - 1].cx) + 1.1;
           var bh = dbl ? 2.7 : 3.9;
           var out = '';
           items.forEach(function (it) { if (!it.rest) out += stem(it.cx, top - 0.2, cy); });
           out += beam(x1, x2, top, bh);
           if (dbl) out += beam(x1, x2, top + 5.4, bh);
-          items.forEach(function (it) { out += it.rest ? rest(it.cx, REST_CY) : head(it.cx, cy); });
+          items.forEach(function (it) { out += it.rest ? rest(it.cx + (it.rdx || 0), it.rcy || REST_CY) : head(it.cx, cy); });
           return out;
         }
         /* O "3" da tercina (tuplet3 da fonte, U+E883
@@ -9087,19 +9335,50 @@
           return out + '<g transform="translate(' + fmt(cx) + ' ' + fmt(cy) + ') scale(0.0158 -0.0158) translate(-158 -183.5)"><path d="' + THREE + '"/></g>';
         }
         function N(cx) { return { cx: cx, rest: false }; }
-        function R(cx) { return { cx: cx, rest: true }; }
+        /* Pausa de um grupo ligado: R(cx) pousa no centro
+           vertical único (REST_CY); R(cx, rcy) guarda um centro
+           vertical PRÓPRIO no item (rcy), que o beamed() honra
+           ao desenhar — é como as pausas das tercinas descem
+           na v135 (meio: 23,0; fim: 24,0) sem tocar nas outras
+           figuras. O terceiro argumento (rdx) é um deslocamento
+           horizontal opcional da pausa, guardado no item e
+           somado ao cx no desenho; nenhum caso o usa hoje. */
+        function R(cx, rcy, rdx) { return { cx: cx, rest: true, rcy: rcy, rdx: rdx }; }
+        /* Deslocamentos do EIXO COMUM (v135 — ver o comentário
+           da função): translate (dx, dy) por índice que leva o
+           centro da tinta de cada figura ao centro da célula
+           (24, 20), já sobre os desenhos corrigidos dos itens
+           3–5. Nenhum desenho nem tamanho muda — só a posição. */
+        var FIG_SHIFT = [
+          [-0.07, 2.61], [-0.07, 0.36], [-2.28, 2.60], [-0.06, 2.63],
+          [-0.68, 2.63], [-0.06, 2.63], [-0.06, 2.63], [-0.07, -0.14]
+        ];
         var s = '<svg viewBox="0 0 48 40" aria-hidden="true" fill="currentColor">';
+        var fig = '';
         switch (idx) {
-          case 0: s += stem(24, 1.9, 29) + head(24, 29); break;
-          case 1: s += beamed([N(14.5), N(33.5)], 29, 6.6, false); break;
-          case 2: s += rest(12.5, REST_CY) + stem(30.5, 2.2, 29) + glyph(FLAG, stemX(30.5) + 1.1, 2.2, S) + head(30.5, 29); break;
-          case 3: s += beamed([N(10.3), N(24), N(37.7)], 30.5, 9.6, false) + three(28.15, 3.4, false); break;
-          case 4: s += beamed([R(10.3), N(24), N(37.7)], 30.5, 9.6, false) + three(28.15, 3.4, true, 9.8, 46.5); break;
-          case 5: s += beamed([N(10.3), R(24), N(37.7)], 30.5, 9.6, false) + three(28.15, 3.4, false); break;
-          case 6: s += beamed([N(10.3), N(24), R(37.7)], 30.5, 9.6, false) + three(28.15, 3.4, true, 9.8, 46.5); break;
-          case 7: s += beamed([N(9.6), N(19.2), N(28.8), N(38.4)], 29.5, 7.1, true); break;
+          case 0: fig = stem(24, 1.9, 29) + head(24, 29); break;
+          case 1: fig = beamed([N(14.5), N(33.5)], 29, 6.6, false); break;
+          case 2: fig = rest(12.5, REST_CY) + stem(30.5, 2.2, 29) + glyph(FLAG, stemX(30.5) + 1.1, 2.2, S) + head(30.5, 29); break;
+          case 3: fig = beamed([N(10.3), N(24), N(37.7)], 30.5, 9.6, false) + three(28.15, 3.4, false); break;
+          /* v135: o colchete do "3" termina no fim da figura
+             (42,4, onde a viga e a última haste terminam) em vez
+             de passar ~4,1 além (46,5); o "3" segue centrado em
+             28,15 e a extremidade esquerda (9,8) não muda. E a
+             viga nasce estendida até a linha de centro da pausa
+             (10,3) — ver o beamX1 no beamed(). */
+          case 4: fig = beamed([R(10.3), N(24), N(37.7)], 30.5, 9.6, false, 10.3) + three(28.15, 3.4, true, 9.8, 42.4); break;
+          /* v135: a pausa do meio desce de 21,5 pra 23,0
+             (+1,5), centrada entre as duas cabeças vizinhas; o
+             cx (24) já é o meio exato delas e não muda. */
+          case 5: fig = beamed([N(10.3), R(24, 23.0), N(37.7)], 30.5, 9.6, false) + three(28.15, 3.4, false); break;
+          /* v135: a pausa final desce de 21,5 pra 24,0 (+2,5),
+             afastando da viga, e o colchete do "3" recebe o
+             mesmo ajuste do case 4 (termina em 42,4). */
+          case 6: fig = beamed([N(10.3), N(24), R(37.7, 24.0)], 30.5, 9.6, false) + three(28.15, 3.4, true, 9.8, 42.4); break;
+          case 7: fig = beamed([N(9.6), N(19.2), N(28.8), N(38.4)], 29.5, 7.1, true); break;
         }
-        return s + '</svg>';
+        var sh = FIG_SHIFT[idx] || [0, 0];
+        return s + '<g transform="translate(' + fmt(sh[0]) + ' ' + fmt(sh[1]) + ')">' + fig + '</g></svg>';
       }
       /* ---------- Serrilhado do dial: os dentes desenhados
          (v129, pedido do Jonas) ----------
@@ -9291,7 +9570,7 @@
             glow.style.opacity = "1";
             if (halo) {
               halo.style.transition = "box-shadow .12s ease-out";
-              halo.style.boxShadow = "0 0 56px 18px rgba(" + tRGB + ", 1)";
+              halo.style.boxShadow = "0 0 14px 6px rgba(" + tRGB + ", 1)";
             }
           } else {
             glow.style.transition = "opacity .46s ease-out";
@@ -9535,14 +9814,24 @@
                 // exagero — desfoque 74→56px e espalhamento
                 // 26→18px (alcance de 100→74px além do disco);
                 // a INTENSIDADE fica intacta (alfa 1 no platô).
+                // RAIO DO HALO (v135, pedido do Jonas): encolhe
+                // de novo, pra luz sair SÓ UM POUCO além da barra
+                // azul (o arco #dialArc, cuja borda externa fica
+                // a ≈7,7px da borda do disco na escala cheia) —
+                // desfoque 56→14px e espalhamento 18→6px
+                // (alcance de 74→20px além do disco, ≈12px além
+                // da borda externa do arco azul); a INTENSIDADE
+                // fica intacta (alfa 1 no platô, mesmas curvas e
+                // durações). O MESMO valor vale pra luz ao toque
+                // (dialTouchLight), que usa o mesmo box-shadow.
                 var dtHalo = document.documentElement.getAttribute("data-theme");
                 var haloLight = dtHalo === "light" ? true : dtHalo === "dark" ? false :
                   !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
                 var haloRGB = haloLight ? "24, 119, 242" : "255, 255, 255";
                 halo.animate([
                   { boxShadow: "0 0 0 0 rgba(" + haloRGB + ", 0)" },
-                  { boxShadow: "0 0 56px 18px rgba(" + haloRGB + ", 1)", offset: 0.10 },
-                  { boxShadow: "0 0 56px 18px rgba(" + haloRGB + ", 1)", offset: 0.48 },
+                  { boxShadow: "0 0 14px 6px rgba(" + haloRGB + ", 1)", offset: 0.10 },
+                  { boxShadow: "0 0 14px 6px rgba(" + haloRGB + ", 1)", offset: 0.48 },
                   { boxShadow: "0 0 0 0 rgba(" + haloRGB + ", 0)" }
                 ], { duration: 460, easing: "ease-out" });
               }
@@ -9760,6 +10049,9 @@
         scSheetOpen = true;
         var w = el("scSheetWrap");
         if (w) { w.classList.add("open"); w.setAttribute("aria-hidden", "false"); }
+        // Sem resíduo do arrastar de dispensa anterior (v135/13).
+        var sh = document.querySelector(".sc-sheet");
+        if (sh) { sh.style.transform = ""; sh.style.transition = ""; sh.style.opacity = ""; sh.classList.remove("sc-dragging"); }
         syncShortcutsUI();
       }
       function closeShortcutsSheet() {
@@ -9781,6 +10073,84 @@
       if (shortcutsBtn) shortcutsBtn.addEventListener("click", function () { playUiClick(); openShortcutsSheet(); });
       var scBackdrop = el("scSheetBackdrop");
       if (scBackdrop) scBackdrop.addEventListener("click", closeShortcutsSheet);
+      /* ARRASTAR PRA DISPENSAR A FOLHA (v135, item 13c — pedido
+         do Jonas, padrão das folhas do iOS): o gesto nasce SÓ na
+         faixa do topo da folha — a barrinha de alça (.sc-grabber)
+         e a faixa do título, os primeiros 56px — com pointer
+         events e captura no próprio .sc-sheet; as linhas de
+         atalho e a captura de teclas, abaixo da faixa, seguem
+         tocáveis e nunca viram arrasto. Arrastando pra baixo, a
+         folha segue o dedo 1:1 (transform inline, sem
+         transição); ao soltar, DISPENSA se o arrasto passou de
+         110px OU se a velocidade passou de 0,5px/ms com pelo
+         menos 24px de arrasto — a folha termina de descer e
+         quem fecha é a closeShortcutsSheet de sempre, com o
+         mesmo estado final das outras saídas. Abaixo do limiar,
+         ela VOLTA com a mola da casa (--spring). Com
+         prefers-reduced-motion, dispensa e retorno são secos,
+         sem animação nenhuma. */
+      var scSheetEl = document.querySelector(".sc-sheet");
+      if (scSheetEl) {
+        var scDrag = null;
+        var SC_DISMISS_DY = 110, SC_FLICK_V = 0.5, SC_FLICK_MIN_DY = 24, SC_DRAG_ZONE = 56;
+        function scReducedMotion() {
+          try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; }
+        }
+        scSheetEl.addEventListener("pointerdown", function (e) {
+          if (!scSheetOpen || !e.isPrimary || e.button > 0) return;
+          if (e.target && e.target.closest && e.target.closest(".sc-row")) return;
+          var rect = scSheetEl.getBoundingClientRect();
+          if (e.clientY - rect.top > SC_DRAG_ZONE) return;
+          scDrag = { id: e.pointerId, startY: e.clientY, dy: 0, samples: [{ y: e.clientY, t: Date.now() }] };
+          try { scSheetEl.setPointerCapture(e.pointerId); } catch (err) {}
+          scSheetEl.classList.add("sc-dragging");
+          scSheetEl.style.transition = "none";
+        });
+        scSheetEl.addEventListener("pointermove", function (e) {
+          if (!scDrag || e.pointerId !== scDrag.id) return;
+          var dy = e.clientY - scDrag.startY;
+          scDrag.dy = dy > 0 ? dy : 0;
+          var now = Date.now();
+          scDrag.samples.push({ y: e.clientY, t: now });
+          while (scDrag.samples.length > 2 && now - scDrag.samples[0].t > 90) scDrag.samples.shift();
+          scSheetEl.style.transform = "translateY(" + scDrag.dy + "px)";
+        });
+        function scDragEnd(e, cancelled) {
+          if (!scDrag || (e && e.pointerId !== scDrag.id)) return;
+          var dy = scDrag.dy, v = 0;
+          if (scDrag.samples.length > 1) {
+            var first = scDrag.samples[0], last = scDrag.samples[scDrag.samples.length - 1];
+            if (last.t > first.t) v = (last.y - first.y) / (last.t - first.t);
+          }
+          scDrag = null;
+          scSheetEl.classList.remove("sc-dragging");
+          var dismiss = !cancelled && (dy > SC_DISMISS_DY || (v > SC_FLICK_V && dy > SC_FLICK_MIN_DY));
+          if (dismiss) {
+            if (scReducedMotion()) {
+              scSheetEl.style.transform = ""; scSheetEl.style.transition = ""; scSheetEl.style.opacity = "";
+              closeShortcutsSheet();
+              return;
+            }
+            scSheetEl.style.transition = "transform .26s ease-in, opacity .26s ease-in";
+            scSheetEl.style.transform = "translateY(" + scSheetEl.offsetHeight + "px)";
+            scSheetEl.style.opacity = "0";
+            setTimeout(function () {
+              closeShortcutsSheet();
+              scSheetEl.style.transform = ""; scSheetEl.style.transition = ""; scSheetEl.style.opacity = "";
+            }, 270);
+          } else if (scReducedMotion()) {
+            scSheetEl.style.transform = ""; scSheetEl.style.transition = "";
+          } else {
+            scSheetEl.style.transition = "transform .38s var(--spring)";
+            scSheetEl.style.transform = "translateY(0px)";
+            setTimeout(function () {
+              if (!scSheetEl.classList.contains("sc-dragging")) { scSheetEl.style.transform = ""; scSheetEl.style.transition = ""; }
+            }, 400);
+          }
+        }
+        scSheetEl.addEventListener("pointerup", function (e) { scDragEnd(e, false); });
+        scSheetEl.addEventListener("pointercancel", function (e) { scDragEnd(e, true); });
+      }
       document.querySelectorAll(".sc-row").forEach(function (row) {
         row.addEventListener("click", function () {
           scCaptureAction = row.dataset.sc;
@@ -10690,15 +11060,39 @@
          nenhum") e confere o resultado — se a abertura não valeu,
          tenta UMA vez mais em seguida. Um pedido anotado antes da
          montagem (o gancho provisório do head) é atendido pelo fim
-         da montagem, ver o fim do script. */
+         da montagem, ver o fim do script.
+         CLIQUE DE INTERFACE NESTA ENTRADA (v135, pedido do
+         Jonas): entrar nos Ajustes pelo Dock NÃO clicava — o
+         clique morava só nos handlers dos botões internos, e as
+         entradas deliberadas da moldura chamam a abertura direto.
+         Agora o clique sai DAQUI, da entrada compartilhada,
+         quando os Ajustes de fato abrem (não estavam abertos),
+         com o MESMO sequenciamento dos botões "k": playUiClick()
+         na hora, ou +150 ms se havia tom soando ou o metrônomo
+         tocando antes da troca (o estado é capturado ANTES de
+         openSettings(), que para o metrônomo). Se a primeira
+         tentativa não abrir e a retentativa de 300 ms abrir, o
+         clique sai nela — uma vez só. Por isso a engrenagem da
+         web NÃO clica mais por conta própria (ver o handler dela):
+         o clique vem desta entrada, nos dois caminhos. O
+         playUiClick já respeita o interruptor Som dos Ajustes. */
       window.__kommaOpenSettings = function () {
         window.__kommaOpenSettingsPending = false;
+        var wasOpen = settingsOpen;
+        var wasSounding = !!toneNodes || metro.playing;
         cancelModeReturnRecheck();
         openSettings();
-        if (!settingsOpen) {
+        if (settingsOpen && !wasOpen) {
+          if (wasSounding) setTimeout(playUiClick, 150);
+          else playUiClick();
+        } else if (!settingsOpen) {
           setTimeout(function () {
             cancelModeReturnRecheck();
             openSettings();
+            if (settingsOpen) {
+              if (wasSounding) setTimeout(playUiClick, 150);
+              else playUiClick();
+            }
           }, 300);
         }
       };
@@ -10811,8 +11205,25 @@
           // Entrada deliberada, como a dos Ajustes: cancela uma
           // reconferência de volta pendente em vez de ser
           // descartada por ela (o openMetronome a respeitaria).
+          // CLIQUE DE INTERFACE NESTA ENTRADA (v135, pedido do
+          // Jonas): o openMetronome não clica — quem entrava pelo
+          // Dock trocava de modo em silêncio, diferente do cartão
+          // da tela de escolha. O clique sai DAQUI, do
+          // despachante, só quando houve troca de fato (não
+          // estava no metrônomo e ele abriu): playUiClick() na
+          // hora, ou +150 ms se havia tom soando (o estado é
+          // capturado ANTES de openMetronome(), como faz o
+          // handler do cartão waitMetroBtn). O deslize entre
+          // telas na web usa este mesmo despachante e ganha o
+          // clique junto, sem tratamento separado.
           cancelModeReturnRecheck();
+          var wasInMetro = metroOpen;
+          var wasSoundingMetro = !!toneNodes;
           openMetronome();
+          if (!wasInMetro && metroOpen) {
+            if (wasSoundingMetro) setTimeout(playUiClick, 150);
+            else playUiClick();
+          }
           return;
         }
         if (d === "afinador") { openTunerFromOutside(); return; }
@@ -11385,8 +11796,9 @@
         gearBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
         gearBtn.addEventListener("click", function (e) {
           e.stopPropagation(); e.preventDefault();
+          // v135: SEM playUiClick aqui — o clique vem da entrada
+          // compartilhada (__kommaOpenSettings), senão dobraria.
           window.__kommaOpenSettings();
-          playUiClick();
         });
       })();
       /* (O mecanismo de altura standalone da v39 — classe "standalone"
