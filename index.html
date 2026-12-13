@@ -911,10 +911,8 @@
         transition: background .18s ease, transform .12s ease;
       }
       .qa-btn:active { transform: scale(0.94); }
-      .qa-btn .qa-freq { font-size: 30px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.08; font-variant-numeric: tabular-nums; }
-      .qa-btn .qa-unit { font-size: 13px; font-weight: 600; color: var(--text-dim); }
+      .qa-btn .qa-freq { font-size: 30px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.08; font-variant-numeric: tabular-nums; }
       .qa-btn.current { background: var(--blue); color: #fff; }
-      .qa-btn.current .qa-unit { color: rgba(255, 255, 255, 0.85); }
       .string-btn.playing {
         background: var(--blue);
       }
@@ -2152,18 +2150,20 @@
 
       <div class="strings-viewport tuner-zone" id="stringsViewport">
         <div class="strings violin" id="stringsGrid"></div>
-        <!-- Lá rápido: SÓ na tela de escolha (o <main> em
+        <!-- Cartões do Lá: SÓ na tela de escolha (o <main> em
              choice-mode), esta caixa mostra estes quatro botões
-             no lugar da grade de cordas — tocar num deles abre o
-             afinador já com aquele Lá (ver a fiação no script).
-             Na página do afinador, a grade de cordas é a de
-             sempre e este cartão não aparece. -->
+             no lugar da grade de cordas — tocar num deles só
+             emite o Lá naquela frequência, com o comportamento
+             das notas das cordas, sem sair da tela inicial e sem
+             mexer no Lá de referência do afinador (ver a fiação
+             no script). Na página do afinador, a grade de cordas
+             é a de sempre e estes cartões não aparecem. -->
         <div class="quick-a" id="quickA">
           <div class="quick-a-grid">
-            <button type="button" class="qa-btn current" data-a4="440"><span class="qa-freq">440</span><span class="qa-unit">Hz</span></button>
-            <button type="button" class="qa-btn" data-a4="442"><span class="qa-freq">442</span><span class="qa-unit">Hz</span></button>
-            <button type="button" class="qa-btn" data-a4="415"><span class="qa-freq">415</span><span class="qa-unit">Hz</span></button>
-            <button type="button" class="qa-btn" data-a4="430"><span class="qa-freq">430</span><span class="qa-unit">Hz</span></button>
+            <button type="button" class="qa-btn current" data-a4="440"><span class="qa-freq">440</span></button>
+            <button type="button" class="qa-btn" data-a4="442"><span class="qa-freq">442</span></button>
+            <button type="button" class="qa-btn" data-a4="415"><span class="qa-freq">415</span></button>
+            <button type="button" class="qa-btn" data-a4="430"><span class="qa-freq">430</span></button>
           </div>
         </div>
       </div>
@@ -3651,6 +3651,11 @@
       }
 
       function showToneDisplay(freq) {
+        // Tom dos cartões do Lá da tela inicial (chave "qa:…"):
+        // o visor NÃO sai da espera e a tela inicial fica exatamente
+        // como está — só o som toca, como nas notas das cordas,
+        // mas sem mostrar nota nenhuma nem trocar de tela.
+        if (playingKey && playingKey.indexOf("qa:") === 0) return;
         if (displayEl) displayEl.classList.remove("is-waiting");
         syncChoiceCard();
         noteShown = false;
@@ -4810,6 +4815,18 @@
       function reactivateHeldCapture() {
         cancelPendingExitSuspend(); // voltou dentro da janela da saída: o contexto não dorme
         if (!streamAlive()) return false;
+        // Entrar no afinador encerra o tom dos cartões do Lá da
+        // tela inicial: ele é só da escolha e não atravessa a
+        // entrada (o tom de corda, de chave "midi:…", segue o
+        // caminho de sempre e não é tocado aqui). O
+        // toneSwitching segura a readquisição automática que o
+        // stopTone dispararia — quem religa as trilhas é a
+        // reativação logo abaixo.
+        if (toneNodes && playingKey && playingKey.indexOf("qa:") === 0) {
+          toneSwitching = true;
+          stopTone(true);
+          toneSwitching = false;
+        }
         micReleasedForTone = false;
         enableMicTracks();
         ensureCtx();
@@ -5861,6 +5878,16 @@
             // desta captura tiver cortado o tom no meio, ele é
             // redisparado sobre o contexto assentado — o primeiro
             // toque soa a nota, sem toque morto.
+            // EXCEÇÃO: o tom dos cartões do Lá da tela inicial
+            // (chave "qa:…") NÃO atravessa a entrada no afinador —
+            // ele para aqui, na chegada da captura, em vez de ser
+            // preservado como o tom de corda acima.
+            if (toneNodes && playingKey && playingKey.indexOf("qa:") === 0) {
+              toneSwitching = true;
+              stopTone(true);
+              toneSwitching = false;
+              micReleasedForTone = false;
+            }
             if (toneNodes) { micReleasedForTone = false; releaseMicForTone(); scheduleToneSettleCheck(0); }
             if (!toneNodes) setDisplayIdle();
             startLoop();
@@ -5952,7 +5979,10 @@
         // escolha/afinador, nos caminhos de sempre.
         if (settingsOpen) return;
         var t = e && e.target;
-        if (t && t.closest && t.closest("#waitMetroBtn, #modeMetroBtn, #brandKBtn, #choiceSettingsBtn")) return;
+        // Os cartões do Lá da tela inicial (.qa-btn) também são
+        // poupados: o toque neles só toca/para o tom daquela
+        // frequência, sem armar a escuta e sem sair da escolha.
+        if (t && t.closest && t.closest("#waitMetroBtn, #modeMetroBtn, #brandKBtn, #choiceSettingsBtn, .qa-btn")) return;
         // EXPERIMENTO DIAGNÓSTICO (2026-12-11): o DIAPASÃO também é
         // poupado aqui — o toque nele NÃO arma a escuta por este
         // handler global. Quem pede o microfone é o handler de clique
@@ -7134,6 +7164,12 @@
         hideSettingsScreen();
         buzz([18, 35, 18]); // troca de modo: pulso de confirmação (v77)
         metroStop();
+        // O tom dos cartões do Lá da tela inicial (chave "qa:…")
+        // para ao sair da escolha pro metrônomo — parada explícita
+        // aqui porque a pausa da escuta abaixo retorna cedo quando
+        // a escuta nunca armou (o caso comum de quem só tocou o
+        // Lá na inicial), e o tom não pode atravessar a troca.
+        if (toneNodes && playingKey && playingKey.indexOf("qa:") === 0) stopTone(true);
         stopListeningForLeave(true);
         // O CONTEXTO NÃO DORME NO METRÔNOMO (v67 — a causa provável
         // do "track ended"): a pausa acima agenda o suspend pra
@@ -7949,30 +7985,31 @@
       // O pedido vem ANTES do click: tocar o som primeiro criaria/
       // retomaria o AudioContext antes do getUserMedia — a ordem que
       // a correção de 2026-12-11 eliminou de todos os caminhos.
-      // Lá rápido (tela de escolha): tocar numa frequência abre
-      // o afinador já com aquele Lá — pelo destino "la"
-      // (window.__kommaAbrirDestino, o mesmo gancho dos widgets),
-      // que define o Lá pelo setA4 (o caminho do slider: número,
-      // posição do slider, frequências das cordas e reafinação
-      // do tom) e entra no afinador pelo cartão do diapasão, com
-      // o pedido de microfone no primeiro toque e a reativação
-      // da captura mantida — o mesmo fluxo de entrada de sempre.
-      // E TOCA O LÁ NA HORA (pedido do Jonas): o tom de
-      // referência daquela frequência, pelo mesmo motor dos
-      // cartões de corda (startTone, com a chave do Lá 4 —
-      // "midi:69" —, que acende a corda Lá onde ela existe e se
-      // comporta igual ao toque nela: visor no tom, microfone
-      // liberado durante o tom e rearmado ao parar). A ORDEM
-      // importa: o destino sai PRIMEIRO (o pedido do microfone
-      // dentro dele) e o tom vem depois, no mesmo gesto — a
-      // mesma ordem dos toques nas cordas e do aviso do
-      // microfone (tocar som antes do getUserMedia é a ordem
-      // que a correção de 2026-12-11 eliminou).
+      // Cartões do Lá (tela de escolha): o toque SÓ emite o som
+      // do Lá na frequência do cartão — e nada mais (correção do
+      // Jonas): NÃO abre o afinador, NÃO pede microfone (o
+      // pointerdown dos cartões é poupado pelo handler global que
+      // arma a escuta) e NÃO altera o Lá de referência do
+      // afinador (nada de setA4: slider, cordas e tons da página
+      // de afinação ficam exatamente como estavam).
+      // O comportamento é EXATAMENTE o das notas das cordas,
+      // pelo mesmo caminho (toggleTone → startTone/stopTone, o
+      // mesmo motor e o mesmo som): o tom é contínuo — apertou,
+      // fica soando sem parar; apertou o MESMO cartão de novo,
+      // para; apertou OUTRO cartão, troca pra frequência dele,
+      // também contínua. A chave é própria de cada cartão
+      // ("qa:440", "qa:442", "qa:415", "qa:430") — é ela que faz
+      // o mesmo-cartão parar e o outro-cartão trocar (com a
+      // chave única do Lá, qualquer segundo toque pararia), e é
+      // ela que o showToneDisplay reconhece pra não tirar o
+      // visor da espera: a tela inicial não muda em nada.
+      // Ao sair da tela inicial (afinador ou metrônomo), o tom
+      // para — ver openMetronome, reactivateHeldCapture e as
+      // chegadas de captura do startListening e do diapasão.
       document.querySelectorAll(".qa-btn").forEach(function (b) {
         b.addEventListener("click", function () {
           var f = Number(b.dataset.a4);
-          window.__kommaAbrirDestino("la", f);
-          startTone(f, "midi:69");
+          toggleTone(f, "qa:" + f);
         });
       });
       syncQuickA();
@@ -8073,6 +8110,15 @@
             // Conferência de assentamento (v70): idem ao
             // startListening — tom cortado pelo nascimento da
             // captura é redisparado; o primeiro toque soa a nota.
+            // EXCEÇÃO: idem ao startListening — o tom dos cartões
+            // do Lá da tela inicial (chave "qa:…") para na entrada
+            // no afinador, sem ser preservado como o tom de corda.
+            if (toneNodes && playingKey && playingKey.indexOf("qa:") === 0) {
+              toneSwitching = true;
+              stopTone(true);
+              toneSwitching = false;
+              micReleasedForTone = false;
+            }
             if (toneNodes) { micReleasedForTone = false; releaseMicForTone(); scheduleToneSettleCheck(0); }
             if (!toneNodes) setDisplayIdle();
             startLoop();
