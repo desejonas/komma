@@ -4659,7 +4659,7 @@
       } catch (e) { /* sem matchMedia: sem aviso de tema do sistema */ }
       /* VERSÕES NO RODAPÉ DOS AJUSTES (pedido do Jonas): o selo
          discreto ABAIXO do crédito mostra as DUAS versões, no
-         formato compacto de siglas — "VP 116 · VM 38": VP é a
+         formato compacto de siglas — "VP 132 · VM 38": VP é a
          versão da PÁGINA, gravada AQUI no código a cada versão
          nova da página (o selo precisa aparecer também onde não
          há sw.js vizinho servido — no artefato publicado só
@@ -4672,13 +4672,13 @@
          o gancho window.__kommaVersaoMoldura(numero) ao
          carregar — só o número (ex.: "38"). Na web, sem
          moldura, ninguém chama o gancho e o selo mostra só
-         "VP 116", sem texto sobrando nem espaço vazio. Se a
+         "VP 132", sem texto sobrando nem espaço vazio. Se a
          moldura chamar o gancho com os Ajustes já abertos, o
          selo atualiza na hora (a chamada redesenha o rodapé).
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "131";
+      var kommaPageVersionNum = "132";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -4709,7 +4709,7 @@
         window.__kommaVersaoMoldura(pendingFrameVersion);
       }
       /* Desenho inicial do selo: a versão da página já é
-         conhecida (gravada acima), então o "VP 116" aparece
+         conhecida (gravada acima), então o "VP 132" aparece
          desde a montagem — sem depender do fetch do sw.js nem
          de a moldura chamar o gancho. */
       renderKommaVersions();
@@ -7610,6 +7610,18 @@
          O próximo toque é uma partida fria de verdade, igual a
          fechar e abrir: contexto novo, pedido novo. */
       function resetMicStateForBfcache() {
+        // ROTA NATIVA (v132): não há grafo web pra desmontar nem
+        // contexto de captura pra fechar — a escuta nativa armada
+        // SEGUE armada (a intenção não se perde numa restauração)
+        // e o motor é religado pelo re-post do "iniciar" quando a
+        // página estiver visível no afinador; desarmada, nada a
+        // fazer. Nenhuma flag web é tocada nesta rota.
+        if (kommaNativeCapture()) {
+          micAttemptSeq++; // invalida qualquer tentativa pendente da vida anterior da página
+          cancelModeReturnRecheck();
+          if (nativeArmed && document.visibilityState === "visible" && !metroOpen && !settingsOpen) nativeMicPost("iniciar");
+          return;
+        }
         micAttemptSeq++; // invalida qualquer tentativa pendente da vida anterior da página
         clearTimeout(micWatchdogTimer);
         cancelModeReturnRecheck(); // v81: idem à tentativa pendente — a reconferência de volta é da vida anterior da página
@@ -7653,6 +7665,10 @@
          curou (havia estado velho). Checada ao voltar pra página
          (pageshow / visibilitychange para visível). */
       function healStaleListeningState() {
+        // ROTA NATIVA (v132): não há stream nem trilhas web pra
+        // apodrecer — "escutando" sem micStream é o estado NORMAL
+        // desta rota, nunca um estado velho a curar.
+        if (kommaNativeCapture()) return false;
         if (!listening) return false;
         var stale = false;
         // Motivo da cura, pro diagnóstico temporário da faixa (v39):
@@ -7868,6 +7884,13 @@
          com stopListeningForLeave, sem fechar o contexto — sair da
          vista não é sair da página. */
       function releaseCaptureOnPageExit() {
+        // ROTA NATIVA (v132): a página está saindo de verdade — a
+        // captura da casca é desligada pelo "parar" e a intenção
+        // cai junto (a página seguinte nasce desarmada, como na
+        // rota web). O restante da liberação web segue abaixo,
+        // inócuo nesta rota (sem stream; o contexto de som fecha
+        // como sempre na saída).
+        if (kommaNativeCapture()) stopNativeListening();
         metroStop(); // a página está saindo: o clique do metrônomo para junto
         cancelPendingExitSuspend(); // o contexto vai FECHAR: nenhum suspend agendado resta
         listening = false;
@@ -7937,6 +7960,19 @@
          O valor é medido ANTES da desmontagem e a função segue
          sem lançar exceções pra casca, aconteça o que acontecer. */
       window.__kommaReleaseForExit = function () {
+        // ROTA NATIVA (v132): não há captura WEB pra soltar, então
+        // nada de liberação nem de reconstrução pedida (o retorno
+        // é false) — o clique do metrônomo para, o motor nativo
+        // recebe o "parar" e a escuta segue ARMADA: na volta ao
+        // primeiro plano, o "iniciar" é re-postado pelo
+        // visibilitychange/pageshow, sem tela de escolha no meio.
+        if (kommaNativeCapture()) {
+          try {
+            metroStop();
+            if (nativeArmed) nativeMicPost("parar");
+          } catch (e) { /* melhor esforço: nunca lança pra casca */ }
+          return false;
+        }
         var hadCapture = false;
         try {
           hadCapture = !!(micStream || micSource || analyser || listening);
@@ -7987,6 +8023,7 @@
         buzz([18, 35, 18]); // troca de modo: pulso de confirmação (v77)
         micPausedByLeave = true;
         if (toneNodes) stopTone(true);
+        if (kommaNativeCapture()) stopNativeListening(); // rota nativa (v132): sair do afinador posta o "parar" da casca
         stopListeningForLeave(true);
         cancelPendingExitSuspend(); // v72: o suspend agendado da saída NÃO vale na tela de escolha — o contexto segue acordado, igual ao metrônomo
         micNeedsTap = true;
@@ -8010,8 +8047,140 @@
         startListening(true);
       }
 
+      /* ===== ROTA NATIVA DE CAPTURA (v132 — Fase 2 do microfone) =====
+         Contrato com a casca (moldura v47): quando o app tem
+         captura NATIVA, ele injeta window.__kommaCapturaNativa =
+         true ao ficar pronto. Nessa rota, quem captura o
+         microfone é a PRÓPRIA casca, em código nativo — a página
+         nunca chama getUserMedia: ela liga e desliga a captura
+         pelo canal de sempre (window.webkit.messageHandlers
+         .kommaEventos, via kommaPost), postando
+         { tipo: "micNativo", acao: "iniciar" } pra ligar e
+         { tipo: "micNativo", acao: "parar" } pra desligar, e a
+         casca devolve a frequência bruta detectada chamando
+         window.__kommaNotaNativa({ freq, nivel, confianca }) a
+         cada ~50–80 ms (freq 0 = sem pitch). A matemática de
+         nota/cents segue TODA na página: as frequências nativas
+         entram no MESMO pipeline de exibição da rota web
+         (validade 40–4000 Hz, mediana das últimas 5 leituras em
+         freqHistory, updateDisplay com a mediana — nome da nota,
+         Hz, cents contra o Lá escolhido, régua/agulha, cor dos
+         cartões de corda, háptica e transposições dos sopros).
+         Sem captura web, some o caminho de morte dela nesta
+         rota: nada de faixa de microfone bloqueado, nada de
+         evento capturaTravada, nada de reconstrução pedida — se
+         as notas pararem de chegar, o mostrador só vai ao
+         repouso pela regra dos 2 s (a vigia abaixo) e a escuta
+         continua ARMADA. O som do app (tons, metrônomo) segue
+         WebAudio como sempre; o metrônomo não usa microfone.
+         SEM a flag (rota web, página aberta no navegador ou
+         moldura antiga), NADA muda: getUserMedia e toda a escada
+         atual seguem exatamente como estão — a flag é lida na
+         hora de cada uso, nunca guardada, porque a casca a
+         injeta quando fica pronta. */
+      function kommaNativeCapture() {
+        try { return !!window.__kommaCapturaNativa; } catch (e) { return false; }
+      }
+      var nativeArmed = false;    // a escuta nativa está ARMADA: "iniciar" postado e notas esperadas — a intenção sobrevive ao segundo plano (a casca para o motor no fundo; na volta, o "iniciar" é re-postado)
+      var nativeIdleTimer = null; // vigia do repouso de 2 s da rota nativa: as notas podem parar de chegar sem callback nenhum, então a regra é conferida por timer, não só na chegada de leituras
+      function nativeMicPost(acao) {
+        kommaPost({ tipo: "micNativo", acao: acao });
+      }
+      /* Arma a escuta nativa: o equivalente, nesta rota, de toda
+         a chegada de um stream web — flags no mesmo estado de
+         uma escuta web recém-armada, mostrador no repouso e o
+         "iniciar" postado pra casca. O tom dos cartões do Lá da
+         tela inicial (chave "qa:…") para na entrada, como nas
+         chegadas de captura web; um tom de corda segue tocando
+         e, enquanto ele toca, as leituras nativas são ignoradas
+         (a análise pausa com tom, igual ao loop web). */
+      function startNativeListening() {
+        cancelPendingExitSuspend(); // retomada da escuta (v60): nenhum suspend agendado pode cair depois dela
+        if (toneNodes && playingKey && playingKey.indexOf("qa:") === 0) {
+          toneSwitching = true;
+          stopTone(true);
+          toneSwitching = false;
+        }
+        nativeArmed = true;
+        listening = true;
+        micEverGranted = true; // nesta rota, a "concessão" é a captura nativa armada: os caminhos que a leem (volta do metrônomo, tom) se comportam como com a captura web concedida
+        micDenied = false;
+        micNeedsTap = false;
+        micPausedByLeave = false;
+        micReacquireOnReturn = false;
+        freqHistory = [];
+        setMicStatus("on", T.micOn);
+        if (!toneNodes) setDisplayIdle();
+        nativeMicPost("iniciar");
+        startNativeIdleWatch();
+        return true;
+      }
+      /* Desarma a escuta nativa (saídas deliberadas de tela:
+         escolha, metrônomo, Ajustes, reinicialização, saída da
+         página): posta o "parar" e derruba a intenção — a volta
+         ao afinador rearma pelos caminhos de sempre. */
+      function stopNativeListening() {
+        if (nativeArmed) nativeMicPost("parar");
+        nativeArmed = false;
+        listening = false;
+        stopNativeIdleWatch();
+      }
+      function startNativeIdleWatch() {
+        stopNativeIdleWatch();
+        nativeIdleTimer = setInterval(nativeIdleCheck, 250);
+      }
+      function stopNativeIdleWatch() {
+        if (nativeIdleTimer) { clearInterval(nativeIdleTimer); nativeIdleTimer = null; }
+      }
+      /* A regra dos 2 s da rota nativa: sem leitura válida nova
+         por mais de 2 s, a leitura se apaga e o display volta a
+         esperar — a MESMA regra do loop web (lá, dentro do
+         detectLoop; aqui, por timer, porque a ausência de
+         leituras não gera callback nenhum). A escuta NÃO desarma:
+         só o mostrador repousa. */
+      function nativeIdleCheck() {
+        if (!nativeArmed || toneNodes) return;
+        if (noteShown && Date.now() - lastNoteAt > 2000) {
+          noteShown = false;
+          freqHistory = [];
+          displayCents = 0;
+          setDisplayIdle();
+        }
+      }
+      /* A porta de entrada das frequências da casca: cada
+         leitura entra no pipeline de exibição EXATAMENTE como
+         uma leitura do YIN no loop web — validade 40–4000 Hz,
+         lastNoteAt só anda com leitura válida, mediana das
+         últimas 5 em freqHistory e updateDisplay com a mediana.
+         freq 0 (ou inválida) é silêncio: nada anda, e quem apaga
+         a leitura vencida é a regra dos 2 s (nativeIdleCheck).
+         Leitura com a escuta desarmada é ignorada, e com um tom
+         do app tocando também (a análise pausa com tom, como no
+         loop web — senão o afinador mediria o próprio tom). */
+      window.__kommaNotaNativa = function (dados) {
+        if (!kommaNativeCapture() || !nativeArmed) return;
+        if (toneNodes) return;
+        var f = dados ? Number(dados.freq) : 0;
+        if (f > 0 && f >= 40 && f <= 4000) {
+          lastNoteAt = Date.now();
+          freqHistory.push(f);
+          if (freqHistory.length > 5) freqHistory.shift();
+          var sorted = freqHistory.slice().sort(function (a, b) { return a - b; });
+          if (!noteShown) buzz([30, 45, 30]); // "achei": primeira nota detectada após o silêncio (v77)
+          updateDisplay(sorted[Math.floor(sorted.length / 2)]);
+        }
+      };
+
       function startListening(fromUserTap) {
         cancelPendingExitSuspend(); // volta dentro da janela da saída: o suspend agendado não vale mais
+        // ROTA NATIVA (v132): com a captura da casca, armar a
+        // escuta é postar o "iniciar" — NENHUM getUserMedia é
+        // chamado nesta rota, e todo o caminho web abaixo (escada,
+        // faixa de bloqueio, capturaTravada) fica fora do alcance.
+        // Todos os pontos que ligam a escuta passam por aqui (o
+        // toque na página, a faixa, a volta da pausa, as
+        // reaquisições), então este desvio os cobre de uma vez.
+        if (kommaNativeCapture()) { startNativeListening(); return; }
         // ORDEM DO PEDIDO (correção de 2026-12-11): o getUserMedia é a
         // PRIMEIRA operação real desta função — chamado de forma
         // síncrona, ainda dentro do gesto do usuário, antes de criar
@@ -8205,10 +8374,26 @@
       document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "hidden" || document.hidden) {
           metroStop(); // o clique do metrônomo não atravessa a saída da vista
+          // ROTA NATIVA (v132): ir ao segundo plano NÃO desarma a
+          // escuta nem manda o visor pra tela de escolha — a casca
+          // para o motor no fundo (o "parar" é postado por
+          // simetria do contrato) e a escuta segue ARMADA na
+          // página; na volta ao primeiro plano, o "iniciar" é
+          // re-postado (ramo do visível, abaixo).
+          if (kommaNativeCapture()) { if (nativeArmed) nativeMicPost("parar"); return; }
           // Suspend adiado (v59): um tom soando sai no fade curto
           // antes de o contexto dormir — nunca cortado no meio.
           stopListeningForLeave(true);
         } else if (document.visibilityState === "visible") {
+          // ROTA NATIVA (v132): a volta do segundo plano religa o
+          // motor da casca com o re-post do "iniciar" quando a
+          // escuta está armada e o afinador é a tela vigente —
+          // sem toque nenhum e sem passar pela tela de escolha.
+          if (kommaNativeCapture()) {
+            if (nativeArmed && !metroOpen && !settingsOpen) startNativeListening();
+            else resumeAudio();
+            return;
+          }
           // AUTOCURA (v37): "escutando" com trilhas mortas volta à espera.
           if (healStaleListeningState()) return;
           if (micPausedByLeave) {
@@ -8227,6 +8412,13 @@
         // microfone e do contexto de áudio, para o próximo toque ser
         // uma partida fria, como fechar e abrir.
         if (e && e.persisted) { resetMicStateForBfcache(); return; }
+        // ROTA NATIVA (v132): idem ao visibilitychange — voltando
+        // à página com a escuta armada e o afinador na tela, o
+        // motor da casca é religado pelo re-post do "iniciar".
+        if (kommaNativeCapture()) {
+          if (nativeArmed && document.visibilityState === "visible" && !metroOpen && !settingsOpen) startNativeListening();
+          return;
+        }
         // AUTOCURA (v37): idem à checagem do visibilitychange.
         if (healStaleListeningState()) return;
         // Idem: voltar à página não pede o microfone; só um toque pede.
@@ -8424,6 +8616,10 @@
           toneSwitching = false;
         }
         micReleasedForTone = false;
+        // ROTA NATIVA (v132): a reinicialização também desliga a
+        // captura da casca (posta o "parar" e desarma a intenção) —
+        // o próximo toque no diapasão rearma do zero, como na web.
+        if (kommaNativeCapture()) stopNativeListening();
         // CAPTURA ENCERRADA POR INTEIRO: o loop de análise para,
         // todas as trilhas param e o grafo (fonte, ganho e
         // analisador) desmonta — a mesma desmontagem do stop
@@ -9828,6 +10024,7 @@
         // a escuta nunca armou (o caso comum de quem só tocou o
         // Lá na inicial), e o tom não pode atravessar a troca.
         if (toneNodes && playingKey && playingKey.indexOf("qa:") === 0) stopTone(true);
+        if (kommaNativeCapture()) stopNativeListening(); // rota nativa (v132): sair do afinador posta o "parar" da casca
         stopListeningForLeave(true);
         // O CONTEXTO NÃO DORME NO METRÔNOMO (v67 — a causa provável
         // do "track ended"): a pausa acima agenda o suspend pra
@@ -9995,6 +10192,17 @@
         metroOpen = false;
         metroMain.classList.remove("metro-mode");
         metroScreen.hidden = true;
+        // ROTA NATIVA (v132): não há captura web mantida pra
+        // reativar nem pedido pra fazer — com a escuta já
+        // concedida nesta sessão, a volta ao afinador rearma a
+        // captura da casca pelo "iniciar"; sem concessão ainda, o
+        // visor de espera, exatamente como na rota web.
+        if (toTuner && kommaNativeCapture()) {
+          if (micEverGranted) startNativeListening();
+          else fallBackToWaitingOnModeReturn();
+          reportKommaMode();
+          return;
+        }
         var heldReactivated = false;
         if (toTuner && micEverGranted && streamAlive()) {
           // Volta do metrônomo pro afinador (v60): cancela e
@@ -10255,6 +10463,7 @@
         // captura mantida viva — e o suspend agendado da pausa é
         // cancelado, como na escolha e no metrônomo (v67/v72).
         try {
+          if (kommaNativeCapture()) stopNativeListening(); // rota nativa (v132): sair do afinador posta o "parar" da casca
           stopListeningForLeave(true);
           cancelPendingExitSuspend();
         } catch (e) { /* a pausa falhou no ambiente: a tela de Ajustes segue aberta */ }
@@ -10801,6 +11010,11 @@
       // (attachStream), a interface do afinador abre e o loop de
       // detecção começa.
       el("waitTunerBtn").addEventListener("click", function () {
+        // ROTA NATIVA (v132): sem pedido web nenhum — o toque no
+        // diapasão só arma a escuta nativa (posta o "iniciar") e
+        // o afinador abre; o clique soa como retorno do aperto,
+        // como nos demais controles. NENHUM getUserMedia aqui.
+        if (kommaNativeCapture()) { startNativeListening(); playUiClick(); return; }
         // Captura já concedida e MANTIDA viva nesta página (a escuta
         // só estava pausada na tela de escolha): tocar no diapasão de
         // novo NÃO faz pedido novo — reativa as trilhas, retoma o
