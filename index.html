@@ -523,7 +523,14 @@
          atrás do glifo, como nos demais botões do app. */
       .mode-btn:active { transform: scale(0.92); }
       .mode-btn svg { width: 36.6px; height: 36.6px; display: block; }
-      .display.is-waiting .mode-btn { display: none; }
+      /* FORA DA HIT-TESTING NA ESCOLHA (correção do Jonas): na
+         tela inicial o botão de canto NÃO existe — some do
+         layout (display: none) E da hit-testing
+         (pointer-events: none), pra nenhuma cascata o traga de
+         volta tocável-mas-invisível. O canto da escolha fica
+         sem botão nenhum (ver também a zona morta do canto na
+         camada de espera, junto de .waiting-choice). */
+      .display.is-waiting .mode-btn { display: none; pointer-events: none; }
       /* Botão de ENGRENAGEM da tela de escolha — SÓ NA WEB ABERTA
          (restaurado a pedido do Jonas): dentro do app, o acesso
          aos Ajustes é só pelo dock nativo e este botão NÃO existe
@@ -542,7 +549,12 @@
         width: 44px; height: 44px; min-height: 44px; border-radius: 50%;
         border: none; background: transparent; padding: 0;
         color: var(--text-dim); cursor: pointer; font-family: inherit;
-        display: none; align-items: center; justify-content: center;
+        /* Escondida (fora da web aberta), ela também sai da
+           hit-testing (pointer-events: none): botão invisível
+           nunca é tocável, em contexto nenhum. A regra da web
+           aberta, que a mostra, devolve o pointer-events junto. */
+        display: none; pointer-events: none;
+        align-items: center; justify-content: center;
         transition: transform .12s ease;
       }
       .gear-btn:active { transform: scale(0.92); }
@@ -562,7 +574,7 @@
         -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
         -webkit-mask-position: center; mask-position: center;
       }
-      html.web-open .display.is-waiting .gear-btn { display: flex; }
+      html.web-open .display.is-waiting .gear-btn { display: flex; pointer-events: auto; }
       .note-row { display: flex; align-items: baseline; justify-content: center; gap: 6px; }
       .note-letter {
         font-size: 68px; font-weight: 700; letter-spacing: -0.03em; line-height: 1;
@@ -682,6 +694,29 @@
         color: var(--text);
       }
       .display.is-waiting .waiting-choice { display: flex; }
+      /* CANTO SUPERIOR DIREITO MORTO NA ESCOLHA (correção do
+         Jonas): na tela inicial, esse canto — a caixa de 44×44
+         dos botões-gêmeos (topo 10px, 12px da direita) — NÃO tem
+         botão nenhum. Sem esta zona morta, o toque no canto vazio
+         caía no botão da metade direita da camada de espera
+         (cuja área cobre o cartão inteiro, embora o ícone dele
+         more no centro da metade) e abria o metrônomo como um
+         botão invisível de canto. A zona morta é um pseudo-
+         elemento da própria camada de espera: cobre exatamente
+         a caixa do canto, acima dos botões das metades DENTRO
+         da camada (z-index local), e engole o toque sem fazer
+         nada — não é botão, não tem handler, não foca. Ela vive
+         ABAIXO dos botões de canto de verdade do visor (z-index
+         2, irmãos da camada no .display): na web aberta, a
+         engrenagem visível segue recebendo o toque do canto,
+         como hoje; no app, onde ela e o botão de modo estão
+         fora da hit-testing (ver .gear-btn e .mode-btn acima),
+         o canto fica simplesmente morto. Vale em qualquer
+         contexto e orientação: a caixa do canto é a mesma. */
+      .waiting-choice::after {
+        content: ""; position: absolute; top: 10px; right: 12px; z-index: 1;
+        width: 44px; height: 44px; pointer-events: auto; cursor: default;
+      }
       /* Cada botão ocupa exatamente a SUA metade do cartão (flex: 1)
          e centra o ícone dentro dela: no celular, metade esquerda e
          metade direita; no desktop, metade de cima e metade de baixo.
@@ -1016,6 +1051,9 @@
       .string-btn.playing .s-sub { color: rgba(255,255,255,0.85); }
       .string-btn.playing .s-hz { color: rgba(255,255,255,0.65); }
       .string-btn.playing .s-note small { color: rgba(255,255,255,0.75); }
+      /* Cartão da corda/nota DETECTADA dentro da faixa de
+         afinado: o verde de sempre (o feedback de "afinado" já
+         existente — ver markDetectedString). */
       .string-btn.detected {
         background: var(--green);
         color: #000;
@@ -1023,6 +1061,26 @@
       .string-btn.detected .s-note small { color: rgba(0,0,0,0.65); }
       .string-btn.detected .s-sub { color: rgba(0,0,0,0.78); }
       .string-btn.detected .s-hz { color: rgba(0,0,0,0.58); }
+      /* Cartão da corda/nota detectada DESAFINADA (pedido do
+         Jonas): enquanto há altura detectada correspondente a
+         este cartão e o desvio está FORA da faixa de afinado
+         (a mesma tolerância que acende o verde: |cents| ≤ 5),
+         o cartão fica VERMELHO — o vermelho do sistema de cores
+         do app (--red: #ff3b30 no escuro; no claro, o tom mais
+         profundo pareado dele), com o texto em branco legível
+         nos dois temas. Entrou na faixa, o vermelho sai e vale
+         o verde .detected; sem altura detectada, nenhum cartão
+         acende (markDetectedString(-1) limpa as duas classes).
+         As duas classes são mutuamente exclusivas e só mudam
+         cor de fundo e de texto — padding, altura e layout do
+         cartão são os mesmos, como em todos os estados. */
+      .string-btn.offtune {
+        background: var(--red);
+        color: #fff;
+      }
+      .string-btn.offtune .s-note small { color: rgba(255,255,255,0.75); }
+      .string-btn.offtune .s-sub { color: rgba(255,255,255,0.85); }
+      .string-btn.offtune .s-hz { color: rgba(255,255,255,0.65); }
 
       /* ---------- Cartões de ajuste ---------- */
       .controls { display: flex; flex-direction: column; gap: 11px; flex: 0 0 auto; }
@@ -1250,17 +1308,40 @@
          .dial-relief-top, .dial-relief-bottom) e no gradiente do
          relevo (#dialReliefGrad), todos com mais presença, sob o
          flash; (3) o flash lanterna (#dialGlow/#dialHalo) segue
-         por cima/junto, sem brigar com a sombra do relevo. */
+         por cima/junto, sem brigar com a sombra do relevo.
+         REFORÇO DE PROFUNDIDADE (pedido do Jonas, nesta versão):
+         o dial ganha leitura de BOTÃO DE GIRO físico — o anel
+         de BISEL junto da borda interna da face (.dial-bevel,
+         gradiente #dialBevelGrad: luz em cima, sombra embaixo),
+         a sombra interna suave no topo do aro (.dial-rim-shadow),
+         o sombreamento RADIAL discreto da face
+         (#dialFaceShadeGrad) e a sombra projetada um degrau
+         mais presente nas quatro regras de tema. A profundidade
+         é SÓ do dial: a face segue clara e lisa (sem tracinhos
+         de relógio), o gesto de girar, o tap tempo e a piscada
+         da batida não mudam, e nenhum outro elemento ganha
+         sombra. */
       .metro-dial {
         width: min(244px, 66vw, 36vh); height: auto; display: block;
         filter:
-          drop-shadow(0 22px 28px rgba(0, 0, 0, 0.55))
-          drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45))
+          drop-shadow(0 24px 30px rgba(0, 0, 0, 0.58))
+          drop-shadow(0 7px 11px rgba(0, 0, 0, 0.48))
           drop-shadow(0 1px 3px rgba(0, 0, 0, 0.40));
       }
       .dial-relief-top { fill: none; stroke: rgba(255, 255, 255, 0.95); stroke-width: 2.5; stroke-linecap: round; pointer-events: none; }
-      .dial-relief-bottom { fill: none; stroke: rgba(18, 18, 22, 0.26); stroke-width: 3.25; stroke-linecap: round; pointer-events: none; }
-      .dial-relief-rim { fill: none; stroke: rgba(18, 18, 22, 0.14); stroke-width: 1; pointer-events: none; }
+      .dial-relief-bottom { fill: none; stroke: rgba(18, 18, 22, 0.34); stroke-width: 4; stroke-linecap: round; pointer-events: none; }
+      .dial-relief-rim { fill: none; stroke: rgba(18, 18, 22, 0.22); stroke-width: 1; pointer-events: none; }
+      /* BISEL DO ARO (reforço de profundidade, pedido do Jonas):
+         o anel de traço de 10 unidades em r=121 — a faixa de
+         116–126 junto da borda interna da face — pintado com o
+         gradiente vertical #dialBevelGrad (luz no topo, sombra
+         na base): é o chanfro da peça giratória. E a SOMBRA
+         INTERNA suave no topo do aro (.dial-rim-shadow): um arco
+         escuro macio logo abaixo do bisel superior, o assento
+         da luz na peça. Os dois vivem SÓ no dial — nenhum outro
+         elemento da página ganha sombra com isto. */
+      .dial-bevel { fill: none; stroke: url(#dialBevelGrad); stroke-width: 10; pointer-events: none; }
+      .dial-rim-shadow { fill: none; stroke: rgba(18, 18, 22, 0.13); stroke-width: 6; stroke-linecap: round; pointer-events: none; }
       /* Tema claro: a sombra do relevo DESTE bloco vence a base
          escura acima por vir depois na cascata (mesma
          especificidade) — disco branco sobre cartão branco se
@@ -1268,8 +1349,8 @@
       @media (prefers-color-scheme: light) {
         .metro-dial {
           filter:
-            drop-shadow(0 18px 24px rgba(51, 51, 51, 0.30))
-            drop-shadow(0 5px 9px rgba(51, 51, 51, 0.24))
+            drop-shadow(0 20px 26px rgba(51, 51, 51, 0.33))
+            drop-shadow(0 6px 10px rgba(51, 51, 51, 0.26))
             drop-shadow(0 1px 3px rgba(51, 51, 51, 0.20));
         }
         /* Clarão da lanterna AZUL no tema claro (pedido do
@@ -1303,9 +1384,13 @@
          (45px — a faixa é parte do miolo que comprime, ver a
          regra do botão), proporcional ao conjunto,
          sem dominar a tela — e o ÚNICO controle em cor cheia
-         (azul chapado, ícone + rótulo brancos). O estado se lê num
-         relance: parado = azul "Tocar"; tocando = pílula INVERTIDA
-         (fundo na cor do texto, "Parar" na cor do fundo). */
+         (azul chapado). SEM TEXTO (pedido do Jonas): o botão não
+         escreve "Tocar"/"Parar" — só o ÍCONE, centrado no meio
+         da pílula (play parado; parar, tocando); os nomes vivem
+         só no aria-label, que o script troca entre Tocar e
+         Parar. O estado se lê num relance: parado = azul com o
+         play; tocando = pílula INVERTIDA (fundo na cor do texto,
+         ícone de parar na cor do fundo). */
       button.metro-play {
         flex: 1 1 auto; min-width: 0;
         /* Altura COMPRIMIDA de propósito (pedido do Jonas): a
@@ -1317,12 +1402,16 @@
         height: 45px; min-height: 45px; border-radius: 999px;
         border: none; background: var(--blue); color: #fff; cursor: pointer; font-family: inherit;
         font-size: 15.5px; font-weight: 700; letter-spacing: 0.01em;
-        display: flex; align-items: center; justify-content: center; gap: 9px;
+        display: flex; align-items: center; justify-content: center; gap: 0;
         padding: 0 16px;
         transition: transform .12s ease, background .18s ease, color .18s ease;
       }
       button.metro-play:active { transform: scale(0.97); }
       button.metro-play svg { width: 19px; height: 19px; display: block; flex: 0 0 auto; }
+      /* Só o ícone, no meio: o play é um triângulo — o peso
+         visual dele fica à esquerda da caixa, então os 2px de
+         margem são a centragem ÓTICA do glifo na pílula (sem
+         eles o triângulo parece caído pra esquerda). */
       button.metro-play .ic-play { margin-left: 2px; }
       button.metro-play .ic-stop { display: none; }
       button.metro-play.playing { background: var(--text); color: var(--bg); }
@@ -1433,13 +1522,14 @@
          e as duas da fórmula), a lente é só o fundo da seleção
          visual (a célula ativa fica sob a lente): a posição de
          repouso é escrita pelo script (syncSegLens) a partir do
-         botão .active. NENHUMA dessas barras tem gesto de
-         arrastar (pedido do Jonas: a subdivisão perdeu o arrasto
-         e se juntou às da fórmula — seleção SÓ POR TOQUE nas
-         três, com a lente indo seca pra opção tocada, sem
-         deslizar nem esticar). O arrasto da lente vive só onde
-         ele aprovou: barra de instrumentos, barra de Tema e
-         barra de Idioma (attachSegStyleDrag, no script). */
+         botão .active. A seleção muda por toque ou por ARRASTO
+         de seleção (attachMetroBarDrag, no script): o dedo
+         varre a barra e a opção sob ele vira a ativa, em salto
+         direto — a lente vai seca pra opção selecionada, sem
+         deslizar nem esticar em nenhum dos dois gestos. O
+         arrasto da LENTE (que acompanha o dedo esticando) vive
+         só onde ele aprovou: barra de instrumentos, barra de
+         Tema e barra de Idioma (attachSegStyleDrag, no script). */
       .sub-bar, .sig-group { position: relative; touch-action: none; }
       .bar-lens {
         position: absolute; top: 0; bottom: 0; left: 0; z-index: 0;
@@ -1462,8 +1552,9 @@
          troca de forma SECA e imediata — a lente NÃO desliza nem
          estica; ela só aparece, já posicionada, como fundo da
          opção ativa. Por isso a lente dessas barras não tem
-         transição nenhuma, em nenhum estado, e nenhuma delas
-         recebe o arrasto da lente (seleção só por toque). */
+         transição nenhuma, em nenhum estado — nem no toque nem
+         no arrasto de seleção (attachMetroBarDrag), em que a
+         seleção salta de opção em opção conforme o dedo passa. */
       .sub-bar .bar-lens, .sig-group .bar-lens { transition: none; }
       .sub-bar-cell, .sig-bar-opt { position: relative; z-index: 1; }
       /* Figura SELECIONADA da subdivisão em AZUL Komma #1877F2
@@ -1766,14 +1857,14 @@
       }
       html[data-theme="light"] .metro-dial {
         filter:
-          drop-shadow(0 18px 24px rgba(51, 51, 51, 0.30))
-          drop-shadow(0 5px 9px rgba(51, 51, 51, 0.24))
+          drop-shadow(0 20px 26px rgba(51, 51, 51, 0.33))
+          drop-shadow(0 6px 10px rgba(51, 51, 51, 0.26))
           drop-shadow(0 1px 3px rgba(51, 51, 51, 0.20));
       }
       html[data-theme="dark"] .metro-dial {
         filter:
-          drop-shadow(0 22px 28px rgba(0, 0, 0, 0.55))
-          drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45))
+          drop-shadow(0 24px 30px rgba(0, 0, 0, 0.58))
+          drop-shadow(0 7px 11px rgba(0, 0, 0, 0.48))
           drop-shadow(0 1px 3px rgba(0, 0, 0, 0.40));
       }
       /* Lanterna do dial conforme o tema FORÇADO: azul Komma no
@@ -1913,9 +2004,13 @@
          44px ela cai em PIXEL INTEIRO dos dois lados (recuo de
          11px exatos), sem a fração de meio pixel que a caixa de
          21px criava (recuo de 11,5px) e que empurrava a tinta
-         rasterizada pra baixo e pra direita na tela. Junto do
-         traço com a caixa de tinta centrada na grade (ver o SVG
-         no HTML), a seta fica no centro exato do círculo. */
+         rasterizada pra baixo e pra direita na tela. Dentro da
+         caixa, o glifo carrega a CORREÇÃO ÓPTICA do Jonas: a
+         tinta é geometricamente centrada na vertical, mas
+         deslocada ~0,9px pra ESQUERDA na horizontal — um
+         chevron pra esquerda com a tinta centrada PARECE caído
+         pra direita, porque o peso visual mora na abertura
+         (ver a nota completa junto do SVG, no HTML). */
       .settings-back-btn svg { width: 22px; height: 22px; display: block; }
       /* CLARO do botão de voltar: círculo na superfície clara dos
          cartões e seta em tinta escura, no mesmo contraste do
@@ -2394,16 +2489,45 @@
                      topo do disco e sombra leve na base — o volume
                      da peça apoiada no cartão. -->
                 <linearGradient id="dialReliefGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.75" />
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9" />
                   <stop offset="34%" stop-color="#ffffff" stop-opacity="0" />
                   <stop offset="76%" stop-color="#000000" stop-opacity="0" />
-                  <stop offset="100%" stop-color="#000000" stop-opacity="0.18" />
+                  <stop offset="100%" stop-color="#000000" stop-opacity="0.26" />
                 </linearGradient>
+                <!-- BISEL DO ARO (reforço de profundidade, pedido
+                     do Jonas): o gradiente vertical da faixa do
+                     aro — luz cheia no topo, sombra cheia na
+                     base — pintado como anel de traço junto da
+                     borda interna da face (ver o círculo
+                     .dial-bevel abaixo): é o chanfro da peça
+                     giratória, que lê como metal/plástico
+                     torneado levantado do cartão. -->
+                <linearGradient id="dialBevelGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+                  <stop offset="30%" stop-color="#ffffff" stop-opacity="0.10" />
+                  <stop offset="62%" stop-color="#000000" stop-opacity="0.06" />
+                  <stop offset="100%" stop-color="#000000" stop-opacity="0.38" />
+                </linearGradient>
+                <!-- Sombreamento RADIAL suave da face (pedido do
+                     Jonas): um clarão discreto acima do centro
+                     que cai pra uma sombra fina na borda — a face
+                     segue LISA e clara, sem tracinhos, mas deixa
+                     de ser um círculo chapado: ganha a curvatura
+                     de uma peça redonda de verdade. -->
+                <radialGradient id="dialFaceShadeGrad" cx="50%" cy="36%" r="75%">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55" />
+                  <stop offset="55%" stop-color="#ffffff" stop-opacity="0" />
+                  <stop offset="82%" stop-color="#000000" stop-opacity="0" />
+                  <stop offset="100%" stop-color="#000000" stop-opacity="0.16" />
+                </radialGradient>
               </defs>
               <circle class="dial-face" cx="170" cy="170" r="126" />
               <circle cx="170" cy="170" r="126" fill="url(#dialReliefGrad)" pointer-events="none" />
+              <circle cx="170" cy="170" r="126" fill="url(#dialFaceShadeGrad)" pointer-events="none" />
+              <circle class="dial-bevel" cx="170" cy="170" r="121" />
               <path class="dial-relief-top" d="M 64.1 118 A 118 118 0 0 1 275.9 118" />
               <path class="dial-relief-bottom" d="M 64.1 222 A 118 118 0 0 0 275.9 222" />
+              <path class="dial-rim-shadow" d="M 69.5 120.7 A 112 112 0 0 1 270.5 120.7" />
               <circle class="dial-relief-rim" cx="170" cy="170" r="125.5" />
               <circle class="dial-glow" id="dialGlow" cx="170" cy="170" r="126" fill="url(#dialGlowGrad)" />
               <path class="dial-arc" id="dialArc" d="" fill="none" />
@@ -2422,7 +2546,6 @@
             <button type="button" class="metro-play" id="metroPlayBtn" aria-label="Tocar">
               <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5 L19 12 L8 18.5 Z" fill="currentColor"/></svg>
               <svg class="ic-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>
-              <span id="metroPlayLabel">Tocar</span>
             </button>
           </div>
         </div>
@@ -2493,9 +2616,22 @@
                (recuo de 11px) dentro do botão. Vale pros dois
                temas e pras duas orientações: é a mesma caixa e
                o mesmo SVG em todos (o que muda entre layouts é
-               só o top do botão). -->
+               só o top do botão).
+               CORREÇÃO ÓPTICA (pedido do Jonas, depois da v113):
+               geometricamente centrada, a seta ainda PARECIA
+               deslocada pra DIREITA no aparelho — um chevron que
+               aponta pra esquerda tem o peso visual na abertura
+               (o lado direito, onde as pontas se abrem), então o
+               centro da tinta não é o centro percebido. O glifo
+               foi deslocado 1 unidade de grade pra ESQUERDA
+               (a caixa de tinta vai de 6,30 a 15,70, centro em
+               x = 11,0 — na caixa exibida de 22px, ~0,9px à
+               esquerda do centro geométrico), mantido o centro
+               vertical exato (12). O critério é a PERCEPÇÃO no
+               aparelho, não a geometria: na dúvida entre os
+               dois, vence a percepção. -->
           <button type="button" class="settings-back-btn" id="settingsBackBtn" aria-label="Voltar à tela de escolha">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.35 4.8 L8.65 12 L15.35 19.2" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.35 4.8 L7.65 12 L14.35 19.2" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <div class="settings-title" id="settingsTitle">Ajustes</div>
           <!-- Grupo: Som — o interruptor "Clique dos toques"
@@ -3119,7 +3255,7 @@
       } catch (e) { /* sem matchMedia: sem aviso de tema do sistema */ }
       /* VERSÕES NO RODAPÉ DOS AJUSTES (pedido do Jonas): o selo
          discreto ABAIXO do crédito mostra as DUAS versões, no
-         formato compacto de siglas — "VP 114 · VM 38": VP é a
+         formato compacto de siglas — "VP 115 · VM 38": VP é a
          versão da PÁGINA, gravada AQUI no código a cada versão
          nova da página (o selo precisa aparecer também onde não
          há sw.js vizinho servido — no artefato publicado só
@@ -3132,13 +3268,13 @@
          o gancho window.__kommaVersaoMoldura(numero) ao
          carregar — só o número (ex.: "38"). Na web, sem
          moldura, ninguém chama o gancho e o selo mostra só
-         "VP 114", sem texto sobrando nem espaço vazio. Se a
+         "VP 115", sem texto sobrando nem espaço vazio. Se a
          moldura chamar o gancho com os Ajustes já abertos, o
          selo atualiza na hora (a chamada redesenha o rodapé).
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "114";
+      var kommaPageVersionNum = "115";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -3169,7 +3305,7 @@
         window.__kommaVersaoMoldura(pendingFrameVersion);
       }
       /* Desenho inicial do selo: a versão da página já é
-         conhecida (gravada acima), então o "VP 114" aparece
+         conhecida (gravada acima), então o "VP 115" aparece
          desde a montagem — sem depender do fetch do sw.js nem
          de a moldura chamar o gancho. */
       renderKommaVersions();
@@ -3258,6 +3394,24 @@
          (settingsOpen, metroOpen e a classe is-waiting do visor),
          então qualquer caminho de troca reporta certo. */
       var lastKommaMode = "";
+      /* TRAVA DE MODO DA VOLTA INDECISA (correção pareada com a
+         moldura v40): enquanto a reconferência da volta do
+         metrônomo pro afinador (v81) está PENDENTE, reportKommaMode
+         não posta modo nenhum — a moldura fica com o último modo
+         postado ("metro") e o Dock não briga. Postar "tuner" com a
+         volta indecisa e, ~600 ms depois, "choice" (quando a
+         reconferência derrubava a volta pra tela de escolha) era a
+         oscilação que fazia o Dock piscar a tela inicial. A trava
+         é armada em exitMetronome (no ramo da reconferência) e
+         solta no ponto exato em que a volta se DECIDE — captura
+         reativada, reaquisição disparada ou reserva aplicada —
+         e aí o modo final é postado UMA vez, pelo fluxo normal
+         da decisão (ver os pontos de soltura junto da
+         reconferência, no bloco do metrônomo). Um cancelamento
+         deliberado da reconferência (saída pelo "k", saída da
+         vista, reinicialização) também solta a trava, pelo
+         cancelModeReturnRecheck. */
+      var modeReportHeld = false;
       function currentKommaMode() {
         if (settingsOpen) return "settings";
         if (typeof metroOpen !== "undefined" && metroOpen) return "metro";
@@ -3266,6 +3420,11 @@
         return "tuner";
       }
       function reportKommaMode() {
+        // Volta indecisa (trava acima): nenhum modo é postado nem
+        // gravado enquanto a decisão está pendente — quem lê
+        // (__kommaGetMode/__kommaMode) recebe o último modo
+        // postado, como a moldura.
+        if (modeReportHeld) return lastKommaMode;
         var m = currentKommaMode();
         window.__kommaMode = m;
         if (m !== lastKommaMode) {
@@ -3476,8 +3635,7 @@
         el("bpmMinus").setAttribute("aria-label", T.bpmDown);
         el("bpmPlus").setAttribute("aria-label", T.bpmUp);
         var playSeg = document.querySelector("#metroScreen .segmented"); if (playSeg) playSeg.setAttribute("aria-label", T.playStopAria);
-        el("metroPlayBtn").setAttribute("aria-label", T.play);
-        var playLbl = el("metroPlayLabel"); if (playLbl) playLbl.textContent = T.play;
+        el("metroPlayBtn").setAttribute("aria-label", T.play); // sem texto no botão: "Tocar" vive só no aria-label (pedido do Jonas)
         el("metroBeats").setAttribute("aria-label", T.beatsAria);
         var metroOpts = document.querySelector(".metro-options"); if (metroOpts) metroOpts.setAttribute("aria-label", T.subAndSig);
         el("subBar").setAttribute("aria-label", T.subdivision);
@@ -3937,7 +4095,9 @@
       }
       function stopTone(fast) {
         if (!toneNodes) { playingKey = null; playingFreq = null; toneInterrupted = false; refreshPlayingUI(); reacquireMicAfterTone(); return; }
-        var nodes = toneNodes; toneNodes = null; playingKey = null; playingFreq = null; toneInterrupted = false;
+        var nodes = toneNodes; toneNodes = null;
+        var stoppedKey = playingKey;
+        playingKey = null; playingFreq = null; toneInterrupted = false;
         if (toneSettleTimer) { clearTimeout(toneSettleTimer); toneSettleTimer = null; }
         var t = audioCtx.currentTime;
         // Fade normal de 250 ms; com fast, um fade curto de 120 ms —
@@ -3963,7 +4123,25 @@
           }, (fade + 0.1) * 1000);
         } catch (e) { /* contexto já fechado */ }
         refreshPlayingUI();
-        if (listening) setDisplayIdle();
+        /* SEM PISCADA AO DESLIGAR O LÁ DA TELA INICIAL (correção
+           do Jonas): o tom dos cartões do Lá (chave "qa:…") nunca
+           tirou o visor da espera — o showToneDisplay o poupa e a
+           tela inicial fica exatamente como está enquanto ele
+           soa. Ao parar esse tom, NÃO há estado de visor pra
+           restaurar: o caminho antigo chamava setWaitingInvite,
+           que faz o ciclo inteiro setDisplayIdle → espera —
+           removendo e recolocando a classe is-waiting e, com ela,
+           a classe choice-mode do <main>, que esconde e mostra de
+           novo as zonas do afinador no meio do caminho. Era esse
+           redesenho da tela inteira que piscava no instante de
+           desligar. Com o visor já em espera, nada é redesenhado:
+           só o preenchimento azul do cartão sai (pela transição
+           do próprio cartão) e o contorno azul da seleção fica,
+           como pedido. Fora desse caso, os caminhos de sempre. */
+        var stoppedQaOnChoice = stoppedKey && stoppedKey.indexOf("qa:") === 0 &&
+          displayEl && displayEl.classList.contains("is-waiting");
+        if (stoppedQaOnChoice) { /* visor já em espera: nada a redesenhar */ }
+        else if (listening) setDisplayIdle();
         else if (micNeedsTap || micPausedByLeave) setWaitingInvite();
         reacquireMicAfterTone();
       }
@@ -4161,10 +4339,26 @@
         window.addEventListener("pointercancel", endDrag);
       })();
 
-      function markDetectedString(midi) {
+      /* Marca o cartão da corda/nota detectada conforme o
+         estado da afinação (pedido do Jonas): com altura
+         detectada correspondente a um cartão, ele fica VERDE
+         (.detected) dentro da faixa de afinado e VERMELHO
+         (.offtune) fora dela — a faixa é a MESMA do veredito do
+         visor (o estado "tuned" do updateDisplay, |cents| ≤ 5,
+         sobre o cents suavizado). Vale pros três instrumentos:
+         no violino e no violão, o cartão é o da corda da nota
+         detectada; no cromático, o da nota detectada. Sem
+         altura detectada (midi −1, nas limpezas do visor), as
+         duas classes saem de todos os cartões. Quem chama com
+         nota é só o updateDisplay, a cada quadro de detecção,
+         passando o estado que ele já calculou pro visor —
+         cartão e visor nunca divergem. */
+      function markDetectedString(midi, state) {
         var btns = stringsGrid.querySelectorAll(".string-btn");
         btns.forEach(function (b) {
-          b.classList.toggle("detected", listening && Number(b.dataset.midi) === midi);
+          var isCard = listening && Number(b.dataset.midi) === midi;
+          b.classList.toggle("detected", isCard && state === "tuned");
+          b.classList.toggle("offtune", isCard && state !== "tuned");
         });
       }
 
@@ -4828,7 +5022,10 @@
           var lr = el("liveReadout");
           if (lr) lr.textContent = p.name + " — " + (state === "tuned" ? T.tunedWord : (displayCents > 0 ? T.highWord : T.lowWord));
         }
-        markDetectedString(midi);
+        // O cartão da corda/nota detectada segue ESTE estado:
+        // verde se afinada, vermelha se desafinada (ver
+        // markDetectedString).
+        markDetectedString(midi, state);
       }
 
       function startLoop() {
@@ -7022,15 +7219,16 @@
           // e sem pulso no número. O campo "silent" marca os
           // passos que NÃO soam (batida muda ou pausa da figura
           // de subdivisão no primeiro passo): eles movem o cartão
-          // da vez e o dial como sempre, mas NÃO disparam o flash
-          // branco dos segmentos (v74 — só batida que soa pisca).
+          // da vez e o dial como sempre, mas NÃO disparam o pulso
+          // da coluna (só batida que soa pulsa — ver
+          // metroVisualPulse).
           metroQueue.push({ time: time, beat: beat, level: level, silent: !(level > 0 && pat[0]) });
           if (level > 0 && pat[0]) playMetroClick(time, level >= 3 ? "accent" : level === 2 ? "beat" : "weak");
         } else if (level > 0 && pat[subIdx]) {
-          // Subdivisão que SOA também entra na fila visual (v74):
-          // o cartão da batida pisca o mesmo flash branco cheio
-          // das demais batidas — sem tocar no dial nem no botão
-          // tocar/parar, que seguem só dos tempos principais
+          // Subdivisão que SOA também entra na fila visual: ela
+          // move a marca da coluna da vez (o número em azul),
+          // sem pulso — o pulso de escala é só dos tempos
+          // principais, igual na coluna e no botão tocar/parar
           // (o campo "sub" é quem separa os dois caminhos no
           // metroVisualPulse).
           metroQueue.push({ time: time, beat: beat, level: level, sub: true });
@@ -7088,26 +7286,23 @@
          escolhida aqui pelo tema efetivo. O flash comum das
          outras batidas usa a mesma bola, então também pulsa
          azul no claro.
-         Em sincronia, a COLUNA INTEIRA do cartão da batida da
-         vez PULSA (pedido do Jonas): TODOS os segmentos daquela
-         coluna — acesos e apagados — acendem LUMINOSOS (cor
-         sólida + halo de luz) e voltam às suas cores de repouso
-         (azul #1877F2 nos acesos, --track-idle nos apagados),
-         com o halo suave em volta do cartão inteiro. Não é só
-         o segmento do nível do acento: a coluna pulsa inteira.
-         A cor do pulso segue a regra do clarão do dial: no
-         ESCURO, branco como sempre; no CLARO, AZUL luminoso
-         #1877F2 (o branco some no fundo claro). Desde a v74
-         (pedido do Jonas), TODA batida que soa dispara o MESMO
-         flash cheio do primeiro tempo (a curva de ~460 ms com
-         platô), seja forte, média, fraca ou subdivisão; batida
-         muda (ou pausa da figura) não pisca. O DIAL não entra
-         nessa uniformização: o flash dele continua variando por
-         nível, como descrito acima, e as subdivisões não mexem
-         nele. SOMENTE o cartão da vez pisca; os outros não. O botão
-         tocar/parar dá um pulso curto de escala (um pouco maior
-         no acento forte). Com movimento reduzido, só o cartão da
-         batida anda. */
+         Em sincronia, a COLUNA de acento da batida da vez
+         PULSA IGUAL AO BOTÃO DE TOCAR/PARAR (pedido do Jonas):
+         a mesma animação curta de escala nos dois — pico de
+         1,06 no acento forte, 1,03 nos demais, 150 ms em
+         ease-out, dos mesmos quadros e no mesmo instante —
+         disparada no fim desta função, sob a mesma porta
+         (batida principal com nível: subdivisão e batida muda
+         não pulsam nem a coluna nem o botão). O flash luminoso
+         que os segmentos da coluna faziam até a v114 (cor
+         sólida + halo, ~460 ms) saiu: era um pulso de outra
+         natureza, que não casava com o do botão. Fora do pulso,
+         quem marca a coluna da vez é só o número em azul (a
+         classe .now). O DIAL não entra nessa conversa: o flash
+         dele continua variando por nível, como descrito acima,
+         e as subdivisões não mexem nele. Com movimento
+         reduzido, nenhum dos dois pulsa — só o número da coluna
+         da vez anda. */
       function metroVisualPulse(beat, level, opts) {
         var isSub = !!(opts && opts.sub);
         var silent = !!(opts && opts.silent);
@@ -7170,69 +7365,36 @@
               ], { duration: 300, easing: "ease-out" });
             }
           } catch (e) { /* sem WAAPI: a batida se lê só no cartão */ }
-          // Pulso da COLUNA de acento (v74, ampliado a pedido do
-          // Jonas): a coluna INTEIRA do cartão da batida da vez
-          // pulsa — TODOS os segmentos, acesos e apagados, não só
-          // o do nível do acento — acendem LUMINOSOS (cor sólida
-          // + halo de luz) e voltam às cores de repouso de cada
-          // um (azul #1877F2 nos acesos, --track-idle nos
-          // apagados), com o halo suave em volta do cartão
-          // inteiro. TODA batida que SOA dispara o MESMO flash
-          // cheio do primeiro tempo: a curva de ~460 ms com
-          // PLATÔ, sem variação por nível (forte, média, fraca e
-          // subdivisão idênticos). A COR segue a regra do clarão
-          // do dial: no escuro, branco; no CLARO, AZUL luminoso
-          // #1877F2 (o branco some no fundo claro) — tema efetivo
-          // = data-theme forçado, senão o do sistema. Quem não
-          // soa não pisca: batida muda e pausa da figura chegam
-          // com "silent" e são puladas aqui (o cartão da vez e o
-          // dial já andaram acima, como sempre). As subdivisões
-          // que soam chegam com "sub" e piscam só o cartão —
-          // dial e tocar/parar não são delas.
-          try {
-            var nowCard = cards[beat];
-            if (nowCard && !silent) {
-              var dtCol = document.documentElement.getAttribute("data-theme");
-              var colLight = dtCol === "light" ? true : dtCol === "dark" ? false :
-                !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
-              var flashRGB = colLight ? "24, 119, 242" : "255, 255, 255";
-              var flashSolid = colLight ? "#1877f2" : "#ffffff";
-              var idleCol = "";
-              try { idleCol = (getComputedStyle(document.documentElement).getPropertyValue("--track-idle") || "").trim(); } catch (e2) { idleCol = ""; }
-              if (!idleCol) idleCol = colLight ? "rgba(51, 51, 51, 0.16)" : "rgba(255, 255, 255, 0.20)";
-              if (nowCard.animate) {
-                nowCard.animate([
-                  { boxShadow: "0 0 0 0 rgba(" + flashRGB + ", 0)" },
-                  { boxShadow: "0 0 26px 3px rgba(" + flashRGB + ", 0.35)", offset: 0.10 },
-                  { boxShadow: "0 0 26px 3px rgba(" + flashRGB + ", 0.35)", offset: 0.48 },
-                  { boxShadow: "0 0 0 0 rgba(" + flashRGB + ", 0)" }
-                ], { duration: 460, easing: "ease-out" });
-              }
-              var allSegs = nowCard.querySelectorAll(".beat-seg");
-              for (var s = 0; s < allSegs.length; s++) {
-                var segEl = allSegs[s];
-                if (!segEl.animate) continue;
-                var baseCol = segEl.classList.contains("on") ? "#1877f2" : idleCol;
-                segEl.animate([
-                  { backgroundColor: baseCol, boxShadow: "0 0 0 0 rgba(" + flashRGB + ", 0)" },
-                  { backgroundColor: flashSolid, boxShadow: "0 0 16px 3px rgba(" + flashRGB + ", 0.9)", offset: 0.10 },
-                  { backgroundColor: flashSolid, boxShadow: "0 0 16px 3px rgba(" + flashRGB + ", 0.9)", offset: 0.48 },
-                  { backgroundColor: baseCol, boxShadow: "0 0 0 0 rgba(" + flashRGB + ", 0)" }
-                ], { duration: 460, easing: "ease-out" });
-              }
-            }
-          } catch (e) { /* sem WAAPI: os segmentos ficam nas cores fixas do cartão da vez */ }
         }
         if (isSub || level <= 0) return;
         if (metroPlayBtn.animate && !reduceMotion) {
           try {
+            /* PULSO IGUAL NOS DOIS (pedido do Jonas): a coluna de
+               acento da batida da vez pulsa EXATAMENTE como o
+               botão de tocar/parar — a mesma animação de escala
+               (pico de 1,06 no acento forte, 1,03 nos demais), a
+               mesma duração de 150 ms e o mesmo easing, disparada
+               no mesmo instante pros dois, a partir dos MESMOS
+               quadros: os dois crescem e voltam juntos, como um
+               coração só. O flash luminoso antigo dos segmentos
+               (cor sólida + halo, ~460 ms) saiu: era um pulso de
+               outra natureza que não casava com o do botão. O que
+               marca a coluna da vez fora do pulso é só o número
+               em azul (a classe .now, no topo desta função). As
+               subdivisões e a batida muda não pulsam nem a coluna
+               nem o botão — a mesma porta dos dois (isSub /
+               level <= 0, acima). */
             var peak = level >= 3 ? "scale(1.06)" : "scale(1.03)";
-            metroPlayBtn.animate([
+            var pulseFrames = [
               { transform: "scale(1)" },
               { transform: peak },
               { transform: "scale(1)" }
-            ], { duration: 150, easing: "ease-out" });
-          } catch (e) { /* sem WAAPI: o pulso é só o cartão da batida */ }
+            ];
+            var pulseOpts = { duration: 150, easing: "ease-out" };
+            metroPlayBtn.animate(pulseFrames, pulseOpts);
+            var pulseCard = cards[beat];
+            if (pulseCard && pulseCard.animate) pulseCard.animate(pulseFrames, pulseOpts);
+          } catch (e) { /* sem WAAPI: a batida se lê só no número azul da coluna da vez */ }
         }
       }
       function metroDrawLoop() {
@@ -7273,8 +7435,7 @@
         if (metroTimer) clearInterval(metroTimer);
         metroTimer = setInterval(metroSchedulerTick, 25);
         metroPlayBtn.classList.add("playing");
-        metroPlayBtn.setAttribute("aria-label", T.stop);
-        el("metroPlayLabel").textContent = T.stop;
+        metroPlayBtn.setAttribute("aria-label", T.stop); // o ícone vira o de parar; o nome "Parar" é só do aria-label
         requestAnimationFrame(metroDrawLoop);
       }
       function metroStop() {
@@ -7301,9 +7462,7 @@
         }
         if (metroPlayBtn) {
           metroPlayBtn.classList.remove("playing");
-          metroPlayBtn.setAttribute("aria-label", T.play);
-          var lbl = el("metroPlayLabel");
-          if (lbl) lbl.textContent = T.play;
+          metroPlayBtn.setAttribute("aria-label", T.play); // o ícone volta ao play; o nome "Tocar" é só do aria-label
         }
         var beats = el("metroBeats");
         if (beats) {
@@ -7457,14 +7616,13 @@
       /* ---------- Lente das barras do metrônomo (só posição) ----------
          syncSegLens posiciona a lente sobre a opção .active das
          barras do cartão de opções (subdivisão e as duas da
-         fórmula). O ARRASTO da lente (attachSegDrag, v77) foi
-         REMOVIDO da subdivisão a pedido do Jonas — ela era a
-         última barra do metrônomo com o gesto; agora a seleção
-         nas três barras é SÓ POR TOQUE, seca e imediata, com a
-         lente sem transição (CSS) indo direto pra opção tocada,
-         exatamente como já era nas barras da fórmula. O arrasto
-         continua só nas barras aprovadas por ele: instrumentos,
-         Tema e Idioma (attachSegStyleDrag). */
+         fórmula). A seleção nas três barras é seca e imediata —
+         por toque OU por arrasto (attachMetroBarDrag, logo
+         abaixo): a lente, sem transição (CSS), vai direto pra
+         opção selecionada, sem deslizar nem esticar em nenhum
+         dos dois gestos. O arrasto de LENTE (que acompanha o
+         dedo) continua só nas barras aprovadas pra ele:
+         instrumentos, Tema e Idioma (attachSegStyleDrag). */
       function syncSegLens(container) {
         if (!container) return;
         var lens = container.querySelector(".bar-lens");
@@ -7482,12 +7640,101 @@
         lens.style.width = btns[idx].offsetWidth + "px";
         lens.style.transform = "translateX(" + btns[idx].offsetLeft + "px)";
       }
-      /* NENHUMA barra do cartão de opções recebe arrasto
-         (pedido do Jonas): nem a SUBDIVISÃO (subBar) nem as da
-         FÓRMULA (sigNumsBar e sigDensBar) — nelas a seleção é
-         só por toque e troca de forma seca e imediata, sem
-         lente deslizando nem esticando (a lente sem transição
-         está no CSS, em .sub-bar/.sig-group .bar-lens). */
+      /* ---------- Arrasto de seleção das barras do metrônomo ----------
+         ARRASTO DE SELEÇÃO (pedido do Jonas — revoga a remoção
+         anterior do gesto nestas barras): nas três barras do
+         cartão inferior (subdivisão, quantidade de tempos e
+         unidade de tempo), arrastar o dedo na horizontal MOVE A
+         SELEÇÃO — a opção sob o dedo vira a ativa no instante em
+         que o dedo passa sobre ela, em salto direto, como uma
+         régua de seleção por toque contínuo. NÃO é o arrasto de
+         lente das barras de cápsula (attachSegStyleDrag): aqui a
+         lente NÃO acompanha o dedo, não desliza nem estica —
+         segue sem transição nenhuma (CSS) e só aparece, já
+         posicionada, sobre a opção alcançada, pelo
+         render/syncSegLens de cada troca. O toque simples segue
+         pelo clique dos botões, como sempre: o arrasto só entra
+         depois de ~6px de deslocamento, e o clique que o
+         navegador dispara ao soltar um arrasto de verdade é
+         suprimido (captura no contêiner + trava de 350 ms, o
+         padrão da casa), pra seleção não ser aplicada duas
+         vezes. Cada troca durante o arrasto dá o tique tátil
+         curto das outras barras (buzz de 8 ms); ao soltar com a
+         seleção mudada, um clique de interface confirma. Os
+         ouvintes moram nos CONTÊINERES, que nunca são recriados
+         (os renders trocam só o miolo), e a captura do ponteiro
+         é do contêiner — reconstruir os botões no meio do gesto
+         não o interrompe. O touch-action: none das barras (CSS)
+         impede a disputa com qualquer rolagem, e o gesto não
+         alcança os cartões de batida (outra caixa) nem a página
+         de Ajustes (outra tela): cada barra só ouve o que
+         acontece sobre ela. */
+      function attachMetroBarDrag(container, getIndex, applyIndex) {
+        if (!container || !window.PointerEvent) return;
+        var drag = null;
+        var suppressClick = false;
+        function indexUnderX(clientX) {
+          var btns = container.querySelectorAll("button");
+          if (!btns.length) return -1;
+          var idx = btns.length - 1;
+          for (var i = 0; i < btns.length; i++) {
+            var r = btns[i].getBoundingClientRect();
+            if (clientX <= r.right) { idx = i; break; }
+          }
+          return idx;
+        }
+        container.addEventListener("pointerdown", function (e) {
+          if (!e.isPrimary) return;
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          drag = { id: e.pointerId, startX: e.clientX, moved: false, startIdx: getIndex(), curIdx: getIndex() };
+          try { container.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o arrasto segue enquanto o dedo estiver sobre a barra */ }
+        });
+        container.addEventListener("pointermove", function (e) {
+          if (!drag || e.pointerId !== drag.id) return;
+          if (!drag.moved && Math.abs(e.clientX - drag.startX) > 6) drag.moved = true;
+          if (!drag.moved) return;
+          var idx = indexUnderX(e.clientX);
+          if (idx >= 0 && idx !== drag.curIdx) {
+            drag.curIdx = idx;
+            applyIndex(idx);
+            buzz(8);
+          }
+        });
+        function endDrag(e, commit) {
+          if (!drag || e.pointerId !== drag.id) return;
+          var wasMoved = drag.moved;
+          var changed = drag.curIdx !== drag.startIdx;
+          drag = null;
+          if (commit && wasMoved) {
+            suppressClick = true;
+            setTimeout(function () { suppressClick = false; }, 350);
+            if (changed) playUiClick();
+          }
+        }
+        container.addEventListener("pointerup", function (e) { endDrag(e, true); });
+        container.addEventListener("pointercancel", function (e) { endDrag(e, false); });
+        container.addEventListener("click", function (e) {
+          if (!suppressClick) return;
+          suppressClick = false;
+          e.stopPropagation();
+          e.preventDefault();
+        }, true);
+      }
+      attachMetroBarDrag(el("subBar"),
+        function () { return metro.sub; },
+        function (i) {
+          if (i === metro.sub) return;
+          metro.sub = i;
+          if (metroSubIdx >= SUBDIVS[i].pattern.length) metroSubIdx = 0;
+          saveSession();
+          renderSubBar();
+        });
+      attachMetroBarDrag(el("sigNumsBar"),
+        function () { return metro.num - 1; },
+        function (i) { if (i + 1 !== metro.num) setTimeSig(i + 1, metro.den); });
+      attachMetroBarDrag(el("sigDensBar"),
+        function () { return [2, 4, 8, 16].indexOf(metro.den); },
+        function (i) { var v = [2, 4, 8, 16][i]; if (v && v !== metro.den) setTimeSig(metro.num, v); });
       /* ---------- Stepper fino de BPM (faixa intermediária) ----------
          A pílula espelho da oitava, agora À ESQUERDA da faixa: −/+
          de 1 em 1 BPM, com o valor no meio — o ajuste fino ao lado
@@ -7628,6 +7875,11 @@
       function cancelModeReturnRecheck() {
         if (modeReturnRecheckTimer) { clearTimeout(modeReturnRecheckTimer); modeReturnRecheckTimer = null; }
         modeReturnRechecksLeft = 0;
+        // Cancelamento deliberado: a trava de modo cai junto —
+        // quem cancela (saída pelo "k", saída da vista,
+        // reinicialização) conduz a tela e posta o modo dele
+        // pelo fluxo próprio.
+        modeReportHeld = false;
       }
       function modeReturnRecheckPending() { return modeReturnRecheckTimer !== null; }
       /* Reaquisição da volta (v67): a trilha morreu de verdade —
@@ -7635,6 +7887,11 @@
          extra na faixa. Se o pedido falhar, a faixa honesta dele
          assume como reserva. */
       function reacquireMicOnModeReturn() {
+        // DECISÃO TOMADA (reaquirir): a trava de modo cai ANTES
+        // do pedido — os avisos deste caminho (escuta religada
+        // ou faixa de falha, no visor do afinador) reportam o
+        // modo "tuner" pelo fluxo normal, uma vez só.
+        modeReportHeld = false;
         micReacquireOnReturn = false;
         cancelPendingExitSuspend();
         micNeedsTap = false;
@@ -7649,6 +7906,11 @@
          metrônomo (v67) e à tela de escolha (v72): qualquer
          suspend pendente é cancelado, nenhum novo é agendado. */
       function fallBackToWaitingOnModeReturn() {
+        // DECISÃO TOMADA (reserva = tela de escolha): a trava de
+        // modo cai ANTES do setWaitingInvite, pra o "choice" ser
+        // postado UMA vez, por ele — e nunca depois de um
+        // "tuner" prematuro.
+        modeReportHeld = false;
         micReacquireOnReturn = false;
         micNeedsTap = true;
         setWaitingInvite();
@@ -7667,13 +7929,28 @@
         if (document.visibilityState === "hidden" || document.hidden) { modeReturnRechecksLeft = 0; return; }
         // Outro caminho já religou a escuta, já tem pedido em voo
         // ou o metrônomo reabriu: a volta está resolvida (ou nem é
-        // mais esta a tela) — nada a decidir aqui.
-        if (listening || metroOpen || micAttemptPending || micInFlight) { modeReturnRechecksLeft = 0; return; }
+        // mais esta a tela) — nada a decidir aqui. A trava de modo
+        // cai e o modo assentado é postado UMA vez, pelo fluxo
+        // normal (se o outro caminho já o postou, a trava de
+        // duplicidade do reportKommaMode segura).
+        if (listening || metroOpen || micAttemptPending || micInFlight) {
+          modeReturnRechecksLeft = 0;
+          modeReportHeld = false;
+          reportKommaMode();
+          return;
+        }
         if (streamAlive()) {
           // A captura assentou dentro da janela: reativa a mantida,
-          // como a volta sempre fez — sem pedido novo.
+          // como a volta sempre fez — sem pedido novo. DECISÃO
+          // TOMADA: a trava de modo cai ANTES da reativação, pra o
+          // "tuner" sair UMA vez, pelo setDisplayIdle dela.
           cancelPendingExitSuspend();
+          modeReportHeld = false;
           if (reactivateHeldCapture()) { modeReturnRechecksLeft = 0; return; }
+          // A reativação falhou mesmo com a captura constando
+          // viva: a trava volta — a decisão segue pendente pras
+          // conferências restantes (ou pra decisão final abaixo).
+          modeReportHeld = true;
         }
         // A trilha morreu DE VERDADE no meio da janela (o
         // onTrackEnded marcou a reaquisição): não há o que esperar
@@ -7736,6 +8013,13 @@
           // só o fracasso de todas aplica a reserva (ver o bloco da
           // reconferência acima).
           scheduleModeReturnRecheck();
+          // VOLTA INDECISA: a trava de modo é armada JUNTO da
+          // reconferência — o reportKommaMode abaixo (e qualquer
+          // outro durante a janela) NÃO posta "tuner" nenhum: a
+          // moldura segue em "metro" até a decisão, que posta o
+          // modo final uma única vez (correção pareada com a
+          // moldura v40; ver a trava junto de reportKommaMode).
+          modeReportHeld = true;
         } else {
           fallBackToWaitingOnModeReturn();
         }
