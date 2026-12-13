@@ -44,7 +44,7 @@
              ("light", "dark" ou "" para automático) pra moldura
              nativa acompanhar, e o atributo data-theme no <html> é
              o que o CSS usa pra sobrepor o prefers-color-scheme. */
-          var savedSettings = { theme: "", vibration: true, lang: "", sound: true, notes: "letters", shortcuts: null };
+          var savedSettings = { theme: "", vibration: true, lang: "", sound: true, notes: "auto", deviation: "cents", minimal: false, shortcuts: null };
           var savedSession = null;
           try {
             var rawSaved = window.localStorage ? window.localStorage.getItem("komma-settings-v1") : null;
@@ -55,7 +55,17 @@
                 if (typeof parsedSaved.vibration === "boolean") savedSettings.vibration = parsedSaved.vibration;
                 if (parsedSaved.lang && ({ pt: 1, en: 1, es: 1, fr: 1, de: 1, it: 1, zh: 1, ja: 1, ko: 1 })[parsedSaved.lang]) savedSettings.lang = parsedSaved.lang;
                 if (typeof parsedSaved.sound === "boolean") savedSettings.sound = parsedSaved.sound;
-                if (parsedSaved.notes === "letters" || parsedSaved.notes === "solfege") savedSettings.notes = parsedSaved.notes;
+                if (parsedSaved.notes === "auto" || parsedSaved.notes === "letters" || parsedSaved.notes === "solfege") savedSettings.notes = parsedSaved.notes;
+                /* DESVIO EM KOMMAS e MINIMALISMO (v137, passada 2):
+                   campos só da página, como os atalhos — o desvio
+                   ("cents" | "kommas") e o minimalismo (booleano)
+                   são lidos aqui pra o script principal os receber
+                   em window.__kommaSettings; o minimalismo salvo
+                   ligado já acende a classe "minimal" no <html>
+                   neste script, antes da primeira pintura, pra
+                   abertura não piscar os elementos cortados. */
+                if (parsedSaved.deviation === "cents" || parsedSaved.deviation === "kommas") savedSettings.deviation = parsedSaved.deviation;
+                if (typeof parsedSaved.minimal === "boolean") savedSettings.minimal = parsedSaved.minimal;
                 /* ATALHOS DE TECLADO DO METRÔNOMO: o objeto bruto é
                    repassado; a validação mora no script principal
                    (sanitizeShortcuts). */
@@ -91,6 +101,7 @@
           var restoredMode = "choice";
           window.__kommaMode = restoredMode;
           if (savedSettings.theme) document.documentElement.setAttribute("data-theme", savedSettings.theme);
+          if (savedSettings.minimal) document.documentElement.classList.add("minimal");
           document.documentElement.setAttribute("data-komma-mode", restoredMode);
           var systemLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
           var light = savedSettings.theme === "light" ? true : savedSettings.theme === "dark" ? false : systemLight;
@@ -720,6 +731,30 @@
         font-size: 11.5px; color: var(--text-faint); margin-top: 5px; padding: 0 2px;
         font-variant-numeric: tabular-nums;
       }
+      /* ---------- TRAÇO DA NOTA (v137, item 5) ----------
+         Evolução do cartão da régua, SEM cartão novo: um toque
+         no .meter alterna entre a vista da RÉGUA (a de sempre) e
+         a vista do TRAÇO — o histórico dos últimos ~6 s de
+         displayCents desenhado em canvas — no MESMO cartão,
+         mesmo tamanho e posição: a .trace-track tem exatamente
+         a caixa da .meter-track (altura e raio por formato, nas
+         mesmas media queries) e a fileira de rótulos é a mesma
+         pros dois modos, então a altura total do .meter não
+         muda um pixel ao alternar. Na vista do traço, a régua
+         some (display: none) e o canvas mostra a faixa de
+         afinação de ±5 cents, a linha de base e a curva na cor
+         do estado atual (ver drawTrace no script). A vista
+         escolhida persiste na sessão (sessionState.tuner.trace). */
+      .meter { cursor: pointer; }
+      .trace-track {
+        position: relative; height: 34px;
+        border-radius: var(--symbol-round);
+        background: var(--surface);
+        overflow: hidden; display: none;
+      }
+      .meter.trace-on .meter-track { display: none; }
+      .meter.trace-on .trace-track { display: block; }
+      .trace-track canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
       /* ---------- Estado de espera (microfone desligado, aguardando toque) ----------
          Com o microfone desligado, o visor se divide em DUAS METADES
          e mostra uma opção grande centrada em cada metade: no celular,
@@ -841,7 +876,7 @@
          classe .dragging — ver o bloco do arrasto no script).
          Acabamento chapado e fosco: preenchimento sólido, sem
          gradiente, sem reflexo, sem desfoque e sem sombra. */
-      .segmented.seg-inst { position: relative; touch-action: none; overflow: hidden; padding: 0; }
+      .segmented.seg-inst, .segmented.seg-tun { position: relative; touch-action: none; overflow: hidden; padding: 0; }
       /* TIRA ROLÁVEL DA BARRA DE INSTRUMENTOS (pedido do Jonas):
          a barra continua na MESMA caixa (mesmas margens, altura e
          limites, com o relevo de sempre) — quem rola é o conteúdo:
@@ -871,8 +906,8 @@
          script sobre a opção ativa (a largura entra na transição
          junto do transform, pra troca de opção deslizar inteira),
          e as regras :has() abaixo ficam como reserva sem script. */
-      .segmented.seg-inst .seg-lens { transition: transform .45s var(--spring), width .45s var(--spring); }
-      .segmented.seg-inst.dragging .seg-lens { transition: none; }
+      .segmented.seg-inst .seg-lens, .segmented.seg-tun .seg-lens { transition: transform .45s var(--spring), width .45s var(--spring); }
+      .segmented.seg-inst.dragging .seg-lens, .segmented.seg-tun.dragging .seg-lens { transition: none; }
       .seg-lens {
         position: absolute; top: 3px; bottom: 3px; left: 3px; z-index: 0;
         width: calc((100% - 10px) / 3);
@@ -894,7 +929,7 @@
       }
       .segmented.seg-inst:has(> button[data-inst="guitar"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
       .segmented.seg-inst:has(> button[data-inst="chromatic"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
-      .segmented.seg-inst.dragging .seg-lens { transition: none; }
+      .segmented.seg-inst.dragging .seg-lens, .segmented.seg-tun.dragging .seg-lens { transition: none; }
       /* UM COMPONENTE SÓ (pedido do Jonas): a barra de
          instrumento do afinador (Violino | Violão | Cromático) e
          as barras segmentadas dos Ajustes (Tema e Notas) são a
@@ -917,13 +952,24 @@
          na paisagem — ver as media queries junto das regras dos
          Ajustes). A barra de Idioma usa as mesmas medidas de
          texto e respiro (ver .lang-bar button). */
-      .segmented.seg-inst button, .segmented.seg-theme button, .segmented.seg-notes button {
+      .segmented.seg-inst button, .segmented.seg-tun button, .segmented.seg-theme button, .segmented.seg-notes button, .segmented.seg-dev button {
         position: relative; z-index: 1;
         min-height: 42px;
         transition: background .25s var(--spring), color .2s ease, transform .45s var(--spring);
       }
-      .segmented.seg-inst button.active, .segmented.seg-theme button.active, .segmented.seg-notes button.active { background: transparent; color: var(--text); transform: scale(1.05); }
-      .segmented.seg-inst button.active:active, .segmented.seg-theme button.active:active, .segmented.seg-notes button.active:active { transform: scale(1.0); }
+      .segmented.seg-inst button.active, .segmented.seg-tun button.active, .segmented.seg-theme button.active, .segmented.seg-notes button.active, .segmented.seg-dev button.active { background: transparent; color: var(--text); transform: scale(1.05); }
+      .segmented.seg-inst button.active:active, .segmented.seg-tun button.active:active, .segmented.seg-theme button.active:active, .segmented.seg-notes button.active:active, .segmented.seg-dev button.active:active { transform: scale(1.0); }
+      /* ---------- Tira de afinações (scordaturas, v137) ----------
+         A fileira própria da tira: na coluna do retrato ela é um
+         item flexível como as outras zonas (o vão de 11px do main
+         vale em volta dela); escondida (hidden), não ocupa espaço
+         nenhum. A peça dentro dela é a barra segmentada rolável
+         de sempre (.segmented.seg-tun, nas regras compartilhadas
+         acima e no relevo de barra-cartão). Nas grades (desktop
+         e paisagem) ela mora na área própria "tuning" — ver as
+         regras junto das grades. */
+      .tuning-row { flex: 0 0 auto; min-width: 0; }
+      .tuning-row[hidden] { display: none; }
       @media (prefers-color-scheme: light) {
         .seg-lens {
           /* Tema claro, chapado e fosco: só o preenchimento
@@ -1098,6 +1144,7 @@
       main.choice-mode .quick-a { display: flex; }
       main.choice-mode .strings { display: none; }
       main.choice-mode .instrument-row.tuner-zone,
+      main.choice-mode .tuning-row.tuner-zone,
       main.choice-mode .controls.tuner-zone { display: none; }
       /* Retrato de celular (a coluna flexível): a GEOMETRIA da
          tela inicial NÃO muda (refino do Jonas) — o visor fica
@@ -1824,8 +1871,28 @@
         :root { --symbol-stroke: 14.5px; --symbol-round: 4.5px; }
         .freq-row { font-size: 17px; margin-top: 18px; }
         .meter { margin-top: 32px; }
-        .meter-track { height: 44px; border-radius: var(--symbol-round); }
+        .meter-track, .trace-track { height: 44px; border-radius: var(--symbol-round); }
         .instrument-row { grid-area: topcontrols; }
+        /* Tira de afinações na grade (v137): área própria
+           "tuning" entre os controles do topo e as cordas. A
+           grade só ganha a quarta linha quando a tira está
+           VISÍVEL (sem o atributo hidden) e a tela é a do
+           afinador — nos modos metrônomo e ajustes e com a
+           tira escondida, a grade é EXATAMENTE a de sempre
+           (três linhas), pra nenhum outro instrumento ou modo
+           mudar de geometria. Na tela de escolha a tira some
+           pela regra choice-mode e a caixa das cordas segue
+           ocupando a coluna inteira (grid-area 1 / 2 / -1 / 3
+           cobre as quatro linhas do mesmo jeito). */
+        .tuning-row { grid-area: tuning; }
+        main:not(.metro-mode):not(.settings-mode):has(> .tuning-row:not([hidden])) {
+          grid-template-areas:
+            "side topcontrols"
+            "side tuning"
+            "side strings"
+            "side controls";
+          grid-template-rows: auto auto 1fr auto;
+        }
         /* Sem a altura fixa de 208px do celular: no desktop a área das cordas
            ocupa a linha flexível inteira, alinhada ao visor. */
         .strings-viewport { grid-area: strings; max-height: none; height: auto; }
@@ -1899,6 +1966,19 @@
         }
         .side-col { grid-area: side; align-self: stretch; }
         .instrument-row { grid-area: topcontrols; gap: 8px; }
+        /* Tira de afinações na grade da paisagem (v137): a
+           mesma acomodação do desktop — área própria "tuning"
+           e a quarta linha só com a tira visível na tela do
+           afinador (ver a nota junto da grade de desktop). */
+        .tuning-row { grid-area: tuning; }
+        main:not(.metro-mode):not(.settings-mode):has(> .tuning-row:not([hidden])) {
+          grid-template-areas:
+            "side topcontrols"
+            "side tuning"
+            "side strings"
+            "side controls";
+          grid-template-rows: auto auto 1fr auto;
+        }
         .strings-viewport { grid-area: strings; height: auto; max-height: none; }
         /* Tela de escolha na paisagem: o bloco dos quatro cartões
            do Lá ocupa a coluna da direita INTEIRA — as três
@@ -1917,7 +1997,7 @@
         .note-letter { font-size: 54px; }
         .freq-row { font-size: 13.5px; margin-top: 8px; gap: 14px; }
         .meter { margin: 14px 2px 2px; }
-        .meter-track { height: 26px; border-radius: var(--symbol-round); }
+        .meter-track, .trace-track { height: 26px; border-radius: var(--symbol-round); }
         .meter-labels { font-size: 10.5px; margin-top: 3px; }
         .waiting-btn { width: 62px; height: 62px; }
         .waiting-btn svg { width: 62px; height: 62px; }
@@ -2117,7 +2197,7 @@
       .settings-panel {
         position: relative; flex: 1 1 auto; min-height: 0;
         display: flex; flex-direction: column; gap: 8px;
-        padding: 8px 0 0;
+        padding: 6px 0 0;
       }
       /* Vão entre os cartões dos Ajustes = 8px, MAIS COMPACTO
          que o vão padrão do esqueleto (11px) — pedido novo do
@@ -2126,6 +2206,12 @@
          deles, em todos os layouts (os blocos compactos abaixo
          acompanham os mesmos 8px). Ordem e conteúdo das seções
          não mudam.
+         (v137, item 11: o vão do bloco de cartões desce pra 6px
+         e os respiros internos encolhem um degrau em TODOS os
+         formatos — a tela de Ajustes cabe SEM ROLAR nos quatro
+         formatos; os blocos compactos comprimem mais um degrau.
+         Só respiros: ordem, cartões, relevo, ícones, controles
+         e alturas de toque não mudam.)
          O alinhamento do "k" e do título "Ajustes" com a
          fileira compartilhada do cabeçalho está no bloco logo
          abaixo (junto de .settings-title). */
@@ -2164,7 +2250,7 @@
          retrato. */
       .settings-title {
         font-size: 25px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1;
-        text-align: left; padding-left: 50px; min-height: 44px; margin-top: 2px;
+        text-align: left; padding-left: 50px; min-height: 44px; margin-top: 4px;
         display: flex; align-items: center;
       }
       /* BOTÃO DE VOLTAR AO INÍCIO (pedido do Jonas, com a imagem
@@ -2260,7 +2346,7 @@
         background: var(--surface); border-radius: var(--radius);
         overflow: hidden; flex: 0 0 auto;
       }
-      .settings-item { padding: 10px 16px; }
+      .settings-item { padding: 8px 16px; }
       .settings-divider { height: 1px; background: var(--track-idle); margin-left: 50px; }
       .settings-line { display: flex; align-items: center; gap: 12px; }
       .settings-icon {
@@ -2280,7 +2366,7 @@
       .settings-line .switch-btn { margin-left: auto; }
       /* As barras de controle (tema e idioma) sentam logo abaixo
          do rótulo da sua linha, na largura inteira do grupo. */
-      .settings-item .segmented, .settings-item .lang-bar { margin-top: 8px; }
+      .settings-item .segmented, .settings-item .lang-bar { margin-top: 6px; }
       /* Altura do componente de barras DENTRO dos cartões dos
          Ajustes: 42px — a MESMA da barra de instrumento do
          afinador, hoje escrita na regra compartilhada do
@@ -2568,8 +2654,8 @@
          preto que resta da página, sem colar no fim da página
          nem logo abaixo do cartão. */
       .settings-footer {
-        margin-top: auto; margin-bottom: auto; padding-top: 6px;
-        display: flex; flex-direction: column; align-items: center; gap: 9px;
+        margin-top: auto; margin-bottom: auto; padding-top: 4px;
+        display: flex; flex-direction: column; align-items: center; gap: 6px;
       }
       /* Assinatura KOMMA do rodapé: a palavra como na capa do PDF
          do plano de lançamento — Bricolage Grotesque ExtraBold
@@ -2624,23 +2710,30 @@
         .settings-title { margin-top: -4px; }
       }
       @media (max-height: 660px) and (orientation: portrait) {
-        /* Retrato baixo: o painel compacta os respiros pra caber
-           inteiro — grupos, barras e rodapé — sem cortar nada. */
-        .settings-panel { gap: 8px; padding-top: 8px; padding-bottom: 0; }
+        /* Retrato baixo (v137, item 11): compressão forte dos
+           RESPIROS pra tela caber inteira SEM ROLAR — grupos,
+           barras e rodapé, sem cortar nada e sem encolher alvo
+           de toque abaixo da peça compacta da paisagem (34px).
+           Ordem, cartões, relevo e controles não mudam. */
+        .settings-panel { gap: 4px; padding-top: 6px; padding-bottom: 0; }
         /* Cabeçalho na âncora única (v136): sem override pros
            botões de canto (valem as regras compartilhadas) e o
-           título usa o margin-top da regra base (2px), porque o
-           padding-top do painel aqui é o mesmo 8px da base —
+           título usa o margin-top da regra base (4px), porque o
+           padding-top do painel aqui é o mesmo 6px da base —
            a faixa da fileira é a mesma. */
         .settings-title { font-size: 25px; padding-left: 48px; }
-        .settings-item { padding: 8px 14px; }
-        .lang-bar button { min-height: 38px; }
-        .settings-item .segmented button { min-height: 38px; }
+        .settings-item { padding: 3px 14px; }
+        .settings-label { line-height: 1.1; }
+        .settings-sub { line-height: 1.1; margin-top: 0; }
+        .settings-item .segmented, .settings-item .lang-bar { margin-top: 4px; }
+        .dev-head { margin-top: 4px; }
+        .lang-bar button { min-height: 34px; }
+        .settings-item .segmented button { min-height: 34px; }
         /* Barra de instrumento na mesma altura compacta das
            barras dos Ajustes neste layout (a mesma peça). */
-        .segmented.seg-inst button { min-height: 38px; }
-        .settings-reset, .settings-action { height: 42px; min-height: 42px; }
-        .settings-footer { padding-top: 6px; }
+        .segmented.seg-inst button, .segmented.seg-tun button { min-height: 34px; }
+        .settings-reset, .settings-action { height: 38px; min-height: 38px; }
+        .settings-footer { padding-top: 2px; gap: 4px; }
       }
       @media (orientation: landscape) and (max-height: 540px) {
         /* Paisagem de telefone: DUAS COLUNAS de cartões (pedido do
@@ -2651,15 +2744,16 @@
            fecha na largura toda, embaixo — tudo visível SEM
            rolagem. As métricas compactas da paisagem (barras mais
            baixas, respiros menores) são o que faz as duas colunas
-           caberem na altura curta. A rolagem vertical do painel
-           (overflow-y: auto) é só o ÚLTIMO RECURSO: telas
-           baixíssimas em que nem em duas colunas o conteúdo caiba
-           — nenhuma outra tela do app ganha rolagem. */
+           caberem na altura curta. (v137, item 11: a rolagem
+           SAIU dos Ajustes por completo — overflow-y: hidden e a
+           compressão de respiros deste bloco + o rodapé em linha
+           única fazem o conteúdo caber fixo; nenhuma tela do app
+           rola.) */
         main.settings-mode { grid-template-areas: "side side" "side side" "side side"; }
         .settings-panel {
-          gap: 8px; padding: 5px 0 3px;
+          gap: 4px; padding: 5px 0 1px;
           flex-direction: row; flex-wrap: wrap; align-content: space-between;
-          overflow-y: auto;
+          overflow-y: hidden;
         }
         /* Cabeçalho na âncora única (v136): sem override pros
            botões de canto (valem as regras compartilhadas). O
@@ -2674,15 +2768,24 @@
         .settings-group { flex: 1 1 calc(50% - 6px); min-width: 0; }
         .settings-actions-row { flex: 0 0 100%; }
         .settings-actions-row .settings-group { flex: 1 1 0; }
-        .settings-item { padding: 5px 12px; }
+        .settings-item { padding: 2px 12px; }
         .settings-icon { width: 20px; height: 20px; border-radius: 7px; }
         .settings-icon svg { width: 13px; height: 13px; }
-        .settings-item .segmented, .settings-item .lang-bar { margin-top: 5px; }
-        .segmented.seg-theme button, .segmented.seg-notes button, .segmented.seg-inst button { min-height: 34px; font-size: 13.5px; }
+        .settings-label { line-height: 1.1; }
+        .settings-sub { line-height: 1.1; margin-top: 0; }
+        .settings-item .segmented, .settings-item .lang-bar { margin-top: 3px; }
+        .settings-item .segmented { padding: 2px; }
+        .dev-head { margin-top: 4px; }
+        .segmented.seg-theme button, .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-inst button, .segmented.seg-tun button { min-height: 34px; font-size: 13.5px; }
         .lang-bar button { min-height: 34px; font-size: 13.5px; padding: 0 10px; }
         .settings-reset, .settings-action { height: 34px; min-height: 34px; }
-        .settings-footer { flex: 0 0 100%; padding-top: 3px; gap: 6px; }
-        .settings-credit { margin-top: -8px; }
+        /* Rodapé em LINHA ÚNICA na paisagem (v137, item 11):
+           os mesmos quatro itens (marca, Instagram, crédito,
+           versão) lado a lado, centrados — é o que devolve a
+           altura da pilha vertical e faz a tela caber fixa. */
+        .settings-footer { flex: 0 0 100%; padding-top: 0; gap: 14px; flex-direction: row; justify-content: center; align-items: center; }
+        .settings-footer > * { white-space: nowrap; }
+        .settings-credit { margin-top: 0; }
       }
 
       /* ---------- ALTO RELEVO OPACO (v116, delimitado pelo Jonas) ----------
@@ -2936,7 +3039,7 @@
          consolidada acima, SEM sombra pra dentro. Os botões
          de dentro das barras seguem chapados, como já eram:
          o relevo é da barra-cartão, não do conteúdo. */
-      .segmented.seg-inst, .octave-pill, #metroScreen .segmented {
+      .segmented.seg-inst, .segmented.seg-tun, .octave-pill, #metroScreen .segmented {
         box-shadow: var(--relief-sm);
       }
       /* O aperto AFUNDA: sombra projetada curta e sombra
@@ -2976,12 +3079,12 @@
          colunas, como o painel fazia. */
       .settings-cards {
         position: relative; flex: 0 0 auto; min-width: 0;
-        display: flex; flex-direction: column; gap: 8px;
+        display: flex; flex-direction: column; gap: 6px;
       }
       @media (orientation: landscape) and (max-height: 540px) {
         .settings-cards {
           flex: 0 0 100%; flex-direction: row; flex-wrap: wrap;
-          align-content: flex-start;
+          align-content: flex-start; gap: 4px;
         }
       }
       /* (A regra .settings-cards > .sc-sheet-wrap { inset: 0 }
@@ -3917,6 +4020,64 @@
          o transform inline); o retorno usa a mola inline. */
       .sc-sheet-title { touch-action: none; cursor: grab; }
       .sc-sheet.sc-dragging { transition: none; }
+
+      /* ================= v137 — PASSADA 2 (pedidos do Jonas, 2026-12-13) =================
+         (4) SEGMENTADO DE DESVIO (cartão Notas): a mesma peça das
+         barras dos Ajustes — trilho de encaixe --bg, lente chapada
+         de metade da barra e o arrasto attachSegStyleDrag.
+         (10) NOTAS EM TRÊS ESTADOS (forma final): o segmentado de
+         notas vira Automático · Letras · Solfejo, como o Tema —
+         a lente passa a 1/3 da largura útil, com três pousos
+         (0 · 100%+2px · 200%+4px) pelas regras :has() abaixo,
+         que substituem o pouso único de duas opções da base. */
+      .segmented.seg-dev { position: relative; background: var(--bg); touch-action: none; }
+      .segmented.seg-dev.dragging .seg-lens { transition: none; }
+      .segmented.seg-dev .seg-lens { width: calc((100% - 8px) / 2); }
+      .segmented.seg-dev:has(> button[data-dev-val="kommas"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
+      .dev-head { margin-top: 8px; }
+      .segmented.seg-notes .seg-lens { width: calc((100% - 10px) / 3); }
+      .segmented.seg-notes:has(> button[data-notes-val="letters"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
+      .segmented.seg-notes:has(> button[data-notes-val="solfege"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
+      /* (6) MINIMALISMO (primeira versão, ajustável): o cartão
+         novo usa o conjunto de ícones de seção de sempre — quadro
+         de 22px no cinza iOS #8e8e93, glifo de contorno vazio
+         (um quadrado arredondado sem preenchimento: o mínimo). */
+      .settings-icon-minimal { background: #8e8e93; }
+      /* CORTES DO MINIMALISMO — só CSS sob html.minimal, nada
+         sai do DOM e o que fica não muda de tamanho nem de
+         posição (o espaço é absorvido pelos flexíveis de
+         sempre): (a) o rodapé inteiro dos Ajustes; (b) o número
+         em Hz do visor (o primeiro span da .freq-row); (c) o
+         cartão de informação dos sopros. */
+      html.minimal .settings-footer { display: none; }
+      html.minimal .freq-row > span:first-child { display: none; }
+      html.minimal .wind-info { display: none; }
+      /* (7) TÍTULO "Ajustes" ALINHADO PELA TINTA: a caixa da
+         fileira (44px, centro a 32px) NÃO muda, nem a âncora do
+         "k" — só a apresentação da palavra: line-height 1 (a
+         linha deixa de empurrar a tinta pra baixo dentro da
+         caixa) e um deslocamento fino da própria palavra pra
+         cima, calibrado na medição de tinta do render (ver o
+         relatório da build): a tinta da palavra (cap height +
+         descendente do "j") centra sobre a tinta do "k". */
+      .settings-title { line-height: 1; transform: translateY(-2px); }
+      /* (9) BOTÃO DE VOLTAR DOS AJUSTES (só web) — EXCEÇÃO
+         CONSCIENTE à unificação da v136, só pra este botão:
+         diâmetro de 34px (família dos ícones de seção), a borda
+         DIREITA rente à extremidade direita da coluna dos
+         cartões (right: 0 — o painel não tem respiro horizontal
+         próprio, então a borda do painel É a borda dos cartões)
+         e o centro vertical na linha do "k" (topo a 15px:
+         15 + 17 = 32px, o centro da fileira). A seta desce pra
+         18px de caixa e o traço foi redesenhado com a TINTA
+         centrada na caixa (ver o item 9 no bloco de comentários
+         do script). Os símbolos direitos das telas de visor
+         seguem 44×44 espelhando o "k". */
+      .settings-back-btn {
+        width: 34px; height: 34px; min-height: 34px;
+        top: 15px; right: 0;
+      }
+      .settings-back-btn svg { width: 18px; height: 18px; }
     </style>
   </head>
   <body>
@@ -3962,11 +4123,17 @@
           <span><b id="freqReadout">0,0</b> Hz</span>
           <span class="cents-badge" id="centsReadout">±0 cents</span>
         </div>
-        <div class="meter">
+        <div class="meter" id="meterCard">
           <div class="meter-track">
             <div class="meter-zone" id="meterZone"></div>
             <div class="meter-ticks" id="meterTicks"></div>
             <div class="needle" id="needle"></div>
+          </div>
+          <!-- Vista do TRAÇO (v137, item 5): nasce escondida pelo
+               CSS e só aparece com .trace-on no .meter — o canvas
+               é desenhado pelo bloco do traço no script. -->
+          <div class="trace-track" id="traceTrack" aria-hidden="true">
+            <canvas id="traceCanvas"></canvas>
           </div>
           <div class="meter-labels"><span>−50</span><span>+50</span></div>
         </div>
@@ -3989,6 +4156,7 @@
             <button type="button" data-inst="viola">Viola</button>
             <button type="button" data-inst="cello">Violoncelo</button>
             <button type="button" data-inst="doublebass">Contrabaixo</button>
+            <button type="button" data-inst="gamba">Viola da Gamba</button>
             <button type="button" data-inst="eguitar">Guitarra</button>
             <button type="button" data-inst="bass">Baixo</button>
             <button type="button" data-inst="ukulele">Ukulele</button>
@@ -4006,6 +4174,26 @@
           <button type="button" class="oct-btn" id="octMinus" aria-label="Descer uma oitava">−</button>
           <span class="oct-val" id="octVal">0</span>
           <button type="button" class="oct-btn" id="octPlus" aria-label="Subir uma oitava">+</button>
+        </div>
+      </div>
+
+      <!-- Tira de afinações (scordaturas nomeadas, v137): fileira
+           própria entre a faixa de instrumentos e a caixa das
+           cordas, com a classe tuner-zone (some na tela de escolha,
+           no metrônomo e nos Ajustes como as outras zonas do
+           afinador). Nasce ESCONDIDA (hidden) e só aparece quando
+           o instrumento vigente tem mais de uma afinação (violino
+           e violoncelo) — quem repovoa, mostra/esconde e comanda a
+           lente é o bloco da tira no script (renderTuningBar). A
+           peça é a MESMA barra segmentada rolável da barra de
+           instrumentos: .segmented/.seg-track/.seg-lens, mesmo
+           relevo, margens e altura — os botões nascem do script,
+           um por afinação do instrumento vigente. -->
+      <div class="tuning-row tuner-zone" id="tuningRow" hidden>
+        <div class="segmented seg-tun" id="tunSeg" role="tablist" aria-label="Afinação">
+          <div class="seg-track" id="tunTrack">
+            <span class="seg-lens" aria-hidden="true"></span>
+          </div>
         </div>
       </div>
 
@@ -4275,7 +4463,7 @@
                aparelho, não a geometria: na dúvida entre os
                dois, vence a percepção. -->
           <button type="button" class="settings-back-btn" id="settingsBackBtn" aria-label="Voltar à tela de escolha">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.35 4.8 L7.65 12 L14.35 19.2" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.35 4.8 L8.65 12 L15.35 19.2" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <!-- BLOCO DE CARTÕES dos Ajustes (título + grupos +
                ações): o TOPO do primeiro cartão dele (o de Som)
@@ -4314,6 +4502,23 @@
               </div>
             </div>
           </div>
+          <!-- Grupo: Minimalismo (v137, item 6 — primeira versão,
+               ajustável): TERCEIRO cartão, junto dos interruptores.
+               Ligado, o <html> ganha a classe "minimal" e os
+               cortes vivem só no CSS (rodapé dos Ajustes, o Hz
+               do visor e o cartão dos sopros somem; nada sai do
+               DOM). É neste cartão que ele se desliga. -->
+          <div class="settings-group">
+            <div class="settings-item">
+              <div class="settings-line">
+                <span class="settings-icon settings-icon-minimal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="3.5"/></svg></span>
+                <div class="settings-row-text">
+                  <div class="settings-row-title" id="minimalLabel">Minimalismo</div>
+                </div>
+                <button type="button" class="switch-btn" id="minimalSwitch" role="switch" aria-checked="false" aria-label="Minimalismo"><span class="switch-knob" aria-hidden="true"></span></button>
+              </div>
+            </div>
+          </div>
           <!-- Grupo: Notas — a leitura das notas do afinador:
                Letras (o padrão, o sistema de letras de sempre,
                com a convenção alemã H/B no Deutsch) ou Solfejo
@@ -4327,8 +4532,21 @@
               </div>
               <div class="segmented seg-notes" id="notesSeg" role="group" aria-label="Notas">
                 <span class="seg-lens" aria-hidden="true"></span>
-                <button type="button" data-notes-val="letters" class="active">Letras</button>
+                <button type="button" data-notes-val="auto" class="active">Automático</button>
+                <button type="button" data-notes-val="letters">Letras</button>
                 <button type="button" data-notes-val="solfege">Solfejo</button>
+              </div>
+              <!-- Desvio (v137, item 4): segundo segmentado do
+                   cartão, no mesmo padrão do de notas — a leitura
+                   do selo de desvio em cents ou em kommas. Mora
+                   só na página (não vai pro payload da casca). -->
+              <div class="settings-line dev-head">
+                <span class="settings-label" id="devLabel">Desvio</span>
+              </div>
+              <div class="segmented seg-dev" id="devSeg" role="group" aria-label="Desvio">
+                <span class="seg-lens" aria-hidden="true"></span>
+                <button type="button" data-dev-val="cents" class="active">Cents</button>
+                <button type="button" data-dev-val="kommas">Kommas</button>
               </div>
             </div>
           </div>
@@ -4452,7 +4670,7 @@
       document.documentElement.lang = LOCALE;
       var I18N = {
         pt: { dockTuner: "Diapasão", dockMetro: "Metrônomo", tunerName: "Afinador", metronome: "Metrônomo",
-          violin: "Violino", guitar: "Violão", chromatic: "Cromático", viola: "Viola", cello: "Violoncelo", doublebass: "Contrabaixo", eguitar: "Guitarra", bass: "Baixo", ukulele: "Ukulele", cavaquinho: "Cavaquinho", mandolin: "Bandolim", clarinet: "Clarinete", altosax: "Saxofone Alto", tenorsax: "Saxofone Tenor", trumpet: "Trompete", horn: "Trompa", instrument: "Instrumento",
+          violin: "Violino", guitar: "Violão", chromatic: "Cromático", viola: "Viola", cello: "Violoncelo", doublebass: "Contrabaixo", gamba: "Viola da Gamba", eguitar: "Guitarra", bass: "Baixo", ukulele: "Ukulele", cavaquinho: "Cavaquinho", mandolin: "Bandolim", clarinet: "Clarinete", altosax: "Saxofone Alto", tenorsax: "Saxofone Tenor", trumpet: "Trompete", horn: "Trompa", instrument: "Instrumento",
           windSound: "Som", windWritten: "Escrita", windDesc: { bb: "Soa um tom abaixo da nota escrita", eb: "Soa uma sexta maior abaixo da nota escrita", bb9: "Soa uma nona maior abaixo da nota escrita", f: "Soa uma quinta justa abaixo da nota escrita" },
           octave: "Oitava", octaveAria: "Trocar a oitava das notas", octaveDown: "Descer uma oitava", octaveUp: "Subir uma oitava",
           detected: "Nota detectada", backToChoice: "Voltar à tela de escolha",
@@ -4481,9 +4699,15 @@
           sound: "Som", soundSub: "Clique dos toques",
           resetSettings: "Redefinir Ajustes", credit: "Desenvolvido por Jonas Araújo",
           shortcuts: "Atalhos", scPlay: "Tocar/Parar", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Aperte uma tecla…", scSpace: "Espaço",
-          notes: "Notas", notesLetters: "Letras", notesSolfege: "Solfejo", quickA: "Lá rápido" },
+          notes: "Notas", notesLetters: "Letras", notesSolfege: "Solfejo", quickA: "Lá rápido",
+          deviationWord: "Desvio", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismo",
+          tuningWord: "Afinação", tunStd: "Padrão",
+          tunBiber02: "Biber — A Visitação", tunBiber03: "Biber — A Natividade", tunBiber04: "Biber — A Apresentação", tunBiber05: "Biber — Jesus no Templo",
+          tunBiber06: "Biber — A Agonia no Horto", tunBiber07: "Biber — A Flagelação", tunBiber08: "Biber — A Coroação de Espinhos", tunBiber09: "Biber — O Caminho da Cruz",
+          tunBiber10: "Biber — A Crucificação", tunBiber11: "Biber — A Ressurreição", tunBiber12: "Biber — A Ascensão", tunBiber13: "Biber — Pentecostes",
+          tunBiber14: "Biber — A Assunção", tunBiber15: "Biber — A Coroação da Virgem", tunBach5: "Bach — Suíte nº 5" },
         en: { dockTuner: "Tuning Fork", dockMetro: "Metronome", tunerName: "Tuner", metronome: "Metronome",
-          violin: "Violin", guitar: "Guitar", chromatic: "Chromatic", viola: "Viola", cello: "Cello", doublebass: "Double Bass", eguitar: "Electric Guitar", bass: "Bass", ukulele: "Ukulele", cavaquinho: "Cavaquinho", mandolin: "Mandolin", clarinet: "Clarinet", altosax: "Alto Saxophone", tenorsax: "Tenor Saxophone", trumpet: "Trumpet", horn: "Horn", instrument: "Instrument",
+          violin: "Violin", guitar: "Guitar", chromatic: "Chromatic", viola: "Viola", cello: "Cello", doublebass: "Double Bass", gamba: "Viola da Gamba", eguitar: "Electric Guitar", bass: "Bass", ukulele: "Ukulele", cavaquinho: "Cavaquinho", mandolin: "Mandolin", clarinet: "Clarinet", altosax: "Alto Saxophone", tenorsax: "Tenor Saxophone", trumpet: "Trumpet", horn: "Horn", instrument: "Instrument",
           windSound: "Sound", windWritten: "Written", windDesc: { bb: "Sounds a whole step below the written note", eb: "Sounds a major sixth below the written note", bb9: "Sounds a major ninth below the written note", f: "Sounds a perfect fifth below the written note" },
           octave: "Octave", octaveAria: "Change the octave of the notes", octaveDown: "Lower one octave", octaveUp: "Raise one octave",
           detected: "Detected note", backToChoice: "Back to the home screen",
@@ -4512,9 +4736,15 @@
           sound: "Sound", soundSub: "Tap click",
           resetSettings: "Reset settings", credit: "Developed by Jonas Araújo",
           shortcuts: "Shortcuts", scPlay: "Play/Stop", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Press a key…", scSpace: "Space",
-          notes: "Notes", notesLetters: "Letters", notesSolfege: "Solfege", quickA: "Quick A" },
+          notes: "Notes", notesLetters: "Letters", notesSolfege: "Solfege", quickA: "Quick A",
+          deviationWord: "Deviation", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalism",
+          tuningWord: "Tuning", tunStd: "Standard",
+          tunBiber02: "Biber — The Visitation", tunBiber03: "Biber — The Nativity", tunBiber04: "Biber — The Presentation", tunBiber05: "Biber — The Finding in the Temple",
+          tunBiber06: "Biber — The Agony in the Garden", tunBiber07: "Biber — The Scourging", tunBiber08: "Biber — The Crown of Thorns", tunBiber09: "Biber — Carrying the Cross",
+          tunBiber10: "Biber — The Crucifixion", tunBiber11: "Biber — The Resurrection", tunBiber12: "Biber — The Ascension", tunBiber13: "Biber — Pentecost",
+          tunBiber14: "Biber — The Assumption", tunBiber15: "Biber — The Coronation of the Virgin", tunBach5: "Bach — Suite No. 5" },
         es: { dockTuner: "Diapasón", dockMetro: "Metrónomo", tunerName: "Afinador", metronome: "Metrónomo",
-          violin: "Violín", guitar: "Guitarra", chromatic: "Cromático", viola: "Viola", cello: "Violonchelo", doublebass: "Contrabajo", eguitar: "Guitarra eléctrica", bass: "Bajo", ukulele: "Ukelele", cavaquinho: "Cavaquinho", mandolin: "Mandolina", clarinet: "Clarinete", altosax: "Saxofón Alto", tenorsax: "Saxofón Tenor", trumpet: "Trompeta", horn: "Trompa", instrument: "Instrumento",
+          violin: "Violín", guitar: "Guitarra", chromatic: "Cromático", viola: "Viola", cello: "Violonchelo", doublebass: "Contrabajo", gamba: "Viola da Gamba", eguitar: "Guitarra eléctrica", bass: "Bajo", ukulele: "Ukelele", cavaquinho: "Cavaquinho", mandolin: "Mandolina", clarinet: "Clarinete", altosax: "Saxofón Alto", tenorsax: "Saxofón Tenor", trumpet: "Trompeta", horn: "Trompa", instrument: "Instrumento",
           windSound: "Sonido", windWritten: "Escrita", windDesc: { bb: "Suena un tono por debajo de la nota escrita", eb: "Suena una sexta mayor por debajo de la nota escrita", bb9: "Suena una novena mayor por debajo de la nota escrita", f: "Suena una quinta justa por debajo de la nota escrita" },
           octave: "Octava", octaveAria: "Cambiar la octava de las notas", octaveDown: "Bajar una octava", octaveUp: "Subir una octava",
           detected: "Nota detectada", backToChoice: "Volver a la pantalla de inicio",
@@ -4543,9 +4773,15 @@
           sound: "Sonido", soundSub: "Clic de los toques",
           resetSettings: "Restablecer ajustes", credit: "Desarrollado por Jonas Araújo",
           shortcuts: "Atajos", scPlay: "Reproducir/Detener", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Pulsa una tecla…", scSpace: "Espacio",
-          notes: "Notas", notesLetters: "Letras", notesSolfege: "Solfeo", quickA: "La rápido" },
+          notes: "Notas", notesLetters: "Letras", notesSolfege: "Solfeo", quickA: "La rápido",
+          deviationWord: "Desviación", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismo",
+          tuningWord: "Afinación", tunStd: "Estándar",
+          tunBiber02: "Biber — La Visitación", tunBiber03: "Biber — La Natividad", tunBiber04: "Biber — La Presentación", tunBiber05: "Biber — Jesús en el Templo",
+          tunBiber06: "Biber — La Agonía en el Huerto", tunBiber07: "Biber — La Flagelación", tunBiber08: "Biber — La Coronación de Espinas", tunBiber09: "Biber — Jesús con la Cruz",
+          tunBiber10: "Biber — La Crucifixión", tunBiber11: "Biber — La Resurrección", tunBiber12: "Biber — La Ascensión", tunBiber13: "Biber — Pentecostés",
+          tunBiber14: "Biber — La Asunción", tunBiber15: "Biber — La Coronación de la Virgen", tunBach5: "Bach — Suite n.º 5" },
         fr: { dockTuner: "Diapason", dockMetro: "Métronome", tunerName: "Accordeur", metronome: "Métronome",
-          violin: "Violon", guitar: "Guitare", chromatic: "Chromatique", viola: "Alto", cello: "Violoncelle", doublebass: "Contrebasse", eguitar: "Guitare électrique", bass: "Basse", ukulele: "Ukulélé", cavaquinho: "Cavaquinho", mandolin: "Mandoline", clarinet: "Clarinette", altosax: "Saxophone Alto", tenorsax: "Saxophone Ténor", trumpet: "Trompette", horn: "Cor", instrument: "Instrument",
+          violin: "Violon", guitar: "Guitare", chromatic: "Chromatique", viola: "Alto", cello: "Violoncelle", doublebass: "Contrebasse", gamba: "Viole de Gambe", eguitar: "Guitare électrique", bass: "Basse", ukulele: "Ukulélé", cavaquinho: "Cavaquinho", mandolin: "Mandoline", clarinet: "Clarinette", altosax: "Saxophone Alto", tenorsax: "Saxophone Ténor", trumpet: "Trompette", horn: "Cor", instrument: "Instrument",
           windSound: "Son", windWritten: "Écrit", windDesc: { bb: "Sonne un ton au-dessous de la note écrite", eb: "Sonne une sixte majeure au-dessous de la note écrite", bb9: "Sonne une neuvième majeure au-dessous de la note écrite", f: "Sonne une quinte juste au-dessous de la note écrite" },
           octave: "Octave", octaveAria: "Changer l'octave des notes", octaveDown: "Descendre d'une octave", octaveUp: "Monter d'une octave",
           detected: "Note détectée", backToChoice: "Retour à l'écran de choix",
@@ -4574,9 +4810,15 @@
           sound: "Son", soundSub: "Clic des touchers",
           resetSettings: "Réinitialiser les réglages", credit: "Développé par Jonas Araújo",
           shortcuts: "Raccourcis", scPlay: "Lecture/Arrêt", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Appuyez sur une touche…", scSpace: "Espace",
-          notes: "Notes", notesLetters: "Lettres", notesSolfege: "Solfège", quickA: "La rapide" },
+          notes: "Notes", notesLetters: "Lettres", notesSolfege: "Solfège", quickA: "La rapide",
+          deviationWord: "Écart", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalisme",
+          tuningWord: "Accordage", tunStd: "Standard",
+          tunBiber02: "Biber — La Visitation", tunBiber03: "Biber — La Nativité", tunBiber04: "Biber — La Présentation", tunBiber05: "Biber — Jésus au Temple",
+          tunBiber06: "Biber — L'Agonie au Jardin", tunBiber07: "Biber — La Flagellation", tunBiber08: "Biber — Le Couronnement d'Épines", tunBiber09: "Biber — Le Portement de Croix",
+          tunBiber10: "Biber — La Crucifixion", tunBiber11: "Biber — La Résurrection", tunBiber12: "Biber — L'Ascension", tunBiber13: "Biber — La Pentecôte",
+          tunBiber14: "Biber — L'Assomption", tunBiber15: "Biber — Le Couronnement de la Vierge", tunBach5: "Bach — Suite n° 5" },
         de: { dockTuner: "Stimmgabel", dockMetro: "Metronom", tunerName: "Stimmgerät", metronome: "Metronom",
-          violin: "Violine", guitar: "Gitarre", chromatic: "Chromatisch", viola: "Bratsche", cello: "Violoncello", doublebass: "Kontrabass", eguitar: "E-Gitarre", bass: "Bass", ukulele: "Ukulele", cavaquinho: "Cavaquinho", mandolin: "Mandoline", clarinet: "Klarinette", altosax: "Altsaxophon", tenorsax: "Tenorsaxophon", trumpet: "Trompete", horn: "Horn", instrument: "Instrument",
+          violin: "Violine", guitar: "Gitarre", chromatic: "Chromatisch", viola: "Bratsche", cello: "Violoncello", doublebass: "Kontrabass", gamba: "Gambe", eguitar: "E-Gitarre", bass: "Bass", ukulele: "Ukulele", cavaquinho: "Cavaquinho", mandolin: "Mandoline", clarinet: "Klarinette", altosax: "Altsaxophon", tenorsax: "Tenorsaxophon", trumpet: "Trompete", horn: "Horn", instrument: "Instrument",
           windSound: "Klang", windWritten: "Notiert", windDesc: { bb: "Klingt einen Ganzton tiefer als notiert", eb: "Klingt eine große Sexte tiefer als notiert", bb9: "Klingt eine große None tiefer als notiert", f: "Klingt eine reine Quinte tiefer als notiert" },
           octave: "Oktave", octaveAria: "Oktave der Noten wechseln", octaveDown: "Eine Oktave tiefer", octaveUp: "Eine Oktave höher",
           detected: "Erkannte Note", backToChoice: "Zurück zur Auswahl",
@@ -4605,9 +4847,15 @@
           sound: "Ton", soundSub: "Tipp-Klick",
           resetSettings: "Einstellungen zurücksetzen", credit: "Entwickelt von Jonas Araújo",
           shortcuts: "Kurzbefehle", scPlay: "Abspielen/Stoppen", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Taste drücken…", scSpace: "Leertaste",
-          notes: "Noten", notesLetters: "Buchstaben", notesSolfege: "Solmisation", quickA: "Schnelles A" },
+          notes: "Noten", notesLetters: "Buchstaben", notesSolfege: "Solmisation", quickA: "Schnelles A",
+          deviationWord: "Abweichung", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismus",
+          tuningWord: "Stimmung", tunStd: "Standard",
+          tunBiber02: "Biber — Die Heimsuchung", tunBiber03: "Biber — Die Geburt", tunBiber04: "Biber — Die Darstellung", tunBiber05: "Biber — Jesus im Tempel",
+          tunBiber06: "Biber — Christus am Ölberg", tunBiber07: "Biber — Die Geißelung", tunBiber08: "Biber — Die Dornenkrönung", tunBiber09: "Biber — Die Kreuztragung",
+          tunBiber10: "Biber — Die Kreuzigung", tunBiber11: "Biber — Die Auferstehung", tunBiber12: "Biber — Die Himmelfahrt", tunBiber13: "Biber — Pfingsten",
+          tunBiber14: "Biber — Die Himmelfahrt Mariens", tunBiber15: "Biber — Die Krönung Mariens", tunBach5: "Bach — Suite Nr. 5" },
         it: { dockTuner: "Diapason", dockMetro: "Metronomo", tunerName: "Accordatore", metronome: "Metronomo",
-          violin: "Violino", guitar: "Chitarra", chromatic: "Cromatico", viola: "Viola", cello: "Violoncello", doublebass: "Contrabbasso", eguitar: "Chitarra elettrica", bass: "Basso", ukulele: "Ukulele", cavaquinho: "Cavaquinho", mandolin: "Mandolino", clarinet: "Clarinetto", altosax: "Sassofono Contralto", tenorsax: "Sassofono Tenore", trumpet: "Tromba", horn: "Corno", instrument: "Strumento",
+          violin: "Violino", guitar: "Chitarra", chromatic: "Cromatico", viola: "Viola", cello: "Violoncello", doublebass: "Contrabbasso", gamba: "Viola da Gamba", eguitar: "Chitarra elettrica", bass: "Basso", ukulele: "Ukulele", cavaquinho: "Cavaquinho", mandolin: "Mandolino", clarinet: "Clarinetto", altosax: "Sassofono Contralto", tenorsax: "Sassofono Tenore", trumpet: "Tromba", horn: "Corno", instrument: "Strumento",
           windSound: "Suono", windWritten: "Scritta", windDesc: { bb: "Suona un tono sotto la nota scritta", eb: "Suona una sesta maggiore sotto la nota scritta", bb9: "Suona una nona maggiore sotto la nota scritta", f: "Suona una quinta giusta sotto la nota scritta" },
           octave: "Ottava", octaveAria: "Cambiare l'ottava delle note", octaveDown: "Scendere di un'ottava", octaveUp: "Salire di un'ottava",
           detected: "Nota rilevata", backToChoice: "Torna alla schermata di scelta",
@@ -4636,9 +4884,15 @@
           sound: "Suono", soundSub: "Clic dei tocchi",
           resetSettings: "Ripristina impostazioni", credit: "Sviluppato da Jonas Araújo",
           shortcuts: "Scorciatoie", scPlay: "Riproduci/Ferma", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Premi un tasto…", scSpace: "Spazio",
-          notes: "Note", notesLetters: "Lettere", notesSolfege: "Solfeggio", quickA: "La rapido" },
+          notes: "Note", notesLetters: "Lettere", notesSolfege: "Solfeggio", quickA: "La rapido",
+          deviationWord: "Deviazione", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismo",
+          tuningWord: "Accordatura", tunStd: "Standard",
+          tunBiber02: "Biber — La Visitazione", tunBiber03: "Biber — La Natività", tunBiber04: "Biber — La Presentazione", tunBiber05: "Biber — Gesù nel Tempio",
+          tunBiber06: "Biber — L'Agonia nell'Orto", tunBiber07: "Biber — La Flagellazione", tunBiber08: "Biber — La Coronazione di Spine", tunBiber09: "Biber — Gesù Carica la Croce",
+          tunBiber10: "Biber — La Crocifissione", tunBiber11: "Biber — La Resurrezione", tunBiber12: "Biber — L'Ascensione", tunBiber13: "Biber — Pentecoste",
+          tunBiber14: "Biber — L'Assunzione", tunBiber15: "Biber — L'Incoronazione della Vergine", tunBach5: "Bach — Suite n. 5" },
         zh: { dockTuner: "音叉", dockMetro: "节拍器", tunerName: "调音器", metronome: "节拍器",
-          violin: "小提琴", guitar: "吉他", chromatic: "半音阶", viola: "中提琴", cello: "大提琴", doublebass: "低音提琴", eguitar: "电吉他", bass: "贝斯", ukulele: "尤克里里", cavaquinho: "卡瓦基尼奥", mandolin: "曼陀林", clarinet: "单簧管", altosax: "中音萨克斯", tenorsax: "次中音萨克斯", trumpet: "小号", horn: "圆号", instrument: "乐器",
+          violin: "小提琴", guitar: "吉他", chromatic: "半音阶", viola: "中提琴", cello: "大提琴", doublebass: "低音提琴", gamba: "低音维奥尔琴", eguitar: "电吉他", bass: "贝斯", ukulele: "尤克里里", cavaquinho: "卡瓦基尼奥", mandolin: "曼陀林", clarinet: "单簧管", altosax: "中音萨克斯", tenorsax: "次中音萨克斯", trumpet: "小号", horn: "圆号", instrument: "乐器",
           windSound: "实际音", windWritten: "记谱", windDesc: { bb: "实际音高比记谱低一个全音", eb: "实际音高比记谱低一个大六度", bb9: "实际音高比记谱低一个大九度", f: "实际音高比记谱低一个纯五度" },
           octave: "八度", octaveAria: "更改音符的八度", octaveDown: "降低一个八度", octaveUp: "升高一个八度",
           detected: "检测到的音符", backToChoice: "返回选择界面",
@@ -4667,9 +4921,15 @@
           sound: "声音", soundSub: "点按点击声",
           resetSettings: "重置设置", credit: "由 Jonas Araújo 开发",
           shortcuts: "快捷键", scPlay: "播放/停止", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "点按节拍", scCapture: "按任意键…", scSpace: "空格",
-          notes: "音符", notesLetters: "字母", notesSolfege: "唱名", quickA: "快速 A" },
+          notes: "音符", notesLetters: "字母", notesSolfege: "唱名", quickA: "快速 A",
+          deviationWord: "偏差", devCents: "音分", devKommas: "科玛", minimalWord: "极简",
+          tuningWord: "调弦", tunStd: "标准",
+          tunBiber02: "比伯 — 圣母访亲", tunBiber03: "比伯 — 耶稣诞生", tunBiber04: "比伯 — 献耶稣于圣殿", tunBiber05: "比伯 — 耶稣在圣殿",
+          tunBiber06: "比伯 — 山园祈祷", tunBiber07: "比伯 — 受鞭打", tunBiber08: "比伯 — 荆棘冠", tunBiber09: "比伯 — 背负十字架",
+          tunBiber10: "比伯 — 被钉十字架", tunBiber11: "比伯 — 耶稣复活", tunBiber12: "比伯 — 耶稣升天", tunBiber13: "比伯 — 圣灵降临",
+          tunBiber14: "比伯 — 圣母升天", tunBiber15: "比伯 — 圣母加冕", tunBach5: "巴赫 — 第五组曲" },
         ja: { dockTuner: "音叉", dockMetro: "メトロノーム", tunerName: "チューナー", metronome: "メトロノーム",
-          violin: "バイオリン", guitar: "ギター", chromatic: "クロマチック", viola: "ビオラ", cello: "チェロ", doublebass: "コントラバス", eguitar: "エレキギター", bass: "ベース", ukulele: "ウクレレ", cavaquinho: "カバキーニョ", mandolin: "マンドリン", clarinet: "クラリネット", altosax: "アルトサックス", tenorsax: "テナーサックス", trumpet: "トランペット", horn: "ホルン", instrument: "楽器",
+          violin: "バイオリン", guitar: "ギター", chromatic: "クロマチック", viola: "ビオラ", cello: "チェロ", doublebass: "コントラバス", gamba: "ヴィオラ・ダ・ガンバ", eguitar: "エレキギター", bass: "ベース", ukulele: "ウクレレ", cavaquinho: "カバキーニョ", mandolin: "マンドリン", clarinet: "クラリネット", altosax: "アルトサックス", tenorsax: "テナーサックス", trumpet: "トランペット", horn: "ホルン", instrument: "楽器",
           windSound: "実音", windWritten: "記譜", windDesc: { bb: "記譜より全音低く響きます", eb: "記譜より長六度低く響きます", bb9: "記譜より長九度低く響きます", f: "記譜より完全五度低く響きます" },
           octave: "オクターブ", octaveAria: "音符のオクターブを変更", octaveDown: "1オクターブ下げる", octaveUp: "1オクターブ上げる",
           detected: "検出された音符", backToChoice: "選択画面に戻る",
@@ -4698,9 +4958,15 @@
           sound: "サウンド", soundSub: "タップ音",
           resetSettings: "設定をリセット", credit: "Jonas Araújo による開発",
           shortcuts: "ショートカット", scPlay: "再生/停止", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "タップテンポ", scCapture: "キーを押してください…", scSpace: "スペース",
-          notes: "音符", notesLetters: "文字", notesSolfege: "階名", quickA: "クイック A" },
+          notes: "音符", notesLetters: "文字", notesSolfege: "階名", quickA: "クイック A",
+          deviationWord: "偏差", devCents: "セント", devKommas: "コンマ", minimalWord: "ミニマリズム",
+          tuningWord: "調弦", tunStd: "標準",
+          tunBiber02: "ビーバー — 聖母の訪問", tunBiber03: "ビーバー — 降誕", tunBiber04: "ビーバー — 奉献", tunBiber05: "ビーバー — 神殿のイエス",
+          tunBiber06: "ビーバー — ゲツセマネの祈り", tunBiber07: "ビーバー — むち打ち", tunBiber08: "ビーバー — いばらの冠", tunBiber09: "ビーバー — 十字架を担う",
+          tunBiber10: "ビーバー — 十字架刑", tunBiber11: "ビーバー — 復活", tunBiber12: "ビーバー — 昇天", tunBiber13: "ビーバー — 聖霊降臨",
+          tunBiber14: "ビーバー — 聖母被昇天", tunBiber15: "ビーバー — 聖母戴冠", tunBach5: "バッハ — 組曲第5番" },
         ko: { dockTuner: "소리굽쇠", dockMetro: "메트로놈", tunerName: "튜너", metronome: "메트로놈",
-          violin: "바이올린", guitar: "기타", chromatic: "크로매틱", viola: "비올라", cello: "첼로", doublebass: "콘트라베이스", eguitar: "일렉트릭 기타", bass: "베이스", ukulele: "우쿨렐레", cavaquinho: "카바키뉴", mandolin: "만돌린", clarinet: "클라리넷", altosax: "알토 색소폰", tenorsax: "테너 색소폰", trumpet: "트럼펫", horn: "호른", instrument: "악기",
+          violin: "바이올린", guitar: "기타", chromatic: "크로매틱", viola: "비올라", cello: "첼로", doublebass: "콘트라베이스", gamba: "비올라 다 감바", eguitar: "일렉트릭 기타", bass: "베이스", ukulele: "우쿨렐레", cavaquinho: "카바키뉴", mandolin: "만돌린", clarinet: "클라리넷", altosax: "알토 색소폰", tenorsax: "테너 색소폰", trumpet: "트럼펫", horn: "호른", instrument: "악기",
           windSound: "실음", windWritten: "기보", windDesc: { bb: "기보보다 온음 낮게 울립니다", eb: "기보보다 장6도 낮게 울립니다", bb9: "기보보다 장9도 낮게 울립니다", f: "기보보다 완전5도 낮게 울립니다" },
           octave: "옥타브", octaveAria: "음의 옥타브 변경", octaveDown: "한 옥타브 내리기", octaveUp: "한 옥타브 올리기",
           detected: "감지된 음", backToChoice: "선택 화면으로 돌아가기",
@@ -4729,7 +4995,13 @@
           sound: "소리", soundSub: "탭 클릭 소리",
           resetSettings: "설정 재설정", credit: "Jonas Araújo가 개발",
           shortcuts: "단축키", scPlay: "재생/정지", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "탭 템포", scCapture: "키를 누르세요…", scSpace: "스페이스",
-          notes: "음 이름", notesLetters: "문자", notesSolfege: "계이름", quickA: "빠른 A" }
+          notes: "음 이름", notesLetters: "문자", notesSolfege: "계이름", quickA: "빠른 A",
+          deviationWord: "편차", devCents: "센트", devKommas: "콤마", minimalWord: "미니멀리즘",
+          tuningWord: "조율", tunStd: "표준",
+          tunBiber02: "비버 — 성모 방문", tunBiber03: "비버 — 예수 탄생", tunBiber04: "비버 — 성전 봉헌", tunBiber05: "비버 — 성전의 예수",
+          tunBiber06: "비버 — 겟세마네의 고통", tunBiber07: "비버 — 채찍질", tunBiber08: "비버 — 가시관", tunBiber09: "비버 — 십자가를 짊어지심",
+          tunBiber10: "비버 — 십자가형", tunBiber11: "비버 — 부활", tunBiber12: "비버 — 승천", tunBiber13: "비버 — 성령 강림",
+          tunBiber14: "비버 — 성모 승천", tunBiber15: "비버 — 성모 대관", tunBach5: "바흐 — 모음곡 5번" }
       };
       var T = I18N[LANG];
       /* Rótulos do dock pra moldura nativa, no idioma ativo — com as
@@ -4775,7 +5047,7 @@
         return {
           mode: "choice",
           metro: { bpm: 100, accents: [3, 1, 1, 1], sub: 0, num: 4, den: 4 },
-          tuner: { inst: "violin", octave: 0, a4: 440 }
+          tuner: { inst: "violin", octave: 0, a4: 440, tunings: {}, trace: false }
         };
       }
       function sanitizeSessionState(raw) {
@@ -4807,11 +5079,28 @@
           }
           var t = raw.tuner;
           if (t && typeof t === "object") {
-            if (({ violin: 1, guitar: 1, chromatic: 1, viola: 1, cello: 1, doublebass: 1, eguitar: 1, bass: 1, ukulele: 1, cavaquinho: 1, mandolin: 1, clarinet: 1, altosax: 1, tenorsax: 1, trumpet: 1, horn: 1 })[t.inst]) d.tuner.inst = t.inst;
+            if (({ violin: 1, guitar: 1, chromatic: 1, viola: 1, cello: 1, doublebass: 1, gamba: 1, eguitar: 1, bass: 1, ukulele: 1, cavaquinho: 1, mandolin: 1, clarinet: 1, altosax: 1, tenorsax: 1, trumpet: 1, horn: 1 })[t.inst]) d.tuner.inst = t.inst;
             var oct = Math.round(Number(t.octave));
             if (isFinite(oct)) d.tuner.octave = Math.max(-4, Math.min(4, oct));
             var a4v = Number(t.a4);
             if (isFinite(a4v)) d.tuner.a4 = Math.min(466, Math.max(392, Math.round(a4v * 2) / 2));
+            /* Mapa de afinações escolhidas por instrumento
+               (scordaturas, v137): aqui só a FORMA é conferida
+               (objeto com valores-texto) — este sanitize roda na
+               montagem dos Ajustes, ANTES de a tabela INSTRUMENTS
+               existir; a poda contra as chaves reais de
+               INSTRUMENTS[inst].tunings acontece logo depois da
+               tabela (ver o bloco junto dela), e o activeStrings
+               ainda cai pra "std" se algo escapar. */
+            /* Vista do cartão da régua (v137, passada 2): true =
+               o TRAÇO da nota no lugar da régua — booleano puro,
+               qualquer outro valor cai no padrão (régua). */
+            if (typeof t.trace === "boolean") d.tuner.trace = t.trace;
+            if (t.tunings && typeof t.tunings === "object") {
+              for (var tk in t.tunings) {
+                if (Object.prototype.hasOwnProperty.call(t.tunings, tk) && typeof t.tunings[tk] === "string") d.tuner.tunings[tk] = t.tunings[tk];
+              }
+            }
           }
         } catch (e) { /* sessão ilegível: valem os padrões de fábrica */ }
         return d;
@@ -4834,7 +5123,7 @@
         return d;
       }
       var settings = (function () {
-        var d = { theme: "", vibration: true, lang: "", sound: true, notes: "letters", shortcuts: defaultShortcuts(), session: sanitizeSessionState(window.__kommaSession) };
+        var d = { theme: "", vibration: true, lang: "", sound: true, notes: "auto", deviation: "cents", minimal: false, shortcuts: defaultShortcuts(), session: sanitizeSessionState(window.__kommaSession) };
         try {
           var raw = window.__kommaSettings || null;
           if (raw) {
@@ -4842,7 +5131,14 @@
             if (typeof raw.vibration === "boolean") d.vibration = raw.vibration;
             if (raw.lang && I18N[raw.lang]) d.lang = raw.lang;
             if (typeof raw.sound === "boolean") d.sound = raw.sound;
-            if (raw.notes === "letters" || raw.notes === "solfege") d.notes = raw.notes;
+            /* Notas em TRÊS estados (v137, forma final do item
+               10): "auto" (o padrão — segue a convenção do
+               idioma), "letters" ou "solfege" (escolha manual
+               definitiva). Salvos antigos "letters"/"solfege"
+               migram como as seleções manuais correspondentes. */
+            if (raw.notes === "auto" || raw.notes === "letters" || raw.notes === "solfege") d.notes = raw.notes;
+            if (raw.deviation === "cents" || raw.deviation === "kommas") d.deviation = raw.deviation;
+            if (typeof raw.minimal === "boolean") d.minimal = raw.minimal;
             d.shortcuts = sanitizeShortcuts(raw.shortcuts);
           }
         } catch (e) { /* sem leitura: padrões (automático, ligada, automático, clique ligado, notas em letras) */ }
@@ -4880,6 +5176,8 @@
           sessionState.tuner.inst = currentInstrument;
           sessionState.tuner.octave = octaveShift;
           sessionState.tuner.a4 = a4;
+          sessionState.tuner.tunings = Object.assign({}, currentTunings);
+          sessionState.tuner.trace = !!tunerTrace;
         } catch (e) { /* afinador ainda não montado */ }
       }
       /* Salva a sessão NA HORA (mudanças discretas: tela,
@@ -4945,8 +5243,22 @@
           if (h && typeof h.postMessage === "function") h.postMessage(payload);
         } catch (e) { /* sem moldura escutando: o evento é opcional */ }
       }
+      /* SISTEMA EFETIVO DE NOMES (v137, forma final do item 10 —
+         decisão do Jonas): settings.notes é o CONTROLE de três
+         estados ("auto" | "letters" | "solfege"); o sistema que
+         VALE é calculado ao vivo: em "auto", a convenção do
+         idioma vigente (Solfejo em pt/es/fr/it; Letras em
+         en/de/zh/ja/ko); na escolha manual, ela mesma — trocar
+         de idioma não a sobrescreve. TODOS os leitores (visor,
+         cartões, anúncios e o campo "notas" do payload da
+         casca) leem daqui. Desvio e minimalismo NÃO entram no
+         payload: moram só na página, como os atalhos. */
+      function effectiveNotes() {
+        if (settings.notes === "letters" || settings.notes === "solfege") return settings.notes;
+        return ({ pt: 1, es: 1, fr: 1, it: 1 })[LANG] ? "solfege" : "letters";
+      }
       function kommaAjustesPayload() {
-        return { tema: settings.theme || "", vibracao: !!settings.vibration, idioma: settings.lang || "", som: settings.sound !== false, notas: settings.notes === "solfege" ? "solfege" : "letters" };
+        return { tema: settings.theme || "", vibracao: !!settings.vibration, idioma: settings.lang || "", som: settings.sound !== false, notas: effectiveNotes() };
       }
       function notifyKommaAjustes() {
         kommaPost({ tipo: "ajustes", ajustes: kommaAjustesPayload() });
@@ -4993,7 +5305,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "136";
+      var kommaPageVersionNum = "137";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -5239,6 +5551,16 @@
       };
 
       var INSTRUMENTS = {
+        /* SCORDATURAS NOMEADAS (v137): um instrumento pode ter
+           "tunings" — array de {key, nameKey, strings} em que a
+           PRIMEIRA entrada é a afinação padrão (key "std", as
+           MESMAS cordas do campo "strings") e as demais são as
+           afinações alternativas nomeadas (nameKey = chave do
+           I18N). As cordas de cada afinação seguem a ORDEM DE
+           EXIBIÇÃO do instrumento e os rótulos acompanham a
+           corda FÍSICA (o número da corda não muda com a
+           afinação). Quem lê é o activeStrings(); sem "tunings",
+           valem as "strings" de sempre. */
         violin: {
           label: "strings",
           cls: "violin",
@@ -5247,6 +5569,46 @@
             { midi: 76, label: "1ª corda" },
             { midi: 62, label: "3ª corda" },
             { midi: 55, label: "4ª corda" }
+          ],
+          /* As Sonatas do Rosário de Biber: 15 sonatas, 15
+             scordaturas — a Sonata 1 e a Passacaglia usam a
+             afinação padrão (sem entrada própria); as entradas
+             biber02…biber15 são as das Sonatas 2 a 15, com os
+             MIDIs na ordem de exibição [2ª, 1ª, 3ª, 4ª]. Na
+             biber11 (A Ressurreição) as cordas do meio são
+             fisicamente CRUZADAS no cavalete — cada corda
+             mantém o seu número: IV=55, III=62, II=67, I=74. */
+          tunings: [
+            { key: "std", nameKey: "tunStd", strings: [
+              { midi: 69, label: "2ª corda" }, { midi: 76, label: "1ª corda" }, { midi: 62, label: "3ª corda" }, { midi: 55, label: "4ª corda" } ] },
+            { key: "biber02", nameKey: "tunBiber02", strings: [
+              { midi: 69, label: "2ª corda" }, { midi: 76, label: "1ª corda" }, { midi: 64, label: "3ª corda" }, { midi: 57, label: "4ª corda" } ] },
+            { key: "biber03", nameKey: "tunBiber03", strings: [
+              { midi: 71, label: "2ª corda" }, { midi: 74, label: "1ª corda" }, { midi: 66, label: "3ª corda" }, { midi: 59, label: "4ª corda" } ] },
+            { key: "biber04", nameKey: "tunBiber04", strings: [
+              { midi: 69, label: "2ª corda" }, { midi: 74, label: "1ª corda" }, { midi: 62, label: "3ª corda" }, { midi: 57, label: "4ª corda" } ] },
+            { key: "biber05", nameKey: "tunBiber05", strings: [
+              { midi: 69, label: "2ª corda" }, { midi: 73, label: "1ª corda" }, { midi: 64, label: "3ª corda" }, { midi: 57, label: "4ª corda" } ] },
+            { key: "biber06", nameKey: "tunBiber06", strings: [
+              { midi: 67, label: "2ª corda" }, { midi: 74, label: "1ª corda" }, { midi: 63, label: "3ª corda" }, { midi: 56, label: "4ª corda" } ] },
+            { key: "biber07", nameKey: "tunBiber07", strings: [
+              { midi: 69, label: "2ª corda" }, { midi: 72, label: "1ª corda" }, { midi: 65, label: "3ª corda" }, { midi: 60, label: "4ª corda" } ] },
+            { key: "biber08", nameKey: "tunBiber08", strings: [
+              { midi: 70, label: "2ª corda" }, { midi: 74, label: "1ª corda" }, { midi: 65, label: "3ª corda" }, { midi: 62, label: "4ª corda" } ] },
+            { key: "biber09", nameKey: "tunBiber09", strings: [
+              { midi: 69, label: "2ª corda" }, { midi: 76, label: "1ª corda" }, { midi: 64, label: "3ª corda" }, { midi: 60, label: "4ª corda" } ] },
+            { key: "biber10", nameKey: "tunBiber10", strings: [
+              { midi: 69, label: "2ª corda" }, { midi: 74, label: "1ª corda" }, { midi: 62, label: "3ª corda" }, { midi: 55, label: "4ª corda" } ] },
+            { key: "biber11", nameKey: "tunBiber11", strings: [
+              { midi: 67, label: "2ª corda" }, { midi: 74, label: "1ª corda" }, { midi: 62, label: "3ª corda" }, { midi: 55, label: "4ª corda" } ] },
+            { key: "biber12", nameKey: "tunBiber12", strings: [
+              { midi: 67, label: "2ª corda" }, { midi: 72, label: "1ª corda" }, { midi: 64, label: "3ª corda" }, { midi: 60, label: "4ª corda" } ] },
+            { key: "biber13", nameKey: "tunBiber13", strings: [
+              { midi: 73, label: "2ª corda" }, { midi: 76, label: "1ª corda" }, { midi: 64, label: "3ª corda" }, { midi: 57, label: "4ª corda" } ] },
+            { key: "biber14", nameKey: "tunBiber14", strings: [
+              { midi: 69, label: "2ª corda" }, { midi: 74, label: "1ª corda" }, { midi: 64, label: "3ª corda" }, { midi: 57, label: "4ª corda" } ] },
+            { key: "biber15", nameKey: "tunBiber15", strings: [
+              { midi: 67, label: "2ª corda" }, { midi: 74, label: "1ª corda" }, { midi: 60, label: "3ª corda" }, { midi: 55, label: "4ª corda" } ] }
           ]
         },
         guitar: {
@@ -5291,6 +5653,15 @@
             { midi: 50, label: "2ª corda" },
             { midi: 43, label: "3ª corda" },
             { midi: 36, label: "4ª corda" }
+          ],
+          /* Suíte nº 5 de Bach (v137): a 1ª corda desce um tom,
+             de Lá pra Sol — Dó2–Sol2–Ré3–Sol3 na ordem física
+             [1ª, 2ª, 3ª, 4ª] de exibição do instrumento. */
+          tunings: [
+            { key: "std", nameKey: "tunStd", strings: [
+              { midi: 57, label: "1ª corda" }, { midi: 50, label: "2ª corda" }, { midi: 43, label: "3ª corda" }, { midi: 36, label: "4ª corda" } ] },
+            { key: "bach5", nameKey: "tunBach5", strings: [
+              { midi: 55, label: "1ª corda" }, { midi: 50, label: "2ª corda" }, { midi: 43, label: "3ª corda" }, { midi: 36, label: "4ª corda" } ] }
           ]
         },
         /* Contrabaixo: quartas, cartões na ordem física da
@@ -5303,6 +5674,23 @@
             { midi: 33, label: "3ª corda" },
             { midi: 38, label: "2ª corda" },
             { midi: 43, label: "1ª corda" }
+          ]
+        },
+        /* Viola da gamba (v137, dado puro): Ré–Sol–Dó–Mi–Lá–Ré
+           (quartas com a terça no meio), cartões na convenção
+           do violão, da 6ª pra 1ª corda. Seis cordas na MESMA
+           grade 3×2 do violão (cls "guitar") — nenhum CSS novo.
+           Sem "tunings": uma afinação só. */
+        gamba: {
+          label: "strings",
+          cls: "guitar",
+          strings: [
+            { midi: 38, label: "6ª corda" },
+            { midi: 43, label: "5ª corda" },
+            { midi: 48, label: "4ª corda" },
+            { midi: 52, label: "3ª corda" },
+            { midi: 57, label: "2ª corda" },
+            { midi: 62, label: "1ª corda" }
           ]
         },
         /* Cordas dedilhadas: guitarra idêntica ao violão; baixo
@@ -5372,6 +5760,23 @@
         trumpet: { label: "wind", cls: "wind", type: "wind", transpose: 2, descKey: "bb", strings: [] },
         horn: { label: "wind", cls: "wind", type: "wind", transpose: 7, descKey: "f", strings: [] }
       };
+      /* PODA DO MAPA DE AFINAÇÕES SALVO (v137): o
+         sanitizeSessionState só conferiu a FORMA do mapa
+         tuner.tunings (ele roda antes de esta tabela existir);
+         com a tabela montada, qualquer entrada cuja key não
+         seja uma afinação real daquele instrumento sai do
+         mapa — o que sobra é sempre resolvível pelo
+         activeStrings (que, por segurança, ainda cai pra
+         afinação padrão se algo escapar). */
+      try {
+        var savedTunings = sessionState.tuner.tunings || {};
+        Object.keys(savedTunings).forEach(function (ik) {
+          var defs = INSTRUMENTS[ik] && INSTRUMENTS[ik].tunings;
+          var ok = !!defs && defs.some(function (x) { return x.key === savedTunings[ik]; });
+          if (!ok) delete savedTunings[ik];
+        });
+        sessionState.tuner.tunings = savedTunings;
+      } catch (e) { /* mapa ilegível: o activeStrings cai pra padrão */ }
       /* Transposição vigente (só sopros): quantos semitons a
          nota ESCRITA fica acima do som real. O nome exibido no
          visor e o anúncio de acessibilidade usam a nota
@@ -5385,6 +5790,7 @@
       /* ================= Estado ================= */
       var a4 = 440;
       var currentInstrument = "violin";
+      var currentTunings = {};       // afinação vigente por instrumento (scordaturas, v137): mapa instrumento → key de INSTRUMENTS[inst].tunings; vazio = a padrão ("std") em todos
       var octaveShift = 0;           // 0 = oitava das cordas soltas do instrumento
       var audioCtx = null;
       var toneNodes = null;          // { oscs:[], gain } do tom de referência
@@ -5412,6 +5818,7 @@
       var rafId = null;
       var freqHistory = [];
       var displayCents = 0;
+      var tunerTrace = false;    // vista do cartão da régua (v137, item 5): false = régua, true = traço — mora na sessão (tuner.trace)
       var lastNoteAt = 0;        // quando a última nota válida foi detectada
       var noteShown = false;     // o display está mostrando uma nota detectada
       var frameCount = 0;        // a análise roda um quadro sim, um não (YIN é pesado)
@@ -5476,6 +5883,7 @@
 
         applySettingsTexts();
         layoutInstBar();
+        renderTuningBar();
       }
       applyI18n();
 
@@ -5503,6 +5911,8 @@
         currentInstrument = sessionState.tuner.inst;
         octaveShift = sessionState.tuner.octave;
         a4 = sessionState.tuner.a4;
+        currentTunings = Object.assign({}, sessionState.tuner.tunings || {});
+        tunerTrace = !!sessionState.tuner.trace;
       }
 
       /* ================= Música: conversões ================= */
@@ -5523,7 +5933,7 @@
            com o ♯ junto da sílaba; o nome por extenso vai pros
            anúncios e pra linha secundária dos cartões. A regra
            alemã H/B NÃO vale aqui — ela é só do modo Letras. */
-        if (typeof settings !== "undefined" && settings && settings.notes === "solfege") {
+        if (typeof settings !== "undefined" && settings && effectiveNotes() === "solfege") {
           var sf = SOLFEGE[LANG] || SOLFEGE.en;
           return { letter: sf.short[idx], name: sf.full ? sf.full[idx] : sf.short[idx], octave: oct };
         }
@@ -5574,9 +5984,16 @@
           // (repetição da chamada), a medida guardada fica.
           var inst = document.querySelector(".instrument-row.tuner-zone");
           var ctr = document.querySelector(".controls.tuner-zone");
+          var tunRow = document.querySelector(".tuning-row.tuner-zone");
           if (inst && ctr && stringsViewport && inst.offsetHeight > 0 && ctr.offsetHeight > 0) {
             var gap = parseFloat(window.getComputedStyle(m).rowGap) || 11;
             var h = inst.offsetHeight + stringsViewport.offsetHeight + ctr.offsetHeight + gap * 2;
+            // A tira de afinações visível (violino/violoncelo,
+            // v137) é mais uma zona do bloco: a altura dela +
+            // um vão entram na soma, pra geometria da tela de
+            // escolha continuar idêntica à do esqueleto do
+            // afinador com a tira.
+            if (tunRow && tunRow.offsetHeight > 0) h += tunRow.offsetHeight + gap;
             m.style.setProperty("--choice-block-h", h + "px");
           }
         }
@@ -5584,6 +6001,28 @@
       }
       function fmtHz(f) {
         return f.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      }
+      /* SELO DE DESVIO (v137, item 4 — leitura em kommas): TODOS
+         os pontos que escrevem #centsReadout passam por aqui
+         (o updateDisplay e os repousos de showToneDisplay e
+         setDisplayIdle). Em "cents" (o padrão), o texto é o de
+         sempre: sinal (+ / − / ±) + cents inteiros. Em
+         "kommas", o desvio vira a fração do komma SINTÔNICO
+         (21,51 cents): sinal + |displayCents| / 21,51 com UMA
+         casa decimal no separador do idioma (o mesmo
+         toLocaleString do fmtHz) + " komma" (invariante) —
+         ex.: "+0,3 komma"; o repouso (0) mostra "±0,0 komma".
+         Por dentro tudo segue em cents: Hz, régua, cores de
+         estado, háptica e markDetectedString não mudam. */
+      var KOMMA_CENTS = 21.51;
+      function deviationText(centsFloat) {
+        var cInt = Math.round(centsFloat);
+        var sign = cInt > 0 ? "+" : cInt < 0 ? "−" : "±";
+        if (typeof settings !== "undefined" && settings && settings.deviation === "kommas") {
+          var v = Math.abs(centsFloat) / KOMMA_CENTS;
+          return sign + v.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " komma";
+        }
+        return sign + Math.abs(cInt) + " cents";
       }
 
       /* ================= Áudio: tom de referência (mais alto) ================= */
@@ -6114,7 +6553,7 @@
         noteLetter.innerHTML = p.letter + "<small>" + p.octave + "</small>";
         noteLetter.className = "note-letter";
         freqReadout.textContent = fmtHz(freq);
-        centsReadout.textContent = "±0 cents";
+        centsReadout.textContent = deviationText(0);
         centsReadout.className = "cents-badge";
         needle.classList.remove("on");
         meterZone.classList.remove("tuned");
@@ -6122,6 +6561,38 @@
       }
 
       /* ================= Cordas / notas e oitava ================= */
+      /* AFINAÇÃO VIGENTE (scordaturas, v137): a key escolhida
+         pro instrumento atual mora em currentTunings (carregada
+         da sessão pelo loadPrefs e gravada de volta pelo
+         syncSessionFromLive). Sem escolha salva — ou com uma
+         key que o instrumento não tem — vale a PRIMEIRA
+         entrada de "tunings" (a padrão, key "std"). */
+      function currentTuningKey() {
+        var inst = INSTRUMENTS[currentInstrument];
+        if (!inst || !inst.tunings || !inst.tunings.length) return "std";
+        var k = currentTunings[currentInstrument];
+        for (var i = 0; i < inst.tunings.length; i++) {
+          if (inst.tunings[i].key === k) return k;
+        }
+        return inst.tunings[0].key;
+      }
+      /* As cordas da afinação VIGENTE do instrumento atual —
+         é DELAS que o renderStrings desenha os cartões (ele era
+         o único leitor direto de inst.strings). Instrumento
+         sem "tunings" devolve as cordas de sempre: o
+         comportamento é idêntico ao anterior. */
+      function activeStrings() {
+        var inst = INSTRUMENTS[currentInstrument];
+        if (!inst) return [];
+        if (inst.tunings && inst.tunings.length) {
+          var key = currentTuningKey();
+          for (var i = 0; i < inst.tunings.length; i++) {
+            if (inst.tunings[i].key === key) return inst.tunings[i].strings;
+          }
+          return inst.tunings[0].strings;
+        }
+        return inst.strings;
+      }
       function renderStrings(dir) {
         var inst = INSTRUMENTS[currentInstrument];
         stringsGrid.className = "strings " + inst.cls;
@@ -6144,7 +6615,7 @@
           refreshPlayingUI();
           return;
         }
-        inst.strings.forEach(function (s, i) {
+        activeStrings().forEach(function (s, i) {
           var midi = clampMidi(s.midi + octaveShift * 12);
           var p = noteParts(midi);
           var f = freqFromMidi(midi);
@@ -6280,6 +6751,7 @@
         octaveShift = 0;
         octVal.textContent = "0";
         renderStrings(0);
+        renderTuningBar();
         savePrefs();
         syncInstLens();
         scrollInstBarToActive(true);
@@ -6487,6 +6959,235 @@
       }
       window.addEventListener("resize", function () { layoutInstBar(); });
 
+      /* ================= Tira de afinações (scordaturas, v137) =================
+         O seletor da afinação vigente: a MESMA peça da barra de
+         instrumentos (tira rolável + lente), clonada — NÃO é o
+         attachSegStyleDrag das barras fixas dos Ajustes, que
+         não conhece scrollLeft. A tira só EXISTE na tela quando
+         o instrumento vigente tem "tunings" com mais de uma
+         opção (hoje: violino e violoncelo); nos demais ela fica
+         escondida (hidden) e sem ocupar espaço — divulgação
+         progressiva: a opção mora no contexto dela. Os botões
+         são recriados a cada repovoamento (troca de instrumento,
+         de idioma, Redefinir, abertura), um por afinação, com o
+         texto de T[nameKey] e a .active na afinação vigente
+         daquele instrumento (a salva na sessão, restaurada pelo
+         selectInstrument via renderTuningBar). */
+      function tunDefs() {
+        var inst = INSTRUMENTS[currentInstrument];
+        return inst && inst.tunings && inst.tunings.length > 1 ? inst.tunings : null;
+      }
+      function renderTuningBar() {
+        var row = el("tuningRow"), seg = el("tunSeg"), track = el("tunTrack");
+        if (!row || !seg || !track) return;
+        var defs = tunDefs();
+        if (!defs) { row.hidden = true; return; }
+        seg.setAttribute("aria-label", T.tuningWord);
+        var activeKey = currentTuningKey();
+        Array.prototype.slice.call(track.querySelectorAll("button[data-tun]")).forEach(function (b) { b.remove(); });
+        defs.forEach(function (d) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.dataset.tun = d.key;
+          b.textContent = T[d.nameKey] || d.key;
+          b.classList.toggle("active", d.key === activeKey);
+          b.addEventListener("click", function () {
+            var wasSounding = !!toneNodes;
+            selectTuning(d.key);
+            // O mesmo sequenciamento de clique das trocas de
+            // instrumento (v59): com um tom soando, o click só
+            // soa depois do fade curto dele, nunca por cima.
+            if (wasSounding) setTimeout(playUiClick, 150);
+            else playUiClick();
+          });
+          track.appendChild(b);
+        });
+        row.hidden = false;
+        layoutTunBar();
+      }
+      /* Trocar de afinação: grava a escolha no mapa vigente,
+         salva a sessão na hora e redesenha os cartões — os Hz
+         novos nascem com o renderStrings (e o
+         updateStringFrequencies dos outros caminhos lê os
+         cartões no DOM, então segue a afinação ativa). Um tom
+         de corda tocando para, como na troca de instrumento:
+         a altura dele era da afinação anterior. */
+      function selectTuning(key) {
+        var defs = tunDefs();
+        if (!defs) return;
+        var ok = false;
+        defs.forEach(function (d) { if (d.key === key) ok = true; });
+        if (!ok) return;
+        currentTunings[currentInstrument] = key;
+        var track = el("tunTrack");
+        if (track) track.querySelectorAll("button[data-tun]").forEach(function (x) { x.classList.toggle("active", x.dataset.tun === key); });
+        if (playingKey && playingKey.indexOf("midi:") === 0) stopTone(true);
+        renderStrings(0);
+        saveSession();
+        syncTunLens();
+        scrollTunBarToActive(true);
+      }
+      function layoutTunBar() {
+        syncTunLens();
+        scrollTunBarToActive(false);
+      }
+      /* A lente da tira de afinações pousa sobre a opção ativa
+         com a largura DELA, lida dos offsets reais do botão —
+         o mesmo desenho e a mesma mola do syncInstLens. */
+      function syncTunLens() {
+        var track = el("tunTrack");
+        if (!track || !track.clientWidth) return;
+        var lens = track.querySelector(".seg-lens");
+        var active = track.querySelector("button.active");
+        if (!lens || !active || !active.offsetWidth) return;
+        lens.style.width = active.offsetWidth + "px";
+        lens.style.transform = "translateX(" + active.offsetLeft + "px)";
+      }
+      /* Centra a afinação ativa na vista da tira rolável,
+         quando há conteúdo escondido dos dois lados — o mesmo
+         comportamento do scrollInstBarToActive. */
+      function scrollTunBarToActive(animate) {
+        var track = el("tunTrack");
+        if (!track || !track.clientWidth) return;
+        var active = track.querySelector("button.active");
+        if (!active) return;
+        var max = track.scrollWidth - track.clientWidth;
+        if (max <= 0) return;
+        var target = active.offsetLeft - (track.clientWidth - active.offsetWidth) / 2;
+        if (target < 0) target = 0;
+        if (target > max) target = max;
+        var reduce = false;
+        try { reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { /* sem matchMedia: rola suave */ }
+        try { track.scrollTo({ left: target, behavior: animate && !reduce ? "smooth" : "auto" }); }
+        catch (e) { track.scrollLeft = target; }
+      }
+      window.addEventListener("resize", function () { layoutTunBar(); });
+      /* ARRASTO DA LENTE da tira de afinações: o clone fiel do
+         arrasto da barra de instrumentos (ver o bloco dela) —
+         a lente acompanha o dedo presa entre o centro da
+         primeira e o da última opção, com o mesmo esticamento
+         no meio do caminho, o mesmo limiar de ~6px, o mesmo
+         tique tátil ao cruzar de opção e a mesma zona de borda
+         (EDGE = 44px) que rola a tira pra revelar as opções
+         escondidas; a SELEÇÃO só acontece AO SOLTAR, pelo
+         clique do botão sob a lente; o clique natural do
+         soltar é suprimido uma vez (captura); a roda do mouse
+         rola sem selecionar. A diferença pro original: os
+         botões são dinâmicos (recriados a cada repovoamento),
+         então a lista é relida a cada pointerdown. */
+      (function () {
+        var track = el("tunTrack");
+        if (!track) return;
+        track.addEventListener("wheel", function (e) {
+          var delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+          if (!delta) return;
+          var max = track.scrollWidth - track.clientWidth;
+          if (max <= 0) return;
+          var target = track.scrollLeft + delta;
+          if (target < 0) target = 0;
+          if (target > max) target = max;
+          if (target === track.scrollLeft) return;
+          track.scrollLeft = target;
+          e.preventDefault();
+        }, { passive: false });
+        if (!window.PointerEvent) return;
+        var seg = el("tunSeg");
+        var lens = track.querySelector(".seg-lens");
+        if (!lens) return;
+        var drag = null, suppressClick = false, rafId = 0;
+        var EDGE = 44; // zona de borda que dispara a rolagem reveladora
+        function paintLens(clientX) {
+          var rect = track.getBoundingClientRect();
+          var x = (clientX - rect.left) + track.scrollLeft;
+          var mets = drag.mets;
+          var first = mets[0].center, last = mets[mets.length - 1].center;
+          if (x < first) x = first;
+          if (x > last) x = last;
+          var i = 0;
+          while (i < mets.length - 2 && x > mets[i + 1].center) i++;
+          var c0 = mets[i], c1 = mets[i + 1];
+          var frac = c1.center > c0.center ? (x - c0.center) / (c1.center - c0.center) : 0;
+          if (frac < 0) frac = 0;
+          if (frac > 1) frac = 1;
+          var leftEdge = c0.left + (c1.left - c0.left) * frac;
+          var wdt = c0.width + (c1.width - c0.width) * frac;
+          var stretch = 1 + 0.09 * Math.sin(Math.PI * frac);
+          lens.style.width = wdt + "px";
+          lens.style.transform = "translateX(" + leftEdge + "px) scaleX(" + stretch.toFixed(3) + ")";
+          var underI = frac >= 0.5 ? i + 1 : i;
+          drag.idx = underI;
+          if (underI !== drag.curIdx) { drag.curIdx = underI; buzz(8); }
+        }
+        function autoTick() {
+          rafId = 0;
+          if (!drag || !drag.moved) return;
+          var rect = track.getBoundingClientRect();
+          var max = track.scrollWidth - track.clientWidth;
+          if (max > 0) {
+            var before = track.scrollLeft;
+            var penR = drag.lastX - (rect.right - EDGE);
+            var penL = (rect.left + EDGE) - drag.lastX;
+            if (penR > 0 && track.scrollLeft < max) track.scrollLeft = Math.min(max, track.scrollLeft + Math.min(14, 3 + penR * 0.3));
+            else if (penL > 0 && track.scrollLeft > 0) track.scrollLeft = Math.max(0, track.scrollLeft - Math.min(14, 3 + penL * 0.3));
+            if (track.scrollLeft !== before) paintLens(drag.lastX);
+          }
+          rafId = requestAnimationFrame(autoTick);
+        }
+        track.addEventListener("pointerdown", function (e) {
+          if (!e.isPrimary) return;
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          var btns = Array.prototype.slice.call(track.querySelectorAll("button[data-tun]"));
+          if (btns.length < 2) return;
+          var mets = btns.map(function (b) {
+            return { left: b.offsetLeft, width: b.offsetWidth, center: b.offsetLeft + b.offsetWidth / 2 };
+          });
+          var cur = 0;
+          btns.forEach(function (b, i) { if (b.classList.contains("active")) cur = i; });
+          drag = { id: e.pointerId, startX: e.clientX, lastX: e.clientX, moved: false, mets: mets, btns: btns, idx: cur, curIdx: cur };
+          // SEM captura no pointerdown (a mesma correção das
+          // barras irmãs): ela é tomada ao confirmar o arrasto,
+          // pra o clique simples cair no botão e selecionar.
+        });
+        track.addEventListener("pointermove", function (e) {
+          if (!drag || e.pointerId !== drag.id) return;
+          drag.lastX = e.clientX;
+          if (!drag.moved && Math.abs(e.clientX - drag.startX) > 6) {
+            drag.moved = true;
+            try { track.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o arrasto segue enquanto o dedo estiver sobre a tira */ }
+            if (seg) seg.classList.add("dragging");
+            rafId = requestAnimationFrame(autoTick);
+          }
+          if (drag.moved) paintLens(e.clientX);
+        });
+        function endDrag(e, commit) {
+          if (!drag || e.pointerId !== drag.id) return;
+          var wasMoved = drag.moved;
+          var idx = drag.idx;
+          var btns = drag.btns;
+          drag = null;
+          if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+          if (seg) seg.classList.remove("dragging");
+          if (commit && wasMoved) {
+            if (idx < 0) idx = 0;
+            if (idx > btns.length - 1) idx = btns.length - 1;
+            btns[idx].click();
+            buzz([12, 30, 18]);
+            suppressClick = true;
+            setTimeout(function () { suppressClick = false; }, 350);
+          } else if (wasMoved) {
+            syncTunLens(); // cancelado no meio: a lente volta à opção vigente, com a mola
+          }
+        }
+        track.addEventListener("pointerup", function (e) { endDrag(e, true); });
+        track.addEventListener("pointercancel", function (e) { endDrag(e, false); });
+        track.addEventListener("click", function (e) {
+          if (!suppressClick) return;
+          suppressClick = false;
+          e.stopPropagation();
+          e.preventDefault();
+        }, true);
+      })();
+
       /* Arrasto da lente das barras segmentadas com .seg-lens (o
          gesto do dock do Apple Music): o dedo arrasta por cima da
          barra e a lente ACOMPANHA o dedo — centrada nele, presa
@@ -6603,6 +7304,8 @@
         if (themeSegEl2) attachSegStyleDrag(themeSegEl2, Array.prototype.slice.call(themeSegEl2.querySelectorAll("button[data-theme-val]")), false);
         var notesSegEl2 = el("notesSeg");
         if (notesSegEl2) attachSegStyleDrag(notesSegEl2, Array.prototype.slice.call(notesSegEl2.querySelectorAll("button[data-notes-val]")), false);
+        var devSegEl2 = el("devSeg");
+        if (devSegEl2) attachSegStyleDrag(devSegEl2, Array.prototype.slice.call(devSegEl2.querySelectorAll("button[data-dev-val]")), false);
       })();
 
       /* ================= Calibração A4 ================= */
@@ -6610,9 +7313,13 @@
 
       /* ===== Travas magnéticas do slider do Lá (detentes) =====
          Ao ARRASTAR o slider, as frequências de referência mais
-         usadas seguram o valor com firmeza: 415 Hz (barroco),
-         430 Hz (clássico), 440 Hz (padrão) e 442 Hz (orquestras
-         atuais). TRAVAS REFORÇADAS (pedido do Jonas): a
+         usadas seguram o valor com firmeza: 392 Hz (barroco
+         francês), 415 Hz (barroco), 430 Hz (clássico), 435 Hz
+         (diapason normal de 1859), 440 Hz (padrão), 442 Hz
+         (orquestras atuais) e 466 Hz (Chorton) — as paradas
+         históricas entraram na v137 (item 3); ímã, janelas e o
+         golpe forte leem A4_DETENTS e valem pras sete.
+         TRAVAS REFORÇADAS (pedido do Jonas): a
          segurada ficou bem mais firme que a versão anterior
          (captura de ±1,5 Hz e retenção de ±2,2 Hz). Entrando na
          janela de captura (±2,5 Hz) de uma delas, o valor gruda
@@ -6642,7 +7349,7 @@
          captura da vizinha e assenta nela. É o preço esperado
          da segurada mais firme nesse par tão próximo.
          GOLPE TÁTIL FORTE EM TODOS OS CAMINHOS (v135, regra do
-         Jonas): "chegou numa referência (415/430/440/442 Hz),
+         Jonas): "chegou numa referência (as de A4_DETENTS),
          vibra forte" — por qualquer caminho. O ÍMÃ (grudar o
          valor) segue existindo só no arrasto com ponteiro,
          como acima; o GOLPE [40, 35, 40] é que vale pra todos:
@@ -6657,7 +7364,7 @@
          navigator.vibrate que a casca atende via kommaHaptics
          (na web vale o que a plataforma der); o clique da
          interface dos botões continua como está. */
-      var A4_DETENTS = [415, 430, 440, 442];
+      var A4_DETENTS = [392, 415, 430, 435, 440, 442, 466];
       var DETENT_CAPTURE = 2.5;  // janela que captura o valor (Hz)
       var DETENT_RELEASE = 4.0;  // janela que segura o valor já travado (Hz)
       var a4PointerDown = false; // o slider está sendo arrastado com ponteiro
@@ -7053,11 +7760,12 @@
         noteLetter.textContent = "–";
         noteLetter.className = "note-letter idle";
         freqReadout.textContent = fmtHz(0);
-        centsReadout.textContent = "±0 cents";
+        centsReadout.textContent = deviationText(0);
         centsReadout.className = "cents-badge";
         needle.classList.remove("on");
         meterZone.classList.remove("tuned");
         markDetectedString(-1);
+        traceReset(); // repouso: o traço volta à linha de base vazia
       }
 
       /* Estado de espera do microfone por toque: a classe is-waiting
@@ -7110,8 +7818,7 @@
         noteLetter.className = "note-letter" + (state === "tuned" ? " tuned" : "");
 
         freqReadout.textContent = fmtHz(freq);
-        var cInt = Math.round(displayCents);
-        centsReadout.textContent = (cInt > 0 ? "+" : cInt < 0 ? "−" : "±") + Math.abs(cInt) + " cents";
+        centsReadout.textContent = deviationText(displayCents);
         centsReadout.className = "cents-badge " + state;
 
         var clamped = Math.max(-50, Math.min(50, displayCents));
@@ -7131,7 +7838,120 @@
         // verde se afinada, vermelha se desafinada (ver
         // markDetectedString).
         markDetectedString(midi, state);
+        // Amostra pro TRAÇO (v137, item 5): a mesma leitura
+        // suavizada que move a agulha, com o estado dela.
+        tracePush(displayCents, state);
       }
+
+      /* ================= TRAÇO DA NOTA (v137, item 5) =================
+         O cartão da régua ganha uma segunda vista no MESMO
+         cartão: o histórico dos últimos ~6 segundos de
+         displayCents como linha contínua em canvas, com a faixa
+         de ±5 cents sombreada e a linha na cor do estado ATUAL
+         (a mesma escala tuned/near/far do selo e da agulha).
+         Um toque no próprio cartão alterna as vistas — nenhum
+         botão novo, e o toque não conflita com handler nenhum
+         da área (a régua não tinha gesto próprio; os handlers
+         globais de pointerdown só retomam áudio/escuta, como em
+         qualquer toque na página). As amostras nascem no
+         updateDisplay; o laço de desenho mantém o TEMPO correndo
+         (a janela de 6 s desliza e a linha encolhe da esquerda
+         mesmo sem amostra nova) e, em repouso (sem nota há mais
+         de 2 s, o mesmo repouso do visor), as amostras somem e
+         fica só a linha de base — o espírito do retângulo idle
+         da régua. A vista persiste na sessão (tuner.trace). */
+      var TRACE_WINDOW_MS = 6000;
+      var traceSamples = [];   // { t, c, s } — instante, cents suavizado, estado
+      var traceState = "far";  // estado da leitura mais recente (a cor da linha)
+      var traceRaf = 0;
+      function tracePush(cents, state) {
+        traceState = state;
+        var now = performance.now();
+        traceSamples.push({ t: now, c: cents, s: state });
+        while (traceSamples.length && now - traceSamples[0].t > TRACE_WINDOW_MS) traceSamples.shift();
+      }
+      function traceReset() {
+        traceSamples = [];
+        if (tunerTrace) drawTrace();
+      }
+      function traceColors() {
+        var cs = window.getComputedStyle ? window.getComputedStyle(document.documentElement) : null;
+        function v(name, fallback) { var x = cs ? cs.getPropertyValue(name).trim() : ""; return x || fallback; }
+        return {
+          tuned: v("--green", "#2ee06f"), near: v("--amber", "#ffd60a"), far: v("--red", "#ff3b30"),
+          base: v("--tick-major", "rgba(255,255,255,0.45)"), band: v("--tick", "rgba(255,255,255,0.25)")
+        };
+      }
+      function drawTrace() {
+        var canvas = el("traceCanvas");
+        var track = el("traceTrack");
+        if (!canvas || !track) return;
+        var w = track.clientWidth, h = track.clientHeight;
+        if (!w || !h) return;
+        var dpr = window.devicePixelRatio || 1;
+        var pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+        if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+        var ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        var cols = traceColors();
+        function y(cents) {
+          var c = Math.max(-50, Math.min(50, cents));
+          return (1 - (c + 50) / 100) * (h - 4) + 2;
+        }
+        // Faixa de afinação (±5 cents): banda translúcida entre
+        // as duas guias — visível nos dois temas (a cor é a do
+        // tique do tema, com alfa baixa sobre o trilho).
+        ctx.fillStyle = cols.band;
+        ctx.globalAlpha = 0.35;
+        ctx.fillRect(0, y(5), w, y(-5) - y(5));
+        ctx.globalAlpha = 1;
+        // Linha de base (0 cents).
+        ctx.strokeStyle = cols.base;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, y(0)); ctx.lineTo(w, y(0));
+        ctx.stroke();
+        // A curva: amostras dentro da janela de 6 s, x = tempo.
+        var now = performance.now();
+        while (traceSamples.length && now - traceSamples[0].t > TRACE_WINDOW_MS) traceSamples.shift();
+        if (traceSamples.length > 1) {
+          ctx.strokeStyle = cols[traceState] || cols.far;
+          ctx.lineWidth = 2;
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          traceSamples.forEach(function (s, i) {
+            var x = w - (now - s.t) / TRACE_WINDOW_MS * w;
+            var yy = y(s.c);
+            if (i === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+          });
+          ctx.stroke();
+        }
+      }
+      function traceLoop() {
+        traceRaf = 0;
+        if (!tunerTrace) return;
+        drawTrace();
+        traceRaf = requestAnimationFrame(traceLoop);
+      }
+      function applyTraceView() {
+        var meter = el("meterCard");
+        if (meter) meter.classList.toggle("trace-on", !!tunerTrace);
+        if (tunerTrace) { if (!traceRaf) traceRaf = requestAnimationFrame(traceLoop); }
+        else if (traceRaf) { cancelAnimationFrame(traceRaf); traceRaf = 0; }
+      }
+      function setTraceView(on) {
+        tunerTrace = !!on;
+        applyTraceView();
+        saveSession();
+      }
+      (function () {
+        var meter = el("meterCard");
+        if (!meter) return;
+        meter.addEventListener("click", function () { setTraceView(!tunerTrace); });
+      })();
 
       function startLoop() {
         if (loopActive) return;
@@ -8721,6 +9541,173 @@
          por desenho; dentro de cada esqueleto, a geometria
          agora é uma só em todos os formatos. */
 
+      /* ================= v137 (pedidos do Jonas, 2026-12-13) =================
+         PASSADA 1 da frente "música antiga" — camada de DADOS,
+         sob a regra de integração do Jonas: NENHUM botão, tela
+         ou elemento visual novo; cada função entra como DADO ou
+         por um componente existente. Metrônomo, rota de som
+         nativo (v136), cartões do Lá da inicial e dial:
+         intocados.
+         (1) VIOLA DA GAMBA (dado puro): botão novo na tira de
+         instrumentos (data-inst="gamba", depois do contrabaixo
+         e antes da guitarra — fim das cordas friccionadas),
+         chave "gamba" nas 9 línguas do I18N e a entrada
+         INSTRUMENTS.gamba (Ré2–Sol2–Dó3–Mi3–Lá3–Ré4, da 6ª pra
+         1ª corda como o violão) reusando a grade 3×2 do violão
+         (cls "guitar") — SEM CSS novo. A lista literal de
+         instrumentos válidos do sanitizeSessionState ganhou
+         "gamba".
+         (2) SCORDATURAS NOMEADAS (dado + divulgação
+         progressiva): instrumentos podem ter "tunings" — um
+         array de {key, nameKey, strings} cuja PRIMEIRA entrada
+         é a padrão (key "std", as cordas de sempre). Violino:
+         a padrão + as 14 scordaturas das Sonatas do Rosário de
+         Biber (Sonata 1 e Passacaglia são a padrão, sem
+         entrada própria; MIDIs na ordem de exibição do
+         instrumento [2ª, 1ª, 3ª, 4ª], rótulos sempre os da
+         corda física). Violoncelo: a padrão + a da Suíte nº 5
+         de Bach (a 1ª corda desce de Lá pra Sol). Gamba: sem
+         tunings. activeStrings() resolve as cordas da afinação
+         vigente (sessionState.tuner.tunings[instrumento], com
+         fallback pra "std") e o renderStrings passou a ler
+         DELA — era o único leitor direto de inst.strings;
+         updateStringFrequencies, markDetectedString e
+         refreshPlayingUI leem os cartões no DOM e seguem a
+         afinação ativa de graça. Sem tunings, o comportamento
+         é idêntico ao de sempre.
+         (3) SELETOR DA AFINAÇÃO: uma tira segmentada rolável
+         que CLONA a mecânica da barra de instrumentos (track
+         rolável + lente com scrollLeft + zona de borda de 44px
+         + seleção pelo clique ao soltar + centragem da opção
+         ativa; NÃO é o attachSegStyleDrag, que não rola), com
+         o mesmo visual (.segmented/.seg-track/.seg-lens,
+         mesmo relevo de barra-cartão, margens e altura — a
+         classe .seg-tun entrou nas regras compartilhadas da
+         peça). A tira mora numa fileira própria (.tuning-row)
+         entre a .instrument-row e o #stringsViewport, com a
+         classe tuner-zone: some na escolha (regra choice-mode),
+         no metrônomo e nos Ajustes (regras metro-mode e
+         settings-mode, genéricas). EXIBIDA SOMENTE quando o
+         instrumento vigente tem mais de uma afinação; nos
+         demais, escondida (hidden) sem ocupar espaço. Nas
+         grades de desktop e de paisagem ela ganha a área
+         própria "tuning" entre topcontrols e strings — a
+         grade só ganha a quarta linha quando a tira está
+         visível E a tela é a do afinador (regra :has com os
+         guardas :not(.metro-mode)/:not(.settings-mode)), pra
+         nenhum outro modo nem instrumento mudar de geometria.
+         No retrato, a altura da tira entra na medida do bloco
+         da tela de escolha (syncChoiceCard), como as outras
+         zonas. Nomes das afinações: chaves planas novas nas 9
+         línguas (tuningWord, tunStd, tunBiber02…tunBiber15,
+         tunBach5).
+         (4) FIAÇÃO: sessionState.tuner.tunings = {} no
+         defaultSessionState; o sanitizeSessionState copia o
+         mapa salvo (só valores-texto) e a poda contra as
+         chaves reais de INSTRUMENTS[inst].tunings acontece
+         logo depois da tabela INSTRUMENTS (o sanitize roda na
+         montagem dos Ajustes, ANTES de a tabela existir);
+         syncSessionFromLive grava o mapa vigente
+         (currentTunings, carregado pelo loadPrefs); trocar de
+         afinação salva a sessão (saveSession), re-renderiza os
+         cartões e atualiza os Hz; selectInstrument repovoa/
+         mostra-esconde a tira e restaura a afinação salva
+         daquele instrumento; o Redefinir (que zera a sessão)
+         também a repovoa/esconde; applyI18n repovoa os textos
+         da tira (T[nameKey] por botão) e o aria-label
+         (T.tuningWord).
+         ===== PASSADA 2 (itens 3 a 10, mesma versão 137) =====
+         (3) TRAVAS HISTÓRICAS DO LÁ: A4_DETENTS vira
+         [392, 415, 430, 435, 440, 442, 466] — só o dado: o
+         slider já cobria 392–466 e ímã/janelas/golpe forte
+         leem o array. Cartões do Lá da inicial intocados.
+         (4) LEITURA EM KOMMAS: settings.deviation
+         ("cents" | "kommas", padrão "cents"; só na página,
+         fora do payload da casca), segundo segmentado no
+         cartão Notas ("Desvio: Cents | Kommas", a mesma peça
+         com lente e attachSegStyleDrag) e o helper único
+         deviationText(cents), por onde passam o updateDisplay
+         e os dois repousos que escreviam "±0 cents": em
+         kommas, sinal + |cents|/21,51 (o komma SINTÔNICO)
+         com uma casa decimal no separador do idioma +
+         " komma". Régua, Hz, estados, háptica: em cents.
+         (5) TRAÇO DA NOTA: toque no .meter alterna régua ↔
+         traço no mesmo cartão (canvas na .trace-track, a
+         caixa gêmea da .meter-track); amostras de displayCents
+         no updateDisplay, janela de ~6 s, faixa de ±5 cents,
+         linha na cor do estado atual; repouso de 2 s limpa as
+         amostras (traceReset no setDisplayIdle) e o laço de
+         desenho mantém o tempo correndo. Persiste na sessão
+         (sessionState.tuner.trace; sanitize, syncSessionFromLive,
+         loadPrefs e o Redefinir, que zera a sessão).
+         (6) MINIMALISMO (primeira versão, ajustável):
+         settings.minimal (booleano, só na página), cartão
+         próprio TERCEIRO nos Ajustes (após Vibração) com
+         interruptor e a classe "minimal" no <html> (o head já
+         a acende na abertura se salva ligada). Cortes só por
+         CSS: o rodapé .settings-footer, o número em Hz (o
+         primeiro span da .freq-row) e o cartão .wind-info.
+         (7) TÍTULO PELA TINTA: .settings-title com line-height
+         1 e translateY fino — a caixa da fileira e a âncora do
+         "k" NÃO se movem; a tinta da palavra centra sobre a
+         tinta do "k" (medição no relatório da build).
+         (8) LINHA-MESTRE DO "K": o ritmo-base da grade é o vão
+         dominante do sistema de cartões — 11px (o gap do main
+         e das grades); linhas a centro-do-k + n × 11px. A
+         auditoria de centros e as exceções conscientes estão
+         no relatório da build.
+         (9) BOTÃO DE VOLTAR DOS AJUSTES (só web): EXCEÇÃO
+         CONSCIENTE à unificação da v136, só dele — 34px de
+         diâmetro, borda direita rente à coluna dos cartões
+         (right: 0), centro na linha do "k" (top: 15px) e a
+         seta redesenhada com a TINTA centrada na caixa
+         (traço M15.35 4.8 L8.65 12 L15.35 19.2: a caixa de
+         tinta vai de 7,30 a 16,70 em x e de 3,45 a 20,55 em
+         y, centro exato em (12, 12)) — decisão nova do Jonas
+         que revoga o deslocamento óptico da v113 pra este
+         botão menor. Os símbolos direitos dos visores seguem
+         44×44.
+         (10) NOMES PELO IDIOMA — FORMA FINAL (ponto de veto
+         do Jonas, que substitui as duas correções de
+         precedência anteriores): o controle do cartão Notas é
+         um segmentado de TRÊS estados visível —
+         Automático · Letras · Solfejo (settings.notes =
+         "auto" | "letters" | "solfege", padrão "auto"). Em
+         Automático, o sistema EFETIVO segue a convenção do
+         idioma vigente (Solfejo: pt/es/fr/it; Letras:
+         en/de/zh/ja/ko), calculado ao vivo em effectiveNotes()
+         — trocar o idioma muda os nomes junto, sem evento
+         extra; na escolha manual (Letras/Solfejo), nada a
+         sobrescreve. A regra alemã (H/B) vale sempre que o
+         sistema efetivo for Letras. Salvos antigos
+         "letters"/"solfege" migram como seleção manual; o
+         Redefinir volta pra "auto". NENHUMA marca escondida:
+         o estado mora no próprio controle.
+         (11) AJUSTES SEM ROLAGEM (pedido do Jonas): a tela de
+         Ajustes cabe FIXA nos quatro formatos — compressão só
+         de RESPIROS (vãos do bloco de cartões 8→6px na base,
+         preenchimentos e margens internas um degrau menores,
+         rodapé com vãos menores), com um degrau a mais nos
+         formatos apertados: no retrato baixo, itens a 3px,
+         barras na peça compacta de 34px e ações a 38px; na
+         paisagem, itens a 2px, barras com respiro de 2px e o
+         RODAPÉ EM LINHA ÚNICA (os mesmos quatro itens lado a
+         lado — devolve a altura da pilha vertical). Ordem,
+         cartões, relevo, ícones, controles e alvos de toque
+         intactos; a folha de Atalhos fica fora da conta;
+         overflow-y da paisagem vira hidden (nada rola).
+         (12) DESLIZE SEM CHOQUE (pedido do Jonas): o
+         reconhecedor do deslize entre telas só arma em FUNDO
+         VAZIO — SWIPE_BLOCK cobre agora TODOS os cartões,
+         barras e controles das quatro telas (visor, cartões,
+         caixas de cordas, barra de instrumentos, pílula,
+         cartões dos Ajustes, rodapé, cartão do metrômetro
+         etc.); dominância horizontal sobe de 1,8× pra 2× e o
+         pointermove cancela DE VEZ no toque ao detectar
+         intenção vertical. O deslize NÃO foi removido — a
+         remoção é só reserva se o conserto não resolver no
+         aparelho. */
+
       /* ===== ROTA NATIVA DE SOM (v136 — reprodução delegada à casca) =====
          Contrato com a casca (moldura VM49): quando o app tem
          reprodução NATIVA, ele injeta window.__kommaSomNativo =
@@ -9492,6 +10479,7 @@
         micPausedByLeave = false;
         // Estado de sessão, aplicado como na montagem inicial.
         loadPrefs();
+        applyTraceView();
         document.querySelectorAll(".segmented button").forEach(function (b) {
           b.classList.toggle("active", b.dataset.inst === currentInstrument);
         });
@@ -10747,18 +11735,25 @@
          Na web, a troca segue o caminho interno normal (o mesmo
          do Dock, __kommaAbrirDestino); no app, a página posta
          "deslize" e a MOLDURA troca a aba pelo caminho dela.
-         Anti-conflito: o gesto só nasce fora de qualquer controle
-         (barras segmentadas, dial, slider do Lá, botões, cartões
-         com arrasto próprio), exige distância mínima (64px) e
-         dominância horizontal clara (1,8× o vertical) — toques e
-         arrastos curtos ou verticais não disparam nada. */
+         Anti-conflito (v137, item 12 — conserto do Jonas: o
+         deslize CHOCAVA com os controles): o gesto só ARMA em
+         toque que nasce em FUNDO VAZIO de verdade — a zona de
+         exclusão cobre TODOS os cartões, barras e controles das
+         quatro telas (SWIPE_BLOCK): quem recebe o toque é dono
+         do gesto até o fim, e arrastar sobre cartão/barra/slider
+         nunca vira troca de página. Gesto deliberado: distância
+         horizontal mínima de 64px com dominância horizontal
+         clara (|dx| > 2×|dy|); qualquer intenção vertical
+         detectada no pointermove CANCELA o deslize de forma
+         definitiva naquele toque (não rearma no mesmo gesto —
+         o rearme só existe num próximo pointerdown). */
       function kommaHasFrame() {
         try {
           var h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.kommaEventos;
           return !!(h && typeof h.postMessage === "function");
         } catch (e) { return false; }
       }
-      var SWIPE_BLOCK = 'button, input, select, textarea, a, [role="button"], .seg-bar, .lang-bar, .metro-bar, .metro-dial-wrap, .qa-btn, .string-btn, .beat-card, .waiting-btn';
+      var SWIPE_BLOCK = 'button, input, select, textarea, a, [role="button"], .seg-bar, .segmented, .lang-bar, .metro-bar, .metro-dial-wrap, .octave-pill, .card, .glass, .display, .meter, .side-col, .controls, .instrument-row, .tuning-row, .strings-viewport, .strings, .quick-a, .brand-row, .settings-group, .settings-item, .settings-footer, .wind-info, .mic-notice, .sc-sheet, .qa-btn, .string-btn, .beat-card, .waiting-btn';
       var swipeStart = null;
       window.addEventListener("pointerdown", function (e) {
         swipeStart = null;
@@ -10768,6 +11763,13 @@
         if (t && t.closest && t.closest(SWIPE_BLOCK)) return;
         swipeStart = { x: e.clientX, y: e.clientY, id: e.pointerId };
       }, true);
+      window.addEventListener("pointermove", function (e) {
+        if (!swipeStart || e.pointerId !== swipeStart.id) return;
+        var dx = e.clientX - swipeStart.x, dy = e.clientY - swipeStart.y;
+        // Intenção vertical (ou arrasto que virou rolagem de
+        // controle): cancela DE VEZ neste toque.
+        if (Math.abs(dy) > 24 || (Math.abs(dx) > 12 && Math.abs(dy) > Math.abs(dx) * 0.5)) swipeStart = null;
+      }, true);
       window.addEventListener("pointerup", function (e) {
         if (!swipeStart) return;
         var st = swipeStart;
@@ -10775,7 +11777,7 @@
         if (e.pointerId !== st.id) return;
         var dx = e.clientX - st.x, dy = e.clientY - st.y;
         if (Math.abs(dx) < 64) return;
-        if (Math.abs(dx) < Math.abs(dy) * 1.8) return;
+        if (Math.abs(dx) <= Math.abs(dy) * 2) return;
         swipeNavigate(dx < 0 ? 1 : -1);
       }, true);
       window.addEventListener("pointercancel", function () { swipeStart = null; }, true);
@@ -11477,8 +12479,13 @@
           b.classList.toggle("active", v === "auto" ? !settings.lang : v === settings.lang);
         });
         document.querySelectorAll("#notesSeg button[data-notes-val]").forEach(function (b) {
-          b.classList.toggle("active", b.dataset.notesVal === (settings.notes === "solfege" ? "solfege" : "letters"));
+          b.classList.toggle("active", b.dataset.notesVal === settings.notes);
         });
+        document.querySelectorAll("#devSeg button[data-dev-val]").forEach(function (b) {
+          b.classList.toggle("active", b.dataset.devVal === (settings.deviation === "kommas" ? "kommas" : "cents"));
+        });
+        var msw = el("minimalSwitch");
+        if (msw) msw.setAttribute("aria-checked", settings.minimal ? "true" : "false");
         // A lente da barra de idioma pousa sobre a opção vigente
         // (v91): syncSettingsUI roda na abertura dos Ajustes, a
         // cada troca de idioma e no Redefinir — os três momentos
@@ -11543,9 +12550,19 @@
         if (nseg) {
           nseg.setAttribute("aria-label", T.notes);
           nseg.querySelectorAll("button[data-notes-val]").forEach(function (b) {
-            b.textContent = b.dataset.notesVal === "solfege" ? T.notesSolfege : T.notesLetters;
+            b.textContent = b.dataset.notesVal === "solfege" ? T.notesSolfege : b.dataset.notesVal === "letters" ? T.notesLetters : T.themeAuto;
           });
         }
+        t = el("devLabel"); if (t) t.textContent = T.deviationWord;
+        var dseg = el("devSeg");
+        if (dseg) {
+          dseg.setAttribute("aria-label", T.deviationWord);
+          dseg.querySelectorAll("button[data-dev-val]").forEach(function (b) {
+            b.textContent = b.dataset.devVal === "kommas" ? T.devKommas : T.devCents;
+          });
+        }
+        t = el("minimalLabel"); if (t) t.textContent = T.minimalWord;
+        t = el("minimalSwitch"); if (t) t.setAttribute("aria-label", T.minimalWord);
         t = el("settingsReset"); if (t) t.textContent = T.resetSettings;
         t = el("shortcutsBtn"); if (t) t.textContent = T.shortcuts;
         t = el("scSheetTitle"); if (t) t.textContent = T.shortcuts;
@@ -11848,13 +12865,44 @@
       // única dos três lugares: visor, cartões e anúncios).
       document.querySelectorAll("#notesSeg button[data-notes-val]").forEach(function (b) {
         b.addEventListener("click", function () {
-          settings.notes = b.dataset.notesVal === "solfege" ? "solfege" : "letters";
+          // Três estados (v137, forma final do item 10):
+          // "auto" segue a convenção do idioma; "letters" e
+          // "solfege" são a escolha manual definitiva — trocar
+          // de idioma não a sobrescreve (o sistema efetivo é
+          // calculado ao vivo em effectiveNotes).
+          settings.notes = b.dataset.notesVal === "solfege" ? "solfege" : b.dataset.notesVal === "letters" ? "letters" : "auto";
           saveSettings();
           syncSettingsUI();
           renderStrings(0);
           refreshNoteDisplay();
           playUiClick();
         });
+      });
+      // Desvio (v137, item 4): a unidade do selo de desvio —
+      // cents ou kommas — salva na hora como os demais ajustes
+      // da página (sem entrar no payload da casca). O selo na
+      // tela é reescrito na hora pelo deviationText.
+      document.querySelectorAll("#devSeg button[data-dev-val]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          settings.deviation = b.dataset.devVal === "kommas" ? "kommas" : "cents";
+          saveSettings();
+          syncSettingsUI();
+          centsReadout.textContent = deviationText(noteShown ? displayCents : 0);
+          playUiClick();
+        });
+      });
+      // Minimalismo (v137, item 6): o interruptor liga/desliga a
+      // classe "minimal" no <html> — os cortes são só CSS.
+      function applyMinimal() {
+        document.documentElement.classList.toggle("minimal", !!settings.minimal);
+      }
+      applyMinimal();
+      el("minimalSwitch").addEventListener("click", function () {
+        settings.minimal = !settings.minimal;
+        saveSettings();
+        applyMinimal();
+        syncSettingsUI();
+        playUiClick();
       });
       // Idioma: trocar aplica NA HORA — rótulos, cartões, barras e
       // os rótulos do dock são reaplicados no idioma novo, sem
@@ -12038,7 +13086,10 @@
         settings.theme = "";
         settings.vibration = true;
         settings.sound = true;
-        settings.notes = "letters";
+        settings.notes = "auto"; // v137: o Redefinir devolve o Automático (a convenção do idioma), como o Tema
+        settings.deviation = "cents";
+        settings.minimal = false;
+        applyMinimal();
         settings.shortcuts = defaultShortcuts(); // os atalhos também voltam aos padrões (Espaço, ↑, ↓, T)
         // A sessão salva TAMBÉM é limpa (decisão do Jonas): a
         // próxima abertura nasce do padrão de fábrica por inteiro
@@ -12057,6 +13108,9 @@
         settings.session = defaultSessionState();
         sessionState = settings.session;
         currentInstrument = "violin";
+        currentTunings = {};
+        tunerTrace = false; // a sessão zerada devolve a vista da régua
+        applyTraceView();
         octaveShift = 0;
         a4 = 440;
         document.querySelectorAll(".segmented button[data-inst]").forEach(function (b) {
@@ -12069,6 +13123,7 @@
         a4Value.textContent = a4.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
         sliderFill(a4Slider);
         renderStrings(0);
+        renderTuningBar();
         metro.bpm = 100;
         metro.bpmFloat = 100;
         metro.num = 4;
@@ -12353,6 +13408,7 @@
       // e Lá salvos; sem sessão, os padrões de fábrica) antes de
       // desenhar qualquer coisa (ver loadPrefs).
       loadPrefs();
+      applyTraceView(); // a vista do cartão da régua salva na sessão (régua ou traço)
       document.querySelectorAll(".segmented button").forEach(function (b) {
         b.classList.toggle("active", b.dataset.inst === currentInstrument);
       });
@@ -12365,6 +13421,7 @@
       a4Value.textContent = a4.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
       sliderFill(a4Slider);
       renderStrings(0);
+      renderTuningBar();
       // Neste espaço, a abertura NÃO pede o microfone: o afinador fica
       // em repouso e a escuta só começa no primeiro toque dentro da
       // página (ver o pointerdown acima). Sem botão novo, sem barra nova.
