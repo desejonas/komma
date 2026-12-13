@@ -1552,42 +1552,68 @@
          preenche a altura inteira no celular. No desktop e na
          paisagem, onde o main é grade de duas colunas, o modo
          ajustes funde as áreas: a coluna lateral ocupa a grade
-         inteira e o painel fica com a tela toda. O painel guarda
-         as seções empilhadas, com o rodapé (Instagram + crédito)
-         discreto no fim, colado pela margem automática. */
+         inteira e o painel fica com a tela toda. O rodapé
+         (Instagram + crédito) segue discreto no fim, colado pela
+         margem automática. */
       main.settings-mode .tuner-zone { display: none; }
       .settings-screen { display: contents; }
       .settings-screen[hidden] { display: none; }
-      /* SUPERFÍCIES DOS AJUSTES (v91, pedido do Jonas): as
-         configurações moram num CARTÃO — o cartão principal do
-         esqueleto, do mesmo tamanho e na mesma posição do cartão
-         do visor das outras telas (a .settings-panel é .glass:
-         fundo --surface, #181818 no escuro e branco no claro, e o
-         raio de sempre). Atrás DESSE cartão, o fundo é o da
-         página: preto profundo (#000) no tema escuro, o fundo
-         claro de sempre (#eef1f6) no claro. DENTRO do cartão, as
-         barras dos controles usam o tom de encaixe das barras
-         dentro de cartão (--bg: a barra de tema, a barra de
-         idioma e a de redefinir) — a mesma relação do cartão de
-         opções do metrônomo, cujas células são --bg sobre o
-         cartão --surface. */
+      /* ESTILO iOS DOS AJUSTES (pedido do Jonas, com a captura do
+         app Ajustes do iOS como referência): a tela NÃO mora mais
+         num cartão único — o título grande "Ajustes" vai em
+         negrito no topo, direto sobre o fundo da página (preto
+         #000 no escuro, #eef1f6 no claro), e cada ajuste vive num
+         CARTÃO DE GRUPO próprio na superfície padrão (--surface:
+         #181818 no escuro, branco no claro), com o raio generoso
+         de sempre (--radius) e as margens do esqueleto (o painel
+         não tem respiro horizontal próprio: os grupos encostam
+         nas mesmas linhas dos cartões das outras telas). O botão
+         "k" de voltar continua no canto superior esquerdo, na
+         mesma posição absoluta de sempre — o título recua o
+         bastante pra sentar ao lado dele, na mesma faixa.
+         Dentro dos grupos, cada linha segue o padrão da
+         referência: quadradinho de ícone colorido chapado
+         (29px, cantos de ~7px, glifo branco) + rótulo à
+         esquerda, controle à direita ou logo abaixo do rótulo
+         (as barras), e as linhas de um mesmo grupo se separam
+         por um divisor fino de 1px na cor do trilho
+         (--track-idle) que começa DEPOIS do ícone, alinhado ao
+         rótulo. As barras (tema e idioma) seguem no tom de
+         encaixe --bg sobre o cartão --surface, como nas barras
+         dentro de cartão do resto do app. */
       .settings-panel {
         position: relative; flex: 1 1 auto; min-height: 0;
-        display: flex; flex-direction: column; gap: 20px;
-        padding: 20px 18px 16px; overflow: hidden;
+        display: flex; flex-direction: column; gap: 22px;
+        padding: 12px 0 2px;
       }
       .settings-title {
-        font-size: 21px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15;
-        text-align: center; padding-top: 5px;
+        font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1;
+        text-align: left; padding-left: 58px; min-height: 44px;
+        display: flex; align-items: center;
       }
-      .settings-section { flex: 0 0 auto; }
-      .settings-label { font-size: 15px; font-weight: 600; margin-bottom: 9px; }
-      .settings-row {
-        display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      .settings-group {
+        background: var(--surface); border-radius: var(--radius);
+        overflow: hidden; flex: 0 0 auto;
       }
+      .settings-item { padding: 13px 16px; }
+      .settings-divider { height: 1px; background: var(--track-idle); margin-left: 57px; }
+      .settings-line { display: flex; align-items: center; gap: 12px; }
+      .settings-icon {
+        width: 29px; height: 29px; border-radius: 7px; flex: 0 0 auto;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .settings-icon svg { width: 19px; height: 19px; display: block; }
+      .settings-icon-theme { background: var(--blue); }
+      .settings-icon-vibration { background: #8b5cf6; }
+      .settings-icon-lang { background: var(--blue); }
+      .settings-label { font-size: 17px; font-weight: 400; line-height: 1.2; }
       .settings-row-text { min-width: 0; }
-      .settings-row-title { font-size: 15px; font-weight: 600; }
+      .settings-row-title { font-size: 17px; font-weight: 400; line-height: 1.2; }
       .settings-sub { font-size: 12.5px; color: var(--text-dim); margin-top: 2px; }
+      .settings-line .switch-btn { margin-left: auto; }
+      /* As barras de controle (tema e idioma) sentam logo abaixo
+         do rótulo da sua linha, na largura inteira do grupo. */
+      .settings-item .segmented, .settings-item .lang-bar { margin-top: 11px; }
       /* Barra de tema: a MESMA barra segmentada com lente de vidro
          da barra de instrumento — a lente marca a opção ativa e
          desliza entre as três (Claro / Escuro / Automático) pela
@@ -1678,13 +1704,16 @@
       @media (max-width: 560px) {
         .lang-bar button { font-size: 10px; letter-spacing: -0.05em; padding: 0 1px; }
       }
-      /* Redefinir: botão discreto em barra, texto em vermelho
-         funcional — um toque volta tema (automático), vibração
+      /* Redefinir: grupo próprio com a linha de AÇÃO no padrão
+         iOS — texto centralizado em azul Komma sobre o cartão do
+         grupo (o grupo dá o fundo e o raio; o botão é só o
+         texto). Um toque volta tema (automático), vibração
          (ligada) e idioma (automático) ao padrão. */
       .settings-reset {
-        border: none; background: var(--bg); color: var(--red);
-        height: 48px; min-height: 48px; border-radius: 16px; width: 100%;
-        font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit;
+        border: none; background: transparent; color: var(--blue);
+        height: 50px; min-height: 50px; width: 100%;
+        font-size: 16px; font-weight: 500; cursor: pointer; font-family: inherit;
+        text-align: center;
         transition: transform .12s ease, opacity .15s ease;
       }
       .settings-reset:active { transform: scale(0.98); opacity: 0.75; }
@@ -1711,24 +1740,29 @@
         /* Desktop: no modo ajustes a coluna lateral ocupa a grade
            inteira (as duas colunas viram uma só pro painel). */
         main.settings-mode { grid-template-areas: "side side" "side side" "side side"; }
-        .settings-panel { padding: 28px 26px 22px; }
+        .settings-panel { padding-top: 18px; }
       }
       @media (max-height: 660px) and (orientation: portrait) {
         /* Retrato baixo: o painel compacta os respiros pra caber
-           inteiro — seções, chips e rodapé — sem cortar nada. */
-        .settings-panel { gap: 13px; padding-top: 14px; padding-bottom: 12px; }
-        .settings-title { font-size: 19px; padding-top: 3px; }
+           inteiro — grupos, barras e rodapé — sem cortar nada. */
+        .settings-panel { gap: 14px; padding-top: 10px; padding-bottom: 2px; }
+        .settings-title { font-size: 29px; }
+        .settings-item { padding: 10px 14px; }
         .lang-bar button { min-height: 42px; }
-        .settings-reset { height: 44px; min-height: 44px; }
+        .settings-reset { height: 46px; min-height: 46px; }
         .settings-footer { padding-top: 8px; }
       }
       @media (orientation: landscape) and (max-height: 540px) {
         /* Paisagem de telefone: idem — painel na tela inteira, com
            as métricas compactas da paisagem pra caber na altura. */
         main.settings-mode { grid-template-areas: "side side" "side side" "side side"; }
-        .settings-panel { gap: 10px; padding: 12px 14px 10px; border-radius: 22px; }
-        .settings-title { font-size: 18px; padding-top: 2px; }
-        .settings-label { margin-bottom: 6px; }
+        .settings-panel { gap: 10px; padding: 8px 0 6px; }
+        .settings-title { font-size: 24px; min-height: 38px; padding-left: 52px; }
+        .settings-item { padding: 8px 12px; }
+        .settings-icon { width: 26px; height: 26px; border-radius: 6px; }
+        .settings-icon svg { width: 17px; height: 17px; }
+        .settings-divider { margin-left: 50px; }
+        .settings-item .segmented, .settings-item .lang-bar { margin-top: 8px; }
         .segmented.seg-theme button { min-height: 38px; font-size: 13.5px; }
         .lang-bar button { min-height: 38px; }
         .settings-reset { height: 40px; min-height: 40px; }
@@ -1938,41 +1972,60 @@
            botão próprio de Ajustes — o acesso é só pelo dock). -->
       <div class="settings-screen" id="settingsScreen" hidden>
         <div class="side-col">
-        <section class="glass settings-panel" aria-label="Ajustes">
+        <section class="settings-panel" aria-label="Ajustes">
           <button type="button" class="brand-k-btn" id="settingsHomeBtn" aria-label="Voltar à tela de escolha">
             <span class="brand-k" aria-hidden="true"></span>
           </button>
           <div class="settings-title" id="settingsTitle">Ajustes</div>
-          <div class="settings-section">
-            <div class="settings-label" id="themeLabel">Tema</div>
-            <div class="segmented seg-theme" id="themeSeg" role="group" aria-label="Tema">
-              <span class="seg-lens" aria-hidden="true"></span>
-              <button type="button" data-theme-val="light">Claro</button>
-              <button type="button" data-theme-val="dark">Escuro</button>
-              <button type="button" data-theme-val="auto" class="active">Automático</button>
+          <!-- Grupo 1: Tema (barra segmentada sob o rótulo) e
+               Vibração (interruptor à direita), separados pelo
+               divisor fino que começa depois do ícone. -->
+          <div class="settings-group">
+            <div class="settings-item">
+              <div class="settings-line">
+                <span class="settings-icon settings-icon-theme" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#ffffff" fill-rule="evenodd" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 1.8v14.4a7.2 7.2 0 0 1 0-14.4z"/></svg></span>
+                <span class="settings-label" id="themeLabel">Tema</span>
+              </div>
+              <div class="segmented seg-theme" id="themeSeg" role="group" aria-label="Tema">
+                <span class="seg-lens" aria-hidden="true"></span>
+                <button type="button" data-theme-val="light">Claro</button>
+                <button type="button" data-theme-val="dark">Escuro</button>
+                <button type="button" data-theme-val="auto" class="active">Automático</button>
+              </div>
+            </div>
+            <div class="settings-divider" aria-hidden="true"></div>
+            <div class="settings-item">
+              <div class="settings-line">
+                <span class="settings-icon settings-icon-vibration" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round"><rect x="10.1" y="4.6" width="3.8" height="14.8" rx="1.4" fill="#ffffff" stroke="none"/><path d="M6.9 8.6c-.9 2.2-.9 4.6 0 6.8"/><path d="M17.1 8.6c.9 2.2.9 4.6 0 6.8"/><path d="M4.2 6.4c-1.3 3.5-1.3 7.7 0 11.2"/><path d="M19.8 6.4c1.3 3.5 1.3 7.7 0 11.2"/></svg></span>
+                <div class="settings-row-text">
+                  <div class="settings-row-title" id="vibrationLabel">Vibração</div>
+                  <div class="settings-sub" id="vibrationSub">Feedback tátil</div>
+                </div>
+                <button type="button" class="switch-btn" id="vibrationSwitch" role="switch" aria-checked="true" aria-label="Vibração"><span class="switch-knob" aria-hidden="true"></span></button>
+              </div>
             </div>
           </div>
-          <div class="settings-section settings-row">
-            <div class="settings-row-text">
-              <div class="settings-row-title" id="vibrationLabel">Vibração</div>
-              <div class="settings-sub" id="vibrationSub">Feedback tátil</div>
+          <!-- Grupo 2: Idioma, com a barra de idiomas sob o rótulo. -->
+          <div class="settings-group">
+            <div class="settings-item">
+              <div class="settings-line">
+                <span class="settings-icon settings-icon-lang" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.7"><circle cx="12" cy="12" r="8.6"/><ellipse cx="12" cy="12" rx="3.9" ry="8.6"/><path d="M3.4 12h17.2"/></svg></span>
+                <span class="settings-label" id="langLabel">Idioma</span>
+              </div>
+              <div class="lang-bar" id="langGrid" role="group" aria-label="Idioma">
+                <span class="bar-lens" aria-hidden="true"></span>
+                <button type="button" class="active" data-lang-val="auto">Automático</button>
+                <button type="button" data-lang-val="pt">Português</button>
+                <button type="button" data-lang-val="en">English</button>
+                <button type="button" data-lang-val="es">Español</button>
+                <button type="button" data-lang-val="fr">Français</button>
+                <button type="button" data-lang-val="de">Deutsch</button>
+                <button type="button" data-lang-val="it">Italiano</button>
+              </div>
             </div>
-            <button type="button" class="switch-btn" id="vibrationSwitch" role="switch" aria-checked="true" aria-label="Vibração"><span class="switch-knob" aria-hidden="true"></span></button>
           </div>
-          <div class="settings-section">
-            <div class="settings-label" id="langLabel">Idioma</div>
-            <div class="lang-bar" id="langGrid" role="group" aria-label="Idioma">
-              <span class="bar-lens" aria-hidden="true"></span>
-              <button type="button" class="active" data-lang-val="auto">Automático</button>
-              <button type="button" data-lang-val="pt">Português</button>
-              <button type="button" data-lang-val="en">English</button>
-              <button type="button" data-lang-val="es">Español</button>
-              <button type="button" data-lang-val="fr">Français</button>
-              <button type="button" data-lang-val="de">Deutsch</button>
-              <button type="button" data-lang-val="it">Italiano</button>
-            </div>
-          </div>
-          <div class="settings-section">
+          <!-- Grupo 3: a ação de redefinir, sozinha, em azul. -->
+          <div class="settings-group">
             <button type="button" class="settings-reset" id="settingsReset">Redefinir ajustes</button>
           </div>
           <div class="settings-footer">
