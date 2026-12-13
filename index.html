@@ -44,7 +44,7 @@
              ("light", "dark" ou "" para automático) pra moldura
              nativa acompanhar, e o atributo data-theme no <html> é
              o que o CSS usa pra sobrepor o prefers-color-scheme. */
-          var savedSettings = { theme: "", vibration: true, lang: "", sound: true, notes: "letters" };
+          var savedSettings = { theme: "", vibration: true, lang: "", sound: true, notes: "letters", shortcuts: null };
           var savedSession = null;
           try {
             var rawSaved = window.localStorage ? window.localStorage.getItem("komma-settings-v1") : null;
@@ -56,6 +56,10 @@
                 if (parsedSaved.lang && ({ pt: 1, en: 1, es: 1, fr: 1, de: 1, it: 1, zh: 1, ja: 1, ko: 1 })[parsedSaved.lang]) savedSettings.lang = parsedSaved.lang;
                 if (typeof parsedSaved.sound === "boolean") savedSettings.sound = parsedSaved.sound;
                 if (parsedSaved.notes === "letters" || parsedSaved.notes === "solfege") savedSettings.notes = parsedSaved.notes;
+                /* ATALHOS DE TECLADO DO METRÔNOMO: o objeto bruto é
+                   repassado; a validação mora no script principal
+                   (sanitizeShortcuts). */
+                if (parsedSaved.shortcuts && typeof parsedSaved.shortcuts === "object") savedSettings.shortcuts = parsedSaved.shortcuts;
                 /* ESTADO DE SESSÃO (decisão do Jonas): a tela em que
                    o app estava e os estados do metrônomo e do
                    afinador moram na MESMA chave dos Ajustes, no
@@ -76,12 +80,15 @@
           window.__kommaSettingsHadSaved = !!rawSaved;
           window.__kommaSettings = savedSettings;
           window.__kommaThemeChoice = savedSettings.theme || "";
-          /* O modo nasce JÁ na tela salva (sessão restaurada): sem
-             sessão ou com a tela inicial salva, é "choice" como
-             sempre; com outra tela, a moldura lê o modo certo
-             desde o primeiro quadro e o script principal confirma
-             pelo evento "modo" ao terminar de montar. */
-          var restoredMode = savedSession && ({ choice: 1, tuner: 1, metro: 1, settings: 1 })[savedSession.mode] ? savedSession.mode : "choice";
+          /* O modo nasce SEMPRE na tela inicial (regra do Jonas,
+             que revoga a restauração de tela da v112): os ESTADOS
+             da sessão (metrônomo, afinador, ajustes) voltam como
+             foram deixados, mas a TELA salva não manda mais na
+             abertura — o app abre na escolha, e a moldura lê
+             "choice" desde o primeiro quadro. Abertura por
+             destino explícito (__kommaAbrirDestino) não é a
+             abertura comum e segue valendo normalmente. */
+          var restoredMode = "choice";
           window.__kommaMode = restoredMode;
           if (savedSettings.theme) document.documentElement.setAttribute("data-theme", savedSettings.theme);
           document.documentElement.setAttribute("data-komma-mode", restoredMode);
@@ -183,6 +190,15 @@
         setTimeout(reveal, 2500);
       })();
     </script>
+    <!-- Ícones do site (correção do Jonas): o conjunto inteiro
+         regenerado da marca atual — o "k" azul em gradiente (o
+         mesmo desenho de assets/komma-k.png, com o gradiente da
+         casa) sobre PRETO PURO ocupando a imagem inteira
+         (full-bleed): sem margem branca/clara assada, sem cantos
+         arredondados assados (o sistema aplica a própria
+         máscara) e com o glifo inteiro, centrado e com respiro,
+         sem corte em nenhum tamanho. Arquivos em assets/icons/
+         (favicon.ico com 16/32/48 embutidos + os PNGs). -->
     <meta name="description" content="Komma — afinador cromático para violino e violão: detecta a nota pelo microfone, mostra o desvio e toca tons de referência. Calibração de 392 a 466 Hz." />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef1f6" />
@@ -474,17 +490,23 @@
       }
       .brand-k-btn:active { transform: scale(0.92); }
       /* O glifo "k" da marca com o GRADIENTE azul vertical estilo
-         Muse (pedido do Jonas): topo luminoso #6ab0ff, meio azul
-         vivo #2f8bff, base azul profunda #0a58cd — o gradiente é o
-         fundo de um span recortado pela forma EXATA do PNG da
-         marca (máscara pelo canal alfa do komma-k.png), então a
-         letra mantém o desenho e a geometria de sempre (a mesma
-         caixa de 25,5px de altura, proporção 238×348 do arquivo) e
-         só ganha a variação de tom. Vale nos dois temas: o
-         gradiente não muda com o tema. */
+         Muse (pedido do Jonas): topo luminoso, meio azul vivo e
+         base azul profunda — um degrau MAIS ESCURO que o gradiente
+         original (correção do Jonas, 2026-12-13: "como o azul da
+         Meta e do Facebook, um pouquinho mais escuro, com esse
+         gradiente de luz"): topo #4da6ff, meio no azul oficial do
+         Facebook #1877f2, base #0850b8. O gradiente é o fundo de um
+         span recortado pela forma EXATA do PNG da marca (máscara
+         pelo canal alfa do komma-k.png), então a letra mantém o
+         desenho e a geometria de sempre (a mesma caixa de 25,5px
+         de altura, proporção 238×348 do arquivo) e só ganha a
+         variação de tom. Vale nos dois temas: o gradiente não
+         muda com o tema. Os arquivos de ícone em assets/icons/
+         carregam o MESMO gradiente novo (e o glifo um pouquinho
+         menor, pro avatar de perfil — pedido do Jonas). */
       .brand-k-btn .brand-k {
         height: 25.5px; aspect-ratio: 238 / 348; display: block; pointer-events: none;
-        background: linear-gradient(180deg, #6ab0ff 0%, #2f8bff 50%, #0a58cd 100%);
+        background: linear-gradient(180deg, #4da6ff 0%, #1877f2 50%, #0850b8 100%);
         -webkit-mask-image: url("assets/komma-k.png");
         mask-image: url("assets/komma-k.png");
         -webkit-mask-size: contain; mask-size: contain;
@@ -558,21 +580,20 @@
         transition: transform .12s ease;
       }
       .gear-btn:active { transform: scale(0.92); }
-      /* A engrenagem é EXATAMENTE a do dock do app nativo, dente a
-         dente: o fundo é um span recortado pela forma do PNG modelo
-         do imageset Ajustes do app (assets/komma-gear.png, o @3x de
-         75×75), pela mesma técnica de máscara do "k" da marca — o
-         canal alfa do arquivo define a forma e a tinta é a cor do
-         botão (currentColor = --text-dim, a cor do tema). A caixa
-         desenhada é a mesma de antes: 25×25. */
+      /* A engrenagem é o MESMO SÍMBOLO do item Ajustes no dock
+         da moldura nativa: o SF Symbol "gearshape" que a casca
+         usa na TabView — aqui como SVG equivalente desenhado na
+         página (oito dentes, furo central vazado por evenodd,
+         tinta currentColor = --text-dim, a cor do tema), no
+         lugar da máscara de PNG de antes. Tamanho (pedido do
+         Jonas): UM POUQUINHO MAIOR — 29×29, com presença
+         proporcional ao glifo do "k" no botão-gêmeo (25,5px
+         desenhados na mesma caixa de 44×44); a caixa do botão,
+         a posição no canto e o comportamento não mudam. Vale
+         pra web em qualquer formato: a regra é a mesma no
+         desktop e no navegador do celular. */
       .gear-btn .gear-icon {
-        width: 25px; height: 25px; display: block; pointer-events: none;
-        background: currentColor;
-        -webkit-mask-image: url("assets/komma-gear.png");
-        mask-image: url("assets/komma-gear.png");
-        -webkit-mask-size: contain; mask-size: contain;
-        -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-        -webkit-mask-position: center; mask-position: center;
+        width: 29px; height: 29px; display: block; pointer-events: none;
       }
       html.web-open .display.is-waiting .gear-btn { display: flex; pointer-events: auto; }
       .note-row { display: flex; align-items: baseline; justify-content: center; gap: 6px; }
@@ -606,7 +627,15 @@
       /* Medidor de cents */
       .meter { margin: 24px 2px 2px; }
       .meter-track {
-        position: relative; height: 34px; border-radius: 12px;
+        position: relative; height: 34px;
+        /* Cantos no raio da barrinha central (pedido do Jonas):
+           o trilho vazio do visor em espera lia como um
+           retângulo de cantos retos — o arredondamento dele é o
+           MESMO da barrinha do afinado (--symbol-round, o raio
+           padrão dos símbolos), nas três alturas do trilho
+           (base, desktop e compacto). Tamanho, cor e posição
+           não mudam. */
+        border-radius: var(--symbol-round);
         background: var(--surface);
         border: none;
         overflow: hidden;
@@ -1031,19 +1060,36 @@
       }
       .quick-a-grid { display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 11px; flex: 1 1 auto; min-height: 0; }
       .qa-btn {
-        border-radius: 22px; border: 2px solid transparent; background: var(--surface);
+        border-radius: 22px; border: 3px solid transparent; background: var(--surface);
         color: var(--text); cursor: pointer; font-family: inherit;
         padding: 10px; min-height: 0;
         display: flex; align-items: center; justify-content: center; gap: 5px;
-        transition: background .18s ease, border-color .18s ease, transform .12s ease;
+        /* SINCRONIA BORDA × PREENCHIMENTO (correção do Jonas):
+           a transição é sobre background-COLOR, nunca sobre o
+           atalho "background". Com o atalho, a troca de classe
+           também transicionava o background-image (o véu do
+           relevo, ver o bloco do alto relevo) — e imagem não
+           interpola: ela só virava na METADE da transição,
+           então na troca de cartão a borda (border-color, que
+           anima desde o primeiro quadro) chegava antes e o
+           preenchimento só se completava depois, lendo como
+           atraso entre os dois. Com background-color, borda e
+           preenchimento são duas cores animando na MESMA curva
+           (.18s ease) a partir do MESMO quadro: nascem, andam
+           e terminam juntos. O véu do relevo troca seco, junto
+           da classe, sem degrau no meio da animação. */
+        transition: background-color .18s ease, border-color .18s ease, transform .12s ease;
       }
       .qa-btn:active { transform: scale(0.94); }
       .qa-btn .qa-freq { font-size: 30px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.08; font-variant-numeric: tabular-nums; }
       .qa-btn.playing { background: var(--blue); color: #fff; }
       /* Selecionado: SÓ o contorno azul do cartão (pedido do
-         Jonas) — a borda de 2px já existe transparente em todos
+         Jonas) — a borda de 3px já existe transparente em todos
          os cartões, então acender a cor não move nem redimensiona
-         nada; o miolo segue na superfície normal. */
+         nada; o miolo segue na superfície normal. A espessura
+         (3px, um pouquinho mais grossa que os 2px originais —
+         pedido do Jonas) é um valor só, na regra base: vale
+         exatamente igual no claro e no escuro. */
       .qa-btn.selected { border-color: var(--blue); }
       .string-btn.playing {
         background: var(--blue);
@@ -1407,12 +1453,19 @@
         transition: transform .12s ease, background .18s ease, color .18s ease;
       }
       button.metro-play:active { transform: scale(0.97); }
-      button.metro-play svg { width: 19px; height: 19px; display: block; flex: 0 0 auto; }
+      /* Glifo com PRESENÇA (pedido do Jonas): a pílula não muda
+         (mesmos 45px, mesmo lugar) — quem cresce é só o ícone,
+         de 19px pra 26px, e o de parar cresce JUNTO, na mesma
+         regra (os dois glifos dividem esta medida, então a
+         proporção entre eles se mantém). */
+      button.metro-play svg { width: 26px; height: 26px; display: block; flex: 0 0 auto; }
       /* Só o ícone, no meio: o play é um triângulo — o peso
-         visual dele fica à esquerda da caixa, então os 2px de
-         margem são a centragem ÓTICA do glifo na pílula (sem
-         eles o triângulo parece caído pra esquerda). */
-      button.metro-play .ic-play { margin-left: 2px; }
+         visual dele fica à esquerda da caixa, então os 3px de
+         margem (um fio a mais que os 2px do glifo menor, na
+         proporção do novo tamanho) são a centragem ÓTICA do
+         glifo na pílula (sem eles o triângulo parece caído pra
+         esquerda). O de parar, simétrico, não leva margem. */
+      button.metro-play .ic-play { margin-left: 3px; }
       button.metro-play .ic-stop { display: none; }
       button.metro-play.playing { background: var(--text); color: var(--bg); }
       button.metro-play.playing .ic-play { display: none; }
@@ -1654,7 +1707,7 @@
         :root { --symbol-stroke: 14.5px; --symbol-round: 4.5px; }
         .freq-row { font-size: 17px; margin-top: 18px; }
         .meter { margin-top: 32px; }
-        .meter-track { height: 44px; border-radius: 14px; }
+        .meter-track { height: 44px; border-radius: var(--symbol-round); }
         .instrument-row { grid-area: topcontrols; }
         /* Sem a altura fixa de 208px do celular: no desktop a área das cordas
            ocupa a linha flexível inteira, alinhada ao visor. */
@@ -1747,7 +1800,7 @@
         .note-letter { font-size: 54px; }
         .freq-row { font-size: 13.5px; margin-top: 8px; gap: 14px; }
         .meter { margin: 14px 2px 2px; }
-        .meter-track { height: 26px; border-radius: 10px; }
+        .meter-track { height: 26px; border-radius: var(--symbol-round); }
         .meter-labels { font-size: 10.5px; margin-top: 3px; }
         .waiting-btn svg { width: 62px; height: 62px; }
         .mic-notice { font-size: 11.8px; padding: 7px 10px; left: 8px; right: 8px; bottom: 8px; }
@@ -1792,7 +1845,7 @@
            altura curta. */
         .metro-dial { width: min(184px, 48vh); }
         button.metro-play { height: 38px; min-height: 38px; font-size: 13.5px; gap: 7px; }
-        button.metro-play svg { width: 15px; height: 15px; }
+        button.metro-play svg { width: 20px; height: 20px; }
         .metro-beats { gap: 8px; }
         .beat-card { padding: 6px 5px 5px; gap: 5px; border-radius: 24px; }
         .beat-num { font-size: 11px; }
@@ -1974,46 +2027,66 @@
       /* BOTÃO DE VOLTAR AO INÍCIO (pedido do Jonas, com a imagem
          de referência dele): círculo com a seta "<" no centro, no
          canto superior DIREITO do cabeçalho — mesma linha do "k"
-         e do título (mesma caixa de 44×44 e o mesmo top do
-         botão-gêmeo da esquerda), com a borda direita alinhada à
+         e do título (o mesmo top do botão-gêmeo da esquerda; a
+         caixa, que era a gêmea de 44×44, ficou um pouquinho
+         menor — 40px, ver a nota do tamanho junto da regra),
+         com a borda direita alinhada à
          borda dos cartões das seções. Tocar nele volta à tela de
          escolha pelo MESMO caminho do botão "k"
          (closeSettingsToChoice — ver a fiação no script).
-         TEMA (correção do Jonas): a regra base é o ESCURO da
-         referência — círculo #2c2c2e, seta branca, relevo discreto
+         TEMA (correção do Jonas): a regra base é o ESCURO —
+         círculo #242426, seta branca, relevo discreto
          (um fio de luz no topo interno e uma sombra curta). No
          CLARO, o botão acompanha o tema, como o resto da página:
-         círculo na superfície dos cartões (--surface, branca no
-         claro) e seta em tinta escura (--text), com o relevo
+         círculo em cinza claro fixo (#e4e9f0) e seta em tinta
+         escura (--text), com o relevo
          espelhado em tons claros — ver os três blocos logo abaixo
          da regra da seta (sistema claro, claro forçado e escuro
          forçado sobre sistema claro). A seta é desenhada em
          currentColor, então a cor dela segue a do botão em cada
-         tema sem tocar no SVG. */
+         tema sem tocar no SVG.
+         CINZA MAIS FECHADO (pedido do Jonas): nos dois temas o
+         fundo do botão desceu um degrau, aproximando-se do cinza
+         dos cartões de seção (.settings-group, --surface) logo
+         abaixo dele — no escuro, de #2c2c2e pra #242426 (a
+         superfície é #181818: o botão segue um fio acima dela
+         pra continuar se lendo como botão sobre o fundo preto);
+         no claro, de branco (--surface) pra #e4e9f0, um cinza
+         claro com corpo sobre o fundo #eef1f6. Posição
+         e o contraste da seta não mudam.
+         UM POUQUINHO MENOR (pedido do Jonas): o diâmetro desceu
+         de 44px pra 40px — redução mínima, de poucos pixels —
+         e a seta acompanhou na mesma proporção (22px → 20px,
+         metade do diâmetro, como era), mantidos o centrado
+         óptico dela e o cinza mais fechado acima. A âncora não
+         muda: mesmo top e mesma borda direita de sempre. */
       .settings-back-btn {
         position: absolute; top: 8px; right: 0; z-index: 2;
-        width: 44px; height: 44px; min-height: 44px; border-radius: 50%;
-        border: none; background: #2c2c2e; color: #ffffff; padding: 0;
+        width: 40px; height: 40px; min-height: 40px; border-radius: 50%;
+        border: none; background: #242426; color: #ffffff; padding: 0;
         cursor: pointer; font-family: inherit;
         display: flex; align-items: center; justify-content: center;
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 2px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.28);
         transition: transform .12s ease;
       }
       .settings-back-btn:active { transform: scale(0.92); }
-      /* A caixa do SVG é de 22px (não 21px): dentro do botão de
-         44px ela cai em PIXEL INTEIRO dos dois lados (recuo de
-         11px exatos), sem a fração de meio pixel que a caixa de
-         21px criava (recuo de 11,5px) e que empurrava a tinta
-         rasterizada pra baixo e pra direita na tela. Dentro da
+      /* A caixa do SVG é de 20px: dentro do botão de 40px ela
+         cai em PIXEL INTEIRO dos dois lados (recuo de 10px
+         exatos), sem fração de meio pixel empurrando a tinta
+         rasterizada pra baixo e pra direita na tela (era esse
+         o cuidado da caixa de 22px no botão de 44px, mantido
+         na redução proporcional). Dentro da
          caixa, o glifo carrega a CORREÇÃO ÓPTICA do Jonas: a
          tinta é geometricamente centrada na vertical, mas
          deslocada ~0,9px pra ESQUERDA na horizontal — um
          chevron pra esquerda com a tinta centrada PARECE caído
          pra direita, porque o peso visual mora na abertura
          (ver a nota completa junto do SVG, no HTML). */
-      .settings-back-btn svg { width: 22px; height: 22px; display: block; }
-      /* CLARO do botão de voltar: círculo na superfície clara dos
-         cartões e seta em tinta escura, no mesmo contraste do
+      .settings-back-btn svg { width: 20px; height: 20px; display: block; }
+      /* CLARO do botão de voltar: círculo em cinza claro fixo
+         (#e4e9f0 — um degrau abaixo do branco dos cartões, ver
+         a nota do cinza mais fechado junto da regra base) e
+         seta em tinta escura, no mesmo contraste do
          restante da página no claro; o relevo é o mesmo desenho
          do escuro, com luz e sombra em tons claros. Vale pro
          claro automático (sistema) e pro claro forçado dos
@@ -2023,16 +2096,16 @@
          @media nos dois sentidos, como no bloco de tema manual. */
       @media (prefers-color-scheme: light) {
         .settings-back-btn {
-          background: var(--surface); color: var(--text);
+          background: #e4e9f0; color: var(--text);
           box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), inset 0 -1px 2px rgba(51, 51, 51, 0.10), 0 2px 8px rgba(51, 51, 51, 0.14);
         }
       }
       html[data-theme="light"] .settings-back-btn {
-        background: var(--surface); color: var(--text);
+        background: #e4e9f0; color: var(--text);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), inset 0 -1px 2px rgba(51, 51, 51, 0.10), 0 2px 8px rgba(51, 51, 51, 0.14);
       }
       html[data-theme="dark"] .settings-back-btn {
-        background: #2c2c2e; color: #ffffff;
+        background: #242426; color: #ffffff;
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 2px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.28);
       }
       .settings-group {
@@ -2068,7 +2141,7 @@
       .settings-item .segmented button { min-height: 42px; }
       /* Barra de tema: a MESMA barra segmentada com lente de vidro
          da barra de instrumento — a lente marca a opção ativa e
-         desliza entre as três (Claro / Escuro / Automático) pela
+         desliza entre as três (Automático / Escuro / Claro) pela
          classe .active via :has(), com a mesma mola. */
       .segmented.seg-theme { position: relative; background: var(--bg); touch-action: none; }
       /* Arrasto da lente na barra de tema (o mesmo gesto da barra
@@ -2079,8 +2152,19 @@
          componente (junto de .segmented.seg-inst button): mesma
          altura, texto, transição e botão ativo das barras de
          instrumento e de Notas. */
+      /* ORDEM DOS SEGMENTOS (pedido do Jonas): Automático ·
+         Escuro · Claro, da esquerda pra direita. O mapeamento
+         valor↔posição mora SÓ aqui e na ordem dos botões no
+         HTML: a lente pousa por POSIÇÃO (0 / 100%+2px /
+         200%+4px conforme o botão .active), e quem decide o
+         .active é o VALOR (syncSettingsUI casa por
+         data-theme-val) — então reordenar os botões e estas
+         duas regras não muda o tema salvo nem o aplicado, só a
+         posição visual de cada opção. O arrasto
+         (attachSegStyleDrag) lê os botões na ordem do DOM,
+         então acompanha a nova ordem sozinho. */
       .segmented.seg-theme:has(> button[data-theme-val="dark"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
-      .segmented.seg-theme:has(> button[data-theme-val="auto"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
+      .segmented.seg-theme:has(> button[data-theme-val="light"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
       /* Barra de NOTAS dos Ajustes (Letras | Solfejo): a mesma
          barra segmentada com lente de vidro da barra de tema, com
          DUAS opções iguais — a lente tem metade da barra e pousa
@@ -2110,45 +2194,56 @@
       }
       .switch-btn[aria-checked="true"] { background: var(--blue); }
       .switch-btn[aria-checked="true"] .switch-knob { transform: translateX(20px); }
-      /* Idioma (v91, pedido do Jonas): UMA barra horizontal única
-         com TODAS as opções — Automático + os seis idiomas, pelos
+      /* Idioma (v91, pedido do Jonas): UMA barra única
+         com TODAS as opções — Automático + os nove idiomas, pelos
          nomes nativos — na mesma linguagem das outras barras do
-         app: cápsula no tom de encaixe do cartão (--bg) e lente
-         de vidro marcando a opção vigente (syncSegLens sobre a
-         .bar-lens, com a largura da opção ativa). BARRA ROLÁVEL
-         (pedido do Jonas): as sete opções NÃO se comprimem pra
-         caber — cada uma mantém a largura natural do nome
-         inteiro e a barra ROLA na horizontal (overflow-x), com a
-         opção selecionada trazida à vista ao abrir os Ajustes e
-         ao selecionar. A lente mora DENTRO do conteúdo rolável,
-         então acompanha a opção selecionada mesmo com a barra
-         rolada. Sem barra de rolagem visível.
+         app: encaixe no tom do cartão (--bg) e lente
+         marcando a opção vigente (syncSegLens sobre a
+         .bar-lens, com a largura da opção ativa).
+         TODOS CABEM, SEM ROLAR (correção do Jonas): a barra
+         rolável antiga deslocava as opções pra direita e cortava
+         os nomes das pontas — os dez nomes inteiros não cabem
+         numa fileira só na largura do cartão, em nenhuma tela de
+         celular. Agora a barra QUEBRA EM FILEIRAS (flex-wrap):
+         cada opção tem flex 1 0 auto — CRESCE pra distribuir a
+         fileira pela largura toda do cartão, mas NUNCA encolhe
+         abaixo do nome inteiro (flex-shrink 0 + nowrap), então
+         truncamento é impossível por construção, em qualquer
+         largura: o que não cabe na fileira desce pra próxima.
+         Sem rolagem, nada se desloca: scrollLangBarToActive, a
+         roda do mouse e a rolagem de borda do arrasto viram
+         no-ops naturais (scrollWidth ≤ clientWidth sempre). A
+         fonte desce um degrau SÓ nesta barra (13px — ver a
+         regra do botão), pra as fileiras ficarem equilibradas.
+         Com mais de uma fileira, o contêiner deixa de ser
+         cápsula (999px) e vira um poço de cantos de 24px, no
+         passo dos cartões; os botões seguem cápsulas.
+         A LENTE NAS FILEIRAS: ela pousa na fileira da opção
+         ativa — top e altura escritos pelo syncSegLens (a
+         regra dela, abaixo, só dá o ponto de partida) — e
+         desliza também na vertical pela transição dela.
          ARRASTO IGUAL AO DA BARRA DE INSTRUMENTO (pedido do
          Jonas): arrastar o dedo sobre a barra move a LENTE —
          ela acompanha o dedo, estica no meio do caminho entre
-         duas opções e encaixa com mola na opção ao soltar,
-         selecionando o idioma da parada, com o mesmo feedback
-         tátil da barra de instrumento; arrastando perto da
-         borda, a barra rola junto pra alcançar as opções fora
-         da vista (ver o bloco do arrasto no script). O toque
+         duas opções DA MESMA FILEIRA e encaixa com mola na
+         opção ao soltar, selecionando o idioma da parada, com
+         o mesmo feedback tátil da barra de instrumento (ver o
+         bloco do arrasto no script, que ficou ciente das
+         fileiras). O toque
          curto segue selecionando direto pelo clique do botão.
          Por isso o touch-action aqui é none: o navegador não
-         disputa o gesto nem cancela os pointermove. O
-         overflow-x segue auto porque é sobre o scrollLeft que a
-         rolagem de borda, a roda do mouse e o
-         scrollLangBarToActive trabalham. */
+         disputa o gesto nem cancela os pointermove. */
       .lang-bar {
-        position: relative; display: flex; gap: 2px; padding: 3px;
-        border-radius: 999px; background: var(--bg);
-        overflow-x: auto; overflow-y: hidden; touch-action: none;
-        scrollbar-width: none; cursor: grab;
+        position: relative; display: flex; flex-wrap: wrap; gap: 2px; padding: 3px;
+        border-radius: 24px; background: var(--bg);
+        overflow: hidden; touch-action: none;
+        cursor: grab;
         /* Sangria discreta de 4px de cada lado: as opções
            ganham um fôlego a mais de largura sem desalinhar o
            resto do cartão (os rótulos das seções seguem na
            margem de sempre). */
         margin: 0 -4px;
       }
-      .lang-bar::-webkit-scrollbar { display: none; }
       /* A lente da barra de idioma é a .bar-lens do mecanismo
          generalizado (posição/tamanho escritos pelo script), com
          o mesmo CHAPADO das barras de cápsula (o da .seg-lens):
@@ -2161,7 +2256,14 @@
          atravessa e move a própria lente, como sobre qualquer
          ponto da barra (ver o bloco do arrasto no script). */
       .lang-bar .bar-lens {
-        top: 3px; bottom: 3px; border-radius: 999px; pointer-events: none;
+        /* Ponto de partida (primeira fileira, altura do botão):
+           quem pousa a lente na fileira certa é o script —
+           syncSegLens escreve top/altura da opção ativa, e o
+           arrasto repinta os dois a cada movimento. A transição
+           ganha top/altura pra troca de fileira deslizar inteira
+           com a mesma mola, em vez de pular na vertical. */
+        top: 3px; bottom: auto; height: 42px; border-radius: 999px; pointer-events: none;
+        transition: transform .45s var(--spring), top .45s var(--spring), height .45s var(--spring);
         /* CHAPADO E FOSCO: mesmo preenchimento sólido da
            .seg-lens, sem gradiente, sem desfoque e sem sombra. */
         background: rgba(255, 255, 255, 0.14);
@@ -2176,18 +2278,27 @@
         }
       }
       .lang-bar button {
-        flex: 0 0 auto; min-height: 42px; border: none; border-radius: 999px;
+        flex: 1 0 auto; min-height: 42px; border: none; border-radius: 999px;
         background: transparent; color: var(--text-dim);
-        /* MESMO COMPONENTE DAS OUTRAS BARRAS (pedido do Jonas):
-           o texto é o das barras segmentadas (15px/600 — era
-           13px) e o respiro interno é o delas (padding 0 6px —
-           era 0 12px); a altura (42px), o raio (999px), a
-           transição e o botão ativo (scale 1.05) também são os
-           mesmos. O que continua próprio desta barra: as opções
-           têm a largura natural do nome (flex 0 0 auto) e a
-           barra rola na horizontal. */
-        font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit;
-        padding: 0 6px; white-space: nowrap; position: relative; z-index: 1;
+        /* Componente das outras barras, com diferenças
+           próprias desta barra (correções do Jonas): a fonte é
+           13px/600 (um degrau abaixo dos 15px das segmentadas —
+           é o que deixa as fileiras equilibradas com os dez
+           nomes inteiros); o flex é 1 0 auto: a base é a
+           largura natural do nome, o botão CRESCE pra
+           distribuir a fileira pela largura toda do cartão e
+           NUNCA encolhe abaixo do nome (shrink 0) — sem corte
+           em largura nenhuma; e o respiro interno é 0 10px
+           (um arzinho a mais dos dois lados da palavra dentro
+           da lente — a lente abraça o botão inteiro, então o
+           respiro do botão É o respiro dentro da lente). O
+           respiro maior não volta a truncar nada: quem não
+           cabe na fileira desce pra próxima, como sempre. A
+           altura (42px), o raio (999px), a transição
+           e o botão ativo (scale 1.05) são os das outras
+           barras. */
+        font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+        padding: 0 10px; white-space: nowrap; position: relative; z-index: 1;
         transition: background .25s var(--spring), color .2s ease, transform .45s var(--spring);
       }
       .lang-bar button:active { transform: scale(0.95); }
@@ -2206,6 +2317,69 @@
         transition: transform .12s ease, opacity .15s ease;
       }
       .settings-reset:active { transform: scale(0.98); opacity: 0.75; }
+      /* Linha de ações dos Ajustes (pedido do Jonas): DOIS botões
+         na mesma linha dentro do grupo — Atalhos à esquerda
+         (discreto, na cor do texto esmaecido) e Redefinir ajustes
+         à direita (o azul de sempre). A página não cresce: os
+         dois dividem a linha que o Redefinir ocupava sozinho. */
+      .settings-actions { display: flex; align-items: stretch; }
+      .settings-actions .settings-reset { width: auto; flex: 1 1 0; }
+      .settings-action {
+        border: none; background: transparent; color: var(--text-dim);
+        height: 44px; min-height: 44px; flex: 1 1 0;
+        font-size: 16px; font-weight: 500; cursor: pointer; font-family: inherit;
+        text-align: center;
+        transition: transform .12s ease, opacity .15s ease;
+      }
+      .settings-action:active { transform: scale(0.98); opacity: 0.75; }
+      /* FOLHA DE ATALHOS (pedido do Jonas): painel que desliza
+         por cima dos Ajustes, com o fundo escurecido atrás, na
+         linguagem dos cartões do app (superfície sólida, raio
+         28). Fechar devolve exatamente o ponto dos Ajustes em
+         que o Jonas estava — a folha é só uma camada por cima. */
+      .sc-sheet-wrap {
+        position: fixed; inset: 0; z-index: 80;
+        visibility: hidden; pointer-events: none;
+      }
+      .sc-sheet-wrap.open { visibility: visible; pointer-events: auto; }
+      .sc-sheet-backdrop {
+        position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45);
+        opacity: 0; transition: opacity .22s ease;
+      }
+      .sc-sheet-wrap.open .sc-sheet-backdrop { opacity: 1; }
+      .sc-sheet {
+        position: absolute; left: 0; right: 0; bottom: 0;
+        background: var(--surface); color: var(--text);
+        border-radius: 28px 28px 0 0;
+        padding: 22px 20px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        opacity: 0; transform: translateY(18px);
+        transition: opacity .22s ease, transform .22s ease;
+      }
+      .sc-sheet-wrap.open .sc-sheet { opacity: 1; transform: translateY(0); }
+      @media (min-width: 720px) {
+        .sc-sheet {
+          left: 50%; right: auto; bottom: 28px; width: 520px; max-width: calc(100vw - 48px);
+          border-radius: 28px;
+          transform: translate(-50%, 18px);
+        }
+        .sc-sheet-wrap.open .sc-sheet { transform: translate(-50%, 0); }
+      }
+      .sc-sheet-title { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+      .sc-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 16px;
+        width: 100%; padding: 14px 2px;
+        border: none; border-top: 1px solid rgba(128, 128, 140, 0.16);
+        background: transparent; color: var(--text);
+        font-family: inherit; font-size: 16px; cursor: pointer; text-align: left;
+      }
+      .sc-row:first-of-type { border-top: none; }
+      .sc-key {
+        flex: 0 0 auto; min-width: 64px; text-align: center;
+        font-size: 14px; font-weight: 600;
+        background: rgba(128, 128, 140, 0.25); color: var(--text);
+        padding: 7px 12px; border-radius: 10px;
+      }
+      .sc-row.capturing .sc-key { background: var(--blue); color: #ffffff; min-width: 0; }
       /* Rodapé discreto: o Instagram do Komma e a assinatura. */
       /* RODAPÉ (pedido do Jonas): as três linhas — KOMMA,
          @komma.tuner e o crédito com a versão. O vão entre o
@@ -2328,34 +2502,37 @@
         .settings-credit { margin-top: -8px; }
       }
 
-      /* ---------- ALTO RELEVO EM TODOS OS CARTÕES (teste do Jonas, v116) ----------
-         Experimento de direção visual, ISOLADO neste bloco: se o
-         Jonas não gostar, basta apagar este bloco inteiro (e as
-         variáveis --relief-*/--sheen-* que ele define) que a página
-         volta ao chapado da v115 sem tocar em mais nada.
-         A física é uma só, nos dois temas: a luz vem de CIMA —
-         um fio de luz na aresta superior interna do cartão, um
-         véu de luz que desce e some no meio da face (o --sheen,
-         um gradiente vertical claríssimo sobre a cor chapada de
-         sempre) e uma sombra suave projetada ABAIXO do cartão,
-         que o levanta da superfície do fundo. Vale pra TODOS os
-         cartões: o visor (.glass.display), o cartão do Lá e o de
-         opções do metrônomo (.glass.card), os cartões de corda
-         (.string-btn), os do Lá rápido da tela inicial (.qa-btn),
-         os de batida (.beat-card), os grupos dos Ajustes
-         (.settings-group) e as pílulas que moram direto sobre o
-         fundo (a barra de instrumento e a pílula de oitava/BPM,
-         na .instrument-row). Os estados coloridos (azul tocando,
-         verde afinado, vermelho desafinado) mudam só o fundo —
-         a sombra do relevo fica, então o cartão colorido segue
-         levantado igual aos demais.
-         As peças que moram DENTRO de um cartão (as barras de
-         Tema/Notas/Idioma dos Ajustes e o trilho da régua de
-         cents) ganham o relevo INVERSO: um sulco cavado no cartão
-         (sombra interna no topo, fio de luz na aresta de baixo) —
-         é a mesma luz, lida pelo avesso. As células da subdivisão
-         e da fórmula, que já se leem como encaixes sobre o cartão
-         de opções, ganham só um relevo pequeno e discreto.
+      /* ---------- ALTO RELEVO OPACO (v116, delimitado pelo Jonas) ----------
+         A sensação de profundidade mora SÓ NAS BORDAS: cada
+         cartão tem a face 100% CHAPADA, numa cor só, sem
+         gradiente e sem véu de luz — o relevo se lê apenas pela
+         LINHA DE LUZ sólida e fina na borda superior (o inset
+         0 1px 0 das variáveis) e pela SOMBRA FOSCA projetada
+         abaixo do cartão (o restante do box-shadow), tudo opaco,
+         sem reflexo. NADA de relevo desenhado na face.
+         ESCOPO (delimitação do Jonas): o relevo existe SÓ nos
+         cartões (o visor e o cartão do Lá/de opções, .glass; os
+         grupos dos Ajustes, .settings-group; os cartões de
+         corda, .string-btn; os do Lá rápido, .qa-btn; os de
+         batida, .beat-card) e em TRÊS exceções nomeadas: os
+         SÍMBOLOS da tela inicial (o diapasão e o metrônomo da
+         camada de espera, via drop-shadow no contorno do glifo),
+         os NÚMEROS dos cartões de Lá (text-shadow discreto nos
+         dígitos) e o "k" da marca (drop-shadow discreto no
+         contorno do glifo, sem mudar a cor em gradiente nem o
+         tamanho). TODO o resto de dentro dos cartões é chapado
+         como na v115: botões de canto, pílula de tocar, steppers
+         de BPM/oitava, barras internas (segmentadas, idioma,
+         subdivisão, fórmula) e o trilho da régua — nenhum deles
+         ganha sombra nem sulco deste bloco (o dial mantém a
+         profundidade PRÓPRIA dele, da v115, que não é daqui).
+         PARIDADE DE TEMAS (regra do produto, reafirmada pelo
+         Jonas): os quatro cruzamentos rendem IGUAL — Escuro
+         forçado ≡ Automático em sistema escuro; Claro forçado ≡
+         Automático em sistema claro. Por isso cada tema tem as
+         variáveis escritas DUAS vezes com os MESMOS valores: no
+         caminho automático (:root / @media) e no forçado
+         (html[data-theme]). Ao mexer num valor, mexa no par.
          O APERTO continua físico: em repouso o cartão está ALTO;
          ao tocar (:active), a sombra projetada encolhe e a sombra
          interna cresce — o cartão AFUNDA e o relevo achata,
@@ -2371,25 +2548,35 @@
           inset 0 -1px 1px rgba(0, 0, 0, 0.50),
           0 9px 18px rgba(0, 0, 0, 0.50),
           0 3px 7px rgba(0, 0, 0, 0.42);
-        --relief-pill:
-          inset 0 1px 0 rgba(255, 255, 255, 0.12),
-          inset 0 -1px 1px rgba(0, 0, 0, 0.50),
-          0 8px 16px rgba(0, 0, 0, 0.48),
-          0 2px 6px rgba(0, 0, 0, 0.40);
-        --relief-cell:
-          inset 0 1px 0 rgba(255, 255, 255, 0.07),
-          inset 0 -1px 1px rgba(0, 0, 0, 0.50),
-          0 3px 7px rgba(0, 0, 0, 0.35);
         --relief-pressed:
           inset 0 1px 0 rgba(255, 255, 255, 0.05),
           inset 0 3px 8px rgba(0, 0, 0, 0.55),
           0 3px 8px rgba(0, 0, 0, 0.40);
-        --relief-well:
-          inset 0 2px 6px rgba(0, 0, 0, 0.55),
-          inset 0 -1px 0 rgba(255, 255, 255, 0.07),
-          0 1px 0 rgba(255, 255, 255, 0.05);
-        --sheen-lg: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.015) 38%, rgba(0, 0, 0, 0.05) 100%);
-        --sheen-sm: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.045) 100%);
+        /* Cartão COLORIDO (o Lá soando): só a sombra de fora,
+           SEM a linha de luz interna — com o preenchimento azul
+           e o contorno azul encostados, a linha clara interna
+           lia como uma FAIXA entre o contorno e o preenchimento
+           (correção do Jonas, vista no claro). Sem inset, o
+           contorno encontra o preenchimento direto, sem vão. */
+        --relief-playing:
+          0 9px 18px rgba(0, 0, 0, 0.50),
+          0 3px 7px rgba(0, 0, 0, 0.42);
+        /* Relevo dos GLIFOS (símbolos da inicial e o "k"): a
+           luz e a sombra vivem no CONTORNO da forma (drop-shadow
+           segue o alfa do desenho) — a face do glifo não muda. */
+        --glyph-relief:
+          drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.32))
+          drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
+        --k-relief:
+          drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.30))
+          drop-shadow(0 1px 1px rgba(0, 0, 0, 0.40));
+        /* Relevo DISCRETO dos números dos Lás: luz leve em
+           cima, sombra leve embaixo, nos próprios dígitos —
+           sutil o bastante pra não custar contraste em nenhum
+           estado (parado, selecionado, soando). */
+        --num-relief:
+          0 -1px 0 rgba(255, 255, 255, 0.14),
+          0 1px 1px rgba(0, 0, 0, 0.40);
       }
       @media (prefers-color-scheme: light) {
         :root {
@@ -2403,25 +2590,22 @@
             inset 0 -1px 1px rgba(31, 41, 55, 0.06),
             0 10px 20px rgba(31, 41, 55, 0.11),
             0 3px 8px rgba(31, 41, 55, 0.08);
-          --relief-pill:
-            inset 0 1px 0 rgba(255, 255, 255, 0.95),
-            inset 0 -1px 1px rgba(31, 41, 55, 0.06),
-            0 8px 18px rgba(31, 41, 55, 0.11),
-            0 2px 7px rgba(31, 41, 55, 0.08);
-          --relief-cell:
-            inset 0 1px 0 rgba(255, 255, 255, 0.80),
-            inset 0 -1px 1px rgba(31, 41, 55, 0.05),
-            0 3px 7px rgba(31, 41, 55, 0.08);
           --relief-pressed:
             inset 0 1px 0 rgba(255, 255, 255, 0.55),
             inset 0 3px 8px rgba(31, 41, 55, 0.14),
             0 3px 8px rgba(31, 41, 55, 0.08);
-          --relief-well:
-            inset 0 2px 6px rgba(31, 41, 55, 0.13),
-            inset 0 -1px 0 rgba(255, 255, 255, 0.85),
-            0 1px 0 rgba(255, 255, 255, 0.70);
-          --sheen-lg: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 40%, rgba(31, 41, 55, 0.035) 100%);
-          --sheen-sm: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 45%, rgba(31, 41, 55, 0.03) 100%);
+          --relief-playing:
+            0 10px 20px rgba(31, 41, 55, 0.11),
+            0 3px 8px rgba(31, 41, 55, 0.08);
+          --glyph-relief:
+            drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.95))
+            drop-shadow(0 2px 2px rgba(31, 41, 55, 0.22));
+          --k-relief:
+            drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.55))
+            drop-shadow(0 1px 1px rgba(31, 41, 55, 0.25));
+          --num-relief:
+            0 -1px 0 rgba(255, 255, 255, 0.85),
+            0 1px 1px rgba(31, 41, 55, 0.20);
         }
       }
       /* Temas FORÇADOS dos Ajustes: as mesmas duas leituras do
@@ -2440,25 +2624,22 @@
           inset 0 -1px 1px rgba(31, 41, 55, 0.06),
           0 10px 20px rgba(31, 41, 55, 0.11),
           0 3px 8px rgba(31, 41, 55, 0.08);
-        --relief-pill:
-          inset 0 1px 0 rgba(255, 255, 255, 0.95),
-          inset 0 -1px 1px rgba(31, 41, 55, 0.06),
-          0 8px 18px rgba(31, 41, 55, 0.11),
-          0 2px 7px rgba(31, 41, 55, 0.08);
-        --relief-cell:
-          inset 0 1px 0 rgba(255, 255, 255, 0.80),
-          inset 0 -1px 1px rgba(31, 41, 55, 0.05),
-          0 3px 7px rgba(31, 41, 55, 0.08);
         --relief-pressed:
           inset 0 1px 0 rgba(255, 255, 255, 0.55),
           inset 0 3px 8px rgba(31, 41, 55, 0.14),
           0 3px 8px rgba(31, 41, 55, 0.08);
-        --relief-well:
-          inset 0 2px 6px rgba(31, 41, 55, 0.13),
-          inset 0 -1px 0 rgba(255, 255, 255, 0.85),
-          0 1px 0 rgba(255, 255, 255, 0.70);
-        --sheen-lg: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 40%, rgba(31, 41, 55, 0.035) 100%);
-        --sheen-sm: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 45%, rgba(31, 41, 55, 0.03) 100%);
+        --relief-playing:
+          0 10px 20px rgba(31, 41, 55, 0.11),
+          0 3px 8px rgba(31, 41, 55, 0.08);
+        --glyph-relief:
+          drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.95))
+          drop-shadow(0 2px 2px rgba(31, 41, 55, 0.22));
+        --k-relief:
+          drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.55))
+          drop-shadow(0 1px 1px rgba(31, 41, 55, 0.25));
+        --num-relief:
+          0 -1px 0 rgba(255, 255, 255, 0.85),
+          0 1px 1px rgba(31, 41, 55, 0.20);
       }
       html[data-theme="dark"] {
         --relief-lg:
@@ -2471,67 +2652,69 @@
           inset 0 -1px 1px rgba(0, 0, 0, 0.50),
           0 9px 18px rgba(0, 0, 0, 0.50),
           0 3px 7px rgba(0, 0, 0, 0.42);
-        --relief-pill:
-          inset 0 1px 0 rgba(255, 255, 255, 0.12),
-          inset 0 -1px 1px rgba(0, 0, 0, 0.50),
-          0 8px 16px rgba(0, 0, 0, 0.48),
-          0 2px 6px rgba(0, 0, 0, 0.40);
-        --relief-cell:
-          inset 0 1px 0 rgba(255, 255, 255, 0.07),
-          inset 0 -1px 1px rgba(0, 0, 0, 0.50),
-          0 3px 7px rgba(0, 0, 0, 0.35);
         --relief-pressed:
           inset 0 1px 0 rgba(255, 255, 255, 0.05),
           inset 0 3px 8px rgba(0, 0, 0, 0.55),
           0 3px 8px rgba(0, 0, 0, 0.40);
-        --relief-well:
-          inset 0 2px 6px rgba(0, 0, 0, 0.55),
-          inset 0 -1px 0 rgba(255, 255, 255, 0.07),
-          0 1px 0 rgba(255, 255, 255, 0.05);
-        --sheen-lg: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.015) 38%, rgba(0, 0, 0, 0.05) 100%);
-        --sheen-sm: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.045) 100%);
+        --relief-playing:
+          0 9px 18px rgba(0, 0, 0, 0.50),
+          0 3px 7px rgba(0, 0, 0, 0.42);
+        --glyph-relief:
+          drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.32))
+          drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
+        --k-relief:
+          drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.30))
+          drop-shadow(0 1px 1px rgba(0, 0, 0, 0.40));
+        --num-relief:
+          0 -1px 0 rgba(255, 255, 255, 0.14),
+          0 1px 1px rgba(0, 0, 0, 0.40);
       }
       /* Cartões grandes sobre o fundo da página: visor, cartão
          do Lá, cartão de opções do metrônomo e grupos dos
-         Ajustes. */
-      .glass, .settings-group {
-        box-shadow: var(--relief-lg);
-        background-image: var(--sheen-lg);
-      }
+         Ajustes. SÓ a sombra do contorno — a face segue na cor
+         chapada de sempre, sem imagem de fundo nenhuma. */
+      .glass, .settings-group { box-shadow: var(--relief-lg); }
       .glass { transition: box-shadow .18s ease; }
-      /* Pílulas sobre o fundo: barra de instrumento (afinador e
-         a do tocar/parar do metrônomo) e pílula de oitava/BPM. */
-      .instrument-row .segmented, .instrument-row .octave-pill {
-        box-shadow: var(--relief-pill);
-        background-image: var(--sheen-sm);
-      }
       /* Cartões pequenos: cordas, Lá rápido e batidas. As
          transições repetem as listas que cada um já tinha,
          somando a da sombra — o afundar do aperto achata o
          relevo junto do encolher. */
       .string-btn {
         box-shadow: var(--relief-sm);
-        background-image: var(--sheen-sm);
         transition: background .18s ease, transform .12s ease, box-shadow .18s ease;
       }
       .qa-btn {
         box-shadow: var(--relief-sm);
-        background-image: var(--sheen-sm);
-        transition: background .18s ease, border-color .18s ease, transform .12s ease, box-shadow .18s ease;
+        /* background-COLOR (não o atalho "background"): é o que
+           mantém borda e preenchimento em sincronia na troca de
+           cartão — ver a nota junto da regra base da .qa-btn. */
+        transition: background-color .18s ease, border-color .18s ease, transform .12s ease, box-shadow .18s ease;
       }
       .beat-card {
         box-shadow: var(--relief-sm);
-        background-image: var(--sheen-sm);
         transition: transform .12s ease, box-shadow .18s ease;
       }
       /* O aperto AFUNDA: sombra projetada curta e sombra
          interna funda — o cartão encosta na superfície. */
       .string-btn:active, .qa-btn:active, .beat-card:active { box-shadow: var(--relief-pressed); }
-      /* Sulcos dentro dos cartões: barras dos Ajustes e o
-         trilho da régua de cents leem como encaixes cavados. */
-      .segmented.seg-theme, .segmented.seg-notes, .lang-bar, .meter-track { box-shadow: var(--relief-well); }
-      /* Células do cartão de opções: relevo pequeno, discreto. */
-      .sub-bar-cell, .sig-bar-opt { box-shadow: var(--relief-cell); }
+      /* Cartão do Lá SOANDO (preenchimento azul + contorno
+         azul): a sombra é a --relief-playing, sem a linha de luz
+         interna — contorno e preenchimento se encontram direto,
+         sem faixa entre eles, nos dois temas. Fica DEPOIS da
+         regra do :active de propósito: com as duas classes, é
+         esta sombra que vale. */
+      .qa-btn.playing { box-shadow: var(--relief-playing); }
+      /* EXCEÇÕES NOMEADAS do relevo (delimitação do Jonas):
+         os símbolos da tela inicial, os números dos Lás e o
+         "k" da marca — sempre no CONTORNO do desenho (a luz e a
+         sombra seguem o alfa da forma), nunca na face. */
+      .waiting-btn svg { filter: var(--glyph-relief); }
+      .qa-btn .qa-freq { text-shadow: var(--num-relief); }
+      .brand-k-btn .brand-k { filter: var(--k-relief); }
+      /* Todo o resto de dentro dos cartões — botões de canto,
+         pílula de tocar, steppers, barras internas, trilho da
+         régua, células das barras — NÃO aparece neste bloco:
+         segue chapado como na v115, sem sombra deste sistema. */
     </style>
   </head>
   <body>
@@ -2556,7 +2739,7 @@
              script. Dentro do app ela nunca aparece: lá os
              Ajustes são só pelo dock. -->
         <button type="button" class="gear-btn" id="choiceSettingsBtn" aria-label="Ajustes">
-          <span class="gear-icon" aria-hidden="true"></span>
+          <svg class="gear-icon" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M 85.6 35.3 A 38.5 38.5 0 0 1 87.5 41.3 L 97.3 42.1 A 48.0 48.0 0 0 1 97.3 57.9 L 87.5 58.7 A 38.5 38.5 0 0 1 85.6 64.7 A 38.5 38.5 0 0 1 82.6 70.4 L 89.1 77.9 A 48.0 48.0 0 0 1 77.9 89.1 L 70.4 82.6 A 38.5 38.5 0 0 1 64.7 85.6 A 38.5 38.5 0 0 1 58.7 87.5 L 57.9 97.3 A 48.0 48.0 0 0 1 42.1 97.3 L 41.3 87.5 A 38.5 38.5 0 0 1 35.3 85.6 A 38.5 38.5 0 0 1 29.6 82.6 L 22.1 89.1 A 48.0 48.0 0 0 1 10.9 77.9 L 17.4 70.4 A 38.5 38.5 0 0 1 14.4 64.7 A 38.5 38.5 0 0 1 12.5 58.7 L 2.7 57.9 A 48.0 48.0 0 0 1 2.7 42.1 L 12.5 41.3 A 38.5 38.5 0 0 1 14.4 35.3 A 38.5 38.5 0 0 1 17.4 29.6 L 10.9 22.1 A 48.0 48.0 0 0 1 22.1 10.9 L 29.6 17.4 A 38.5 38.5 0 0 1 35.3 14.4 A 38.5 38.5 0 0 1 41.3 12.5 L 42.1 2.7 A 48.0 48.0 0 0 1 57.9 2.7 L 58.7 12.5 A 38.5 38.5 0 0 1 64.7 14.4 A 38.5 38.5 0 0 1 70.4 17.4 L 77.9 10.9 A 48.0 48.0 0 0 1 89.1 22.1 L 82.6 29.6 A 38.5 38.5 0 0 1 85.6 35.3 Z M 32.5 50.0 A 17.5 17.5 0 1 0 67.5 50.0 A 17.5 17.5 0 1 0 32.5 50.0 Z"/></svg>
         </button>
         <div class="waiting-choice">
           <button type="button" class="waiting-btn" id="waitTunerBtn" aria-label="Afinador">
@@ -2830,7 +3013,7 @@
                centro da tinta não é o centro percebido. O glifo
                foi deslocado 1 unidade de grade pra ESQUERDA
                (a caixa de tinta vai de 6,30 a 15,70, centro em
-               x = 11,0 — na caixa exibida de 22px, ~0,9px à
+               x = 11,0 — na caixa exibida de 20px, ~0,8px à
                esquerda do centro geométrico), mantido o centro
                vertical exato (12). O critério é a PERCEPÇÃO no
                aparelho, não a geometria: na dúvida entre os
@@ -2899,9 +3082,9 @@
               </div>
               <div class="segmented seg-theme" id="themeSeg" role="group" aria-label="Tema">
                 <span class="seg-lens" aria-hidden="true"></span>
-                <button type="button" data-theme-val="light">Claro</button>
-                <button type="button" data-theme-val="dark">Escuro</button>
                 <button type="button" data-theme-val="auto" class="active">Automático</button>
+                <button type="button" data-theme-val="dark">Escuro</button>
+                <button type="button" data-theme-val="light">Claro</button>
               </div>
             </div>
           </div>
@@ -2927,9 +3110,14 @@
               </div>
             </div>
           </div>
-          <!-- Grupo: a ação de redefinir, sozinha, em azul. -->
+          <!-- Grupo das ações: Atalhos à esquerda e Redefinir
+               ajustes à direita, na MESMA linha (pedido do
+               Jonas) — a página de Ajustes não cresce. -->
           <div class="settings-group">
-            <button type="button" class="settings-reset" id="settingsReset">Redefinir ajustes</button>
+            <div class="settings-actions">
+              <button type="button" class="settings-action" id="shortcutsBtn">Atalhos</button>
+              <button type="button" class="settings-reset" id="settingsReset">Redefinir ajustes</button>
+            </div>
           </div>
           <div class="settings-footer">
             <div class="settings-wordmark" aria-hidden="true">KOMMA</div>
@@ -2941,6 +3129,20 @@
             <div class="settings-version" id="settingsVersion" hidden></div>
           </div>
         </section>
+        </div>
+        <!-- Folha de atalhos do metrônomo (web desktop): abre por
+             cima dos Ajustes; tocar numa linha arma a captura e a
+             próxima tecla apertada vira o atalho daquela ação
+             (Esc cancela). -->
+        <div class="sc-sheet-wrap" id="scSheetWrap" aria-hidden="true">
+          <div class="sc-sheet-backdrop" id="scSheetBackdrop"></div>
+          <div class="sc-sheet" role="dialog" aria-modal="true" aria-labelledby="scSheetTitle">
+            <div class="sc-sheet-title" id="scSheetTitle">Atalhos</div>
+            <button type="button" class="sc-row" data-sc="play"><span id="scLabelPlay">Tocar/Parar</span><span class="sc-key" id="scKeyPlay">Espaço</span></button>
+            <button type="button" class="sc-row" data-sc="bpmUp"><span id="scLabelBpmUp">BPM +</span><span class="sc-key" id="scKeyBpmUp">↑</span></button>
+            <button type="button" class="sc-row" data-sc="bpmDown"><span id="scLabelBpmDown">BPM −</span><span class="sc-key" id="scKeyBpmDown">↓</span></button>
+            <button type="button" class="sc-row" data-sc="tap"><span id="scLabelTap">Tap tempo</span><span class="sc-key" id="scKeyTap">T</span></button>
+          </div>
         </div>
       </div>
     </main>
@@ -3001,6 +3203,7 @@
           vibration: "Vibração", vibrationSub: "Feedback tátil", language: "Idioma", langAuto: "Automático",
           sound: "Som", soundSub: "Clique dos toques",
           resetSettings: "Redefinir ajustes", credit: "Desenvolvido por Jonas Araújo",
+          shortcuts: "Atalhos", scPlay: "Tocar/Parar", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Aperte uma tecla…", scSpace: "Espaço",
           notes: "Notas", notesLetters: "Letras", notesSolfege: "Solfejo", quickA: "Lá rápido" },
         en: { dockTuner: "Tuning Fork", dockMetro: "Metronome", tunerName: "Tuner", metronome: "Metronome",
           violin: "Violin", guitar: "Guitar", chromatic: "Chromatic", instrument: "Instrument",
@@ -3030,6 +3233,7 @@
           vibration: "Vibration", vibrationSub: "Haptic feedback", language: "Language", langAuto: "Automatic",
           sound: "Sound", soundSub: "Tap click",
           resetSettings: "Reset settings", credit: "Developed by Jonas Araújo",
+          shortcuts: "Shortcuts", scPlay: "Play/Stop", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Press a key…", scSpace: "Space",
           notes: "Notes", notesLetters: "Letters", notesSolfege: "Solfege", quickA: "Quick A" },
         es: { dockTuner: "Diapasón", dockMetro: "Metrónomo", tunerName: "Afinador", metronome: "Metrónomo",
           violin: "Violín", guitar: "Guitarra", chromatic: "Cromático", instrument: "Instrumento",
@@ -3059,6 +3263,7 @@
           vibration: "Vibración", vibrationSub: "Respuesta háptica", language: "Idioma", langAuto: "Automático",
           sound: "Sonido", soundSub: "Clic de los toques",
           resetSettings: "Restablecer ajustes", credit: "Desarrollado por Jonas Araújo",
+          shortcuts: "Atajos", scPlay: "Reproducir/Detener", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Pulsa una tecla…", scSpace: "Espacio",
           notes: "Notas", notesLetters: "Letras", notesSolfege: "Solfeo", quickA: "La rápido" },
         fr: { dockTuner: "Diapason", dockMetro: "Métronome", tunerName: "Accordeur", metronome: "Métronome",
           violin: "Violon", guitar: "Guitare", chromatic: "Chromatique", instrument: "Instrument",
@@ -3088,6 +3293,7 @@
           vibration: "Vibration", vibrationSub: "Retour haptique", language: "Langue", langAuto: "Automatique",
           sound: "Son", soundSub: "Clic des touchers",
           resetSettings: "Réinitialiser les réglages", credit: "Développé par Jonas Araújo",
+          shortcuts: "Raccourcis", scPlay: "Lecture/Arrêt", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Appuyez sur une touche…", scSpace: "Espace",
           notes: "Notes", notesLetters: "Lettres", notesSolfege: "Solfège", quickA: "La rapide" },
         de: { dockTuner: "Stimmgabel", dockMetro: "Metronom", tunerName: "Stimmgerät", metronome: "Metronom",
           violin: "Violine", guitar: "Gitarre", chromatic: "Chromatisch", instrument: "Instrument",
@@ -3117,6 +3323,7 @@
           vibration: "Vibration", vibrationSub: "Haptisches Feedback", language: "Sprache", langAuto: "Automatisch",
           sound: "Ton", soundSub: "Tipp-Klick",
           resetSettings: "Einstellungen zurücksetzen", credit: "Entwickelt von Jonas Araújo",
+          shortcuts: "Kurzbefehle", scPlay: "Abspielen/Stoppen", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Taste drücken…", scSpace: "Leertaste",
           notes: "Noten", notesLetters: "Buchstaben", notesSolfege: "Solmisation", quickA: "Schnelles A" },
         it: { dockTuner: "Diapason", dockMetro: "Metronomo", tunerName: "Accordatore", metronome: "Metronomo",
           violin: "Violino", guitar: "Chitarra", chromatic: "Cromatico", instrument: "Strumento",
@@ -3146,6 +3353,7 @@
           vibration: "Vibrazione", vibrationSub: "Feedback aptico", language: "Lingua", langAuto: "Automatico",
           sound: "Suono", soundSub: "Clic dei tocchi",
           resetSettings: "Ripristina impostazioni", credit: "Sviluppato da Jonas Araújo",
+          shortcuts: "Scorciatoie", scPlay: "Riproduci/Ferma", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Premi un tasto…", scSpace: "Spazio",
           notes: "Note", notesLetters: "Lettere", notesSolfege: "Solfeggio", quickA: "La rapido" },
         zh: { dockTuner: "音叉", dockMetro: "节拍器", tunerName: "调音器", metronome: "节拍器",
           violin: "小提琴", guitar: "吉他", chromatic: "半音阶", instrument: "乐器",
@@ -3175,6 +3383,7 @@
           vibration: "振动", vibrationSub: "触觉反馈", language: "语言", langAuto: "自动",
           sound: "声音", soundSub: "点按点击声",
           resetSettings: "重置设置", credit: "由 Jonas Araújo 开发",
+          shortcuts: "快捷键", scPlay: "播放/停止", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "点按节拍", scCapture: "按任意键…", scSpace: "空格",
           notes: "音符", notesLetters: "字母", notesSolfege: "唱名", quickA: "快速 A" },
         ja: { dockTuner: "音叉", dockMetro: "メトロノーム", tunerName: "チューナー", metronome: "メトロノーム",
           violin: "バイオリン", guitar: "ギター", chromatic: "クロマチック", instrument: "楽器",
@@ -3204,6 +3413,7 @@
           vibration: "バイブレーション", vibrationSub: "触覚フィードバック", language: "言語", langAuto: "自動",
           sound: "サウンド", soundSub: "タップ音",
           resetSettings: "設定をリセット", credit: "Jonas Araújo による開発",
+          shortcuts: "ショートカット", scPlay: "再生/停止", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "タップテンポ", scCapture: "キーを押してください…", scSpace: "スペース",
           notes: "音符", notesLetters: "文字", notesSolfege: "階名", quickA: "クイック A" },
         ko: { dockTuner: "소리굽쇠", dockMetro: "메트로놈", tunerName: "튜너", metronome: "메트로놈",
           violin: "바이올린", guitar: "기타", chromatic: "크로매틱", instrument: "악기",
@@ -3233,6 +3443,7 @@
           vibration: "진동", vibrationSub: "햅틱 피드백", language: "언어", langAuto: "자동",
           sound: "소리", soundSub: "탭 클릭 소리",
           resetSettings: "설정 재설정", credit: "Jonas Araújo가 개발",
+          shortcuts: "단축키", scPlay: "재생/정지", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "탭 템포", scCapture: "키를 누르세요…", scSpace: "스페이스",
           notes: "음 이름", notesLetters: "문자", notesSolfege: "계이름", quickA: "빠른 A" }
       };
       var T = I18N[LANG];
@@ -3320,8 +3531,25 @@
         } catch (e) { /* sessão ilegível: valem os padrões de fábrica */ }
         return d;
       }
+      /* ATALHOS DE TECLADO DO METRÔNOMO (pedido do Jonas, web
+         desktop): as teclas das quatro ações — tocar/parar,
+         BPM +, BPM − e tap tempo — moram no campo "shortcuts"
+         dos Ajustes (a mesma chave komma-settings-v1), como
+         códigos físicos de tecla (KeyboardEvent.code), que não
+         mudam com o layout do teclado. Padrões: Espaço, ↑, ↓, T. */
+      function defaultShortcuts() { return { play: "Space", bpmUp: "ArrowUp", bpmDown: "ArrowDown", tap: "KeyT" }; }
+      function sanitizeShortcuts(raw) {
+        var d = defaultShortcuts();
+        if (raw && typeof raw === "object") {
+          ["play", "bpmUp", "bpmDown", "tap"].forEach(function (k) {
+            var v = raw[k];
+            if (typeof v === "string" && v.length >= 1 && v.length <= 32) d[k] = v;
+          });
+        }
+        return d;
+      }
       var settings = (function () {
-        var d = { theme: "", vibration: true, lang: "", sound: true, notes: "letters", session: sanitizeSessionState(window.__kommaSession) };
+        var d = { theme: "", vibration: true, lang: "", sound: true, notes: "letters", shortcuts: defaultShortcuts(), session: sanitizeSessionState(window.__kommaSession) };
         try {
           var raw = window.__kommaSettings || null;
           if (raw) {
@@ -3330,6 +3558,7 @@
             if (raw.lang && I18N[raw.lang]) d.lang = raw.lang;
             if (typeof raw.sound === "boolean") d.sound = raw.sound;
             if (raw.notes === "letters" || raw.notes === "solfege") d.notes = raw.notes;
+            d.shortcuts = sanitizeShortcuts(raw.shortcuts);
           }
         } catch (e) { /* sem leitura: padrões (automático, ligada, automático, clique ligado, notas em letras) */ }
         return d;
@@ -3479,7 +3708,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "116";
+      var kommaPageVersionNum = "118";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -4688,11 +4917,25 @@
             idx: (function () { var c = 0; btns.forEach(function (b, i) { if (b.classList.contains("active")) c = i; }); return c; })(),
             curIdx: (function () { var c = 0; btns.forEach(function (b, i) { if (b.classList.contains("active")) c = i; }); return c; })()
           };
-          try { seg.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o move segue pelo alvo */ }
+          // SEM captura do ponteiro aqui (correção do Jonas,
+          // web desktop): capturado já no pointerdown, o
+          // ponteiro tem todos os eventos seguintes RETARGETADOS
+          // pro contêiner — inclusive o clique final, que nunca
+          // chegava ao botão. No mouse, clicar numa opção não
+          // selecionava nada; só segurar e arrastar funcionava.
+          // A captura agora é tomada no primeiro movimento que
+          // confirma o arrasto (no pointermove abaixo): o clique
+          // simples cai no botão e seleciona na hora, com a lente
+          // correndo até ele, e o arrasto segue exatamente como
+          // era. (A barra de idioma já tomava a captura tarde,
+          // pelo mesmo motivo.)
         });
         seg.addEventListener("pointermove", function (e) {
           if (!drag || e.pointerId !== drag.id) return;
-          if (Math.abs(e.clientX - drag.startX) > 6) drag.moved = true;
+          if (!drag.moved && Math.abs(e.clientX - drag.startX) > 6) {
+            drag.moved = true;
+            try { seg.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o move segue pelo alvo */ }
+          }
           if (!drag.moved) return;
           seg.classList.add("dragging");
           var mets = drag.mets;
@@ -5403,21 +5646,36 @@
          registrar algo como "5 tentativas em 8,1 s"). */
       /* ===== REGISTRO DA LIBERAÇÃO COMPLETA + CONTEXTO (v50, mantido na v51) =====
          Cada liberação completa de captura grava o seu instante
-         (Date.now()) no sessionStorage — na saída da página
-         (releaseCaptureOnPageExit) e no puxar para atualizar
-         (fullResetApp) — e, na hora de pedir o microfone, o app
-         detecta o contexto pós-atualização por DUAS vias: o tipo
-         de navegação "reload" (Performance Navigation) OU uma
-         liberação registrada nos últimos 30 s. Nesse contexto, a
-         escada do InvalidStateError é a de ~8 s (ver
-         requestMicWithRetry); fora dele, a escada curta de sempre
-         permanece. Sem sessionStorage legível, vale só o tipo de
-         navegação. */
+         (Date.now()) no sessionStorage E no localStorage — na
+         saída da página (releaseCaptureOnPageExit) e no puxar
+         para atualizar (fullResetApp) — e, na hora de pedir o
+         microfone, o app detecta o contexto pós-atualização por
+         DUAS vias: o tipo de navegação "reload" (Performance
+         Navigation) OU uma liberação registrada nos últimos
+         30 s (a da sessão primeiro; sem ela, a do localStorage,
+         que é a que sobrevive à troca de web view da moldura —
+         ver stampCaptureRelease). Nesse contexto, a escada do
+         InvalidStateError é a de ~8 s (ver requestMicWithRetry);
+         fora dele, a escada curta de sempre permanece. Sem
+         armazenamento legível, vale só o tipo de navegação. */
       var MIC_RELEASE_AT_KEY = "komma-mic-release-at";
       function stampCaptureRelease() {
         try {
           if (window.sessionStorage) sessionStorage.setItem(MIC_RELEASE_AT_KEY, String(Date.now()));
         } catch (e) { /* sem armazenamento: o contexto cai só no tipo de navegação */ }
+        /* A marca TAMBÉM no localStorage (pareado com a moldura
+           v41): o sessionStorage é da ABA/web view — quando a
+           moldura troca a web view por baixo da página, o
+           documento sucessor nasce com o sessionStorage VAZIO e
+           perdia a marca, caindo na escada curta justamente no
+           contexto pra o qual a escada longa foi desenhada. O
+           localStorage é da ORIGEM: sobrevive à troca de web
+           view (e à recarga), então a marca chega ao documento
+           sucessor. A janela é a mesma de sempre (30 s, ver
+           micDocSucceedsCapture): marca velha não vale. */
+        try {
+          if (window.localStorage) localStorage.setItem(MIC_RELEASE_AT_KEY, String(Date.now()));
+        } catch (e) { /* sem armazenamento: vale a marca da sessão, se houver */ }
       }
       function micDocSucceedsCapture() {
         try {
@@ -5430,8 +5688,15 @@
           }
         } catch (e) { /* sem API de navegação legível: segue pro registro */ }
         try {
-          if (!window.sessionStorage) return false;
-          var raw = sessionStorage.getItem(MIC_RELEASE_AT_KEY);
+          var raw = null;
+          try { if (window.sessionStorage) raw = sessionStorage.getItem(MIC_RELEASE_AT_KEY); } catch (e) { raw = null; }
+          /* Sem marca na sessão (documento sucessor numa web
+             view nova, que nasce com o sessionStorage vazio),
+             vale a marca do localStorage — gravada pela página
+             anterior na liberação (ver stampCaptureRelease). */
+          if (!raw) {
+            try { if (window.localStorage) raw = localStorage.getItem(MIC_RELEASE_AT_KEY); } catch (e) { raw = null; }
+          }
           if (!raw) return false;
           var at = parseInt(raw, 10);
           if (isNaN(at)) return false;
@@ -5455,10 +5720,26 @@
         n.appendChild(s);
         fitMicNotice(n);
       }
+      /* AVISO DE CAPTURA TRAVADA À MOLDURA (pareado com a
+         moldura v41): quando a escada do InvalidStateError
+         esgota e a falha chega a este funil, a página avisa a
+         moldura UMA vez por episódio (a flag abaixo) — é a
+         moldura quem pode agir sobre uma captura que a página
+         não destrava. A flag só reseta numa captura
+         bem-sucedida (attachStream, o funil de sucesso), então
+         um episódio novo depois de uma captura boa avisa de
+         novo; repetições da mesma falha, não. Sem moldura (web
+         aberta), kommaPost é no-op e nada muda. A faixa honesta
+         de falha segue exatamente como está. */
+      var micStuckNoticePosted = false;
       function setMicFailureStatus(err) {
         var name = err && err.name ? err.name : "";
         micNeedsTap = true;
         if (name === "InvalidStateError") {
+          if (!micStuckNoticePosted) {
+            micStuckNoticePosted = true;
+            kommaPost({ tipo: "capturaTravada" });
+          }
           // Escada esgotada: a faixa honesta aparece DIRETO (v51) —
           // sem recarga automática: o teste de 29,5 s no aparelho
           // provou que a soltura não vem com o tempo, então a
@@ -6223,6 +6504,11 @@
       }
 
       function attachStream(stream) {
+        // Captura bem-sucedida: o episódio de captura travada
+        // (se houve um) acabou — a flag do aviso à moldura
+        // reseta aqui, o funil único de sucesso (ver
+        // micStuckNoticePosted junto de setMicFailureStatus).
+        micStuckNoticePosted = false;
         if (micStream === stream && micSource) return; // já ligado neste stream
         if (micSource) { try { micSource.disconnect(); } catch (e) { /* já desligado */ } }
         micStream = stream;
@@ -7685,6 +7971,178 @@
         else metroStart();
       });
 
+      /* ---------- Atalhos de teclado do metrônomo (web desktop) ----------
+         As quatro ações (tocar/parar, BPM +, BPM −, tap tempo) e
+         suas teclas moram em settings.shortcuts — códigos físicos
+         (KeyboardEvent.code) — e são configuráveis na folha de
+         Atalhos dos Ajustes. Os atalhos só executam com a tela do
+         metrônomo aberta e sem os Ajustes/a folha por cima. */
+      var scSheetOpen = false;
+      var scCaptureAction = null;
+      var SC_ACTIONS = ["play", "bpmUp", "bpmDown", "tap"];
+      var SC_KEY_EL = { play: "scKeyPlay", bpmUp: "scKeyBpmUp", bpmDown: "scKeyBpmDown", tap: "scKeyTap" };
+      function shortcutLabel(code) {
+        if (code === "Space") return T.scSpace;
+        if (code === "ArrowUp") return "↑";
+        if (code === "ArrowDown") return "↓";
+        if (code === "ArrowLeft") return "←";
+        if (code === "ArrowRight") return "→";
+        if (code === "Enter") return "Enter";
+        if (code === "Tab") return "Tab";
+        if (code === "Backspace") return "⌫";
+        if (code === "Minus") return "−";
+        if (code === "Equal") return "+";
+        if (code === "Comma") return ",";
+        if (code === "Period") return ".";
+        if (code === "Semicolon") return ";";
+        if (code === "Slash") return "/";
+        if (code === "Backslash") return "\\";
+        if (code === "BracketLeft") return "[";
+        if (code === "BracketRight") return "]";
+        if (code === "Quote") return "'";
+        if (code === "Backquote") return "`";
+        if (code.indexOf("Key") === 0) return code.slice(3);
+        if (code.indexOf("Digit") === 0) return code.slice(5);
+        if (code.indexOf("Numpad") === 0) return "Num " + code.slice(6);
+        return code;
+      }
+      function syncShortcutsUI() {
+        SC_ACTIONS.forEach(function (a) {
+          var k = el(SC_KEY_EL[a]);
+          if (k) k.textContent = scCaptureAction === a ? T.scCapture : shortcutLabel(settings.shortcuts[a]);
+          var row = document.querySelector('.sc-row[data-sc="' + a + '"]');
+          if (row) row.classList.toggle("capturing", scCaptureAction === a);
+        });
+      }
+      function openShortcutsSheet() {
+        scSheetOpen = true;
+        var w = el("scSheetWrap");
+        if (w) { w.classList.add("open"); w.setAttribute("aria-hidden", "false"); }
+        syncShortcutsUI();
+      }
+      function closeShortcutsSheet() {
+        scSheetOpen = false;
+        scCaptureAction = null;
+        var w = el("scSheetWrap");
+        if (w) { w.classList.remove("open"); w.setAttribute("aria-hidden", "true"); }
+        syncShortcutsUI();
+      }
+      function assignShortcut(action, code) {
+        var s = settings.shortcuts;
+        // Conflito: quem já tinha a tecla recebe a tecla antiga
+        // desta ação — troca simples, nenhum atalho duplicado.
+        SC_ACTIONS.forEach(function (a) { if (a !== action && s[a] === code) s[a] = s[action]; });
+        s[action] = code;
+        saveSettings();
+      }
+      var shortcutsBtn = el("shortcutsBtn");
+      if (shortcutsBtn) shortcutsBtn.addEventListener("click", function () { playUiClick(); openShortcutsSheet(); });
+      var scBackdrop = el("scSheetBackdrop");
+      if (scBackdrop) scBackdrop.addEventListener("click", closeShortcutsSheet);
+      document.querySelectorAll(".sc-row").forEach(function (row) {
+        row.addEventListener("click", function () {
+          scCaptureAction = row.dataset.sc;
+          syncShortcutsUI();
+        });
+      });
+      window.addEventListener("keydown", function (e) {
+        // Folha aberta: a próxima tecla é CAPTURADA (Esc cancela
+        // a captura; sem captura, Esc fecha a folha).
+        if (scSheetOpen) {
+          if (scCaptureAction) {
+            e.preventDefault();
+            if (e.key === "Escape") { scCaptureAction = null; syncShortcutsUI(); return; }
+            if (e.key === "Shift" || e.key === "Control" || e.key === "Alt" || e.key === "Meta") return; // modificador sozinho não vira atalho: segue esperando
+            assignShortcut(scCaptureAction, e.code);
+            scCaptureAction = null;
+            syncShortcutsUI();
+            playUiClick();
+            return;
+          }
+          if (e.key === "Escape") closeShortcutsSheet();
+          return;
+        }
+        // Execução dos atalhos: só na tela do metrônomo, sem
+        // modificadores do sistema e sem roubar a tecla de um
+        // controle focado.
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (currentKommaMode() !== "metro") return;
+        var s = settings.shortcuts;
+        var action = null;
+        SC_ACTIONS.forEach(function (a) { if (s[a] === e.code) action = a; });
+        if (!action) return;
+        var t = e.target;
+        // Campo/slider focado: as teclas são dele (as setas do
+        // slider do Lá, por exemplo, não viram BPM).
+        if (t && t.closest && t.closest('input, select, textarea, [contenteditable="true"]')) return;
+        // Botão focado: o Espaço já o ativa pelo caminho nativo —
+        // o atalho de tocar/parar NÃO dispara de novo por cima
+        // (nada de alternância dupla).
+        if (action === "play" && t && t.closest && t.closest('button, [role="button"]')) return;
+        // Segurar a tecla: só BPM +/− repetem (como o stepper
+        // segurado); tocar/parar e tap tempo são um gesto por vez.
+        if (e.repeat && action !== "bpmUp" && action !== "bpmDown") return;
+        e.preventDefault(); // a tecla é do metrônomo: sem rolagem da página
+        if (action === "play") metroPlayBtn.click();
+        else if (action === "bpmUp") { if (!e.repeat) playUiClick(); setBpm(metro.bpm + 1); }
+        else if (action === "bpmDown") { if (!e.repeat) playUiClick(); setBpm(metro.bpm - 1); }
+        else if (action === "tap") dialTap();
+      });
+
+      /* ---------- Deslize entre telas (celular) ----------
+         Deslizar o dedo para os lados sobre uma ÁREA LIVRE da
+         tela troca de página na ordem das abas do Dock (Início ↔
+         Afinador ↔ Metrônomo ↔ Ajustes, sem dar a volta nas
+         pontas): para a esquerda avança, para a direita volta.
+         Na web, a troca segue o caminho interno normal (o mesmo
+         do Dock, __kommaAbrirDestino); no app, a página posta
+         "deslize" e a MOLDURA troca a aba pelo caminho dela.
+         Anti-conflito: o gesto só nasce fora de qualquer controle
+         (barras segmentadas, dial, slider do Lá, botões, cartões
+         com arrasto próprio), exige distância mínima (64px) e
+         dominância horizontal clara (1,8× o vertical) — toques e
+         arrastos curtos ou verticais não disparam nada. */
+      function kommaHasFrame() {
+        try {
+          var h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.kommaEventos;
+          return !!(h && typeof h.postMessage === "function");
+        } catch (e) { return false; }
+      }
+      var SWIPE_BLOCK = 'button, input, select, textarea, a, [role="button"], .seg-bar, .lang-bar, .metro-bar, .metro-dial-wrap, .qa-btn, .string-btn, .beat-card, .waiting-btn';
+      var swipeStart = null;
+      window.addEventListener("pointerdown", function (e) {
+        swipeStart = null;
+        if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+        if (scSheetOpen) return;
+        var t = e.target;
+        if (t && t.closest && t.closest(SWIPE_BLOCK)) return;
+        swipeStart = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      }, true);
+      window.addEventListener("pointerup", function (e) {
+        if (!swipeStart) return;
+        var st = swipeStart;
+        swipeStart = null;
+        if (e.pointerId !== st.id) return;
+        var dx = e.clientX - st.x, dy = e.clientY - st.y;
+        if (Math.abs(dx) < 64) return;
+        if (Math.abs(dx) < Math.abs(dy) * 1.8) return;
+        swipeNavigate(dx < 0 ? 1 : -1);
+      }, true);
+      window.addEventListener("pointercancel", function () { swipeStart = null; }, true);
+      function swipeNavigate(dir) {
+        var modes = { choice: 0, tuner: 1, metro: 2, settings: 3 };
+        var dests = ["inicio", "afinador", "metronomo", "ajustes"];
+        var pos = modes[currentKommaMode()];
+        if (pos == null) return;
+        var next = pos + dir;
+        if (next < 0 || next > 3) return; // sem dar a volta nas pontas
+        if (kommaHasFrame()) {
+          kommaPost({ tipo: "deslize", direcao: dir > 0 ? "esquerda" : "direita" });
+          return;
+        }
+        window.__kommaAbrirDestino(dests[next]);
+      }
+
       /* ---------- Batidas (caixa das cordas) e barra de opções
          (cartão inferior) — tudo direto na tela, sem folha ---------- */
       /* Um cartão por batida dentro da caixa das cordas: número da
@@ -7836,14 +8294,19 @@
         var idx = 0;
         for (var i = 0; i < btns.length; i++) if (btns[i].classList.contains("active")) idx = i;
         // A largura é a da opção ATIVA: nas barras de opções
-        // iguais é a mesma de sempre; na barra de idioma rolável,
-        // onde cada opção tem a largura natural do seu nome, a
-        // lente abraça exatamente a opção selecionada — e, como
-        // ela mora dentro do conteúdo rolável (posição pelo
-        // offsetLeft, que não muda com a rolagem), acompanha a
-        // opção mesmo com a barra rolada.
+        // iguais é a mesma de sempre; na barra de idioma, onde
+        // cada opção tem a largura natural do seu nome, a
+        // lente abraça exatamente a opção selecionada.
         lens.style.width = btns[idx].offsetWidth + "px";
         lens.style.transform = "translateX(" + btns[idx].offsetLeft + "px)";
+        // Barra de idioma em FILEIRAS (correção do Jonas): a
+        // lente também pousa na FILEIRA da opção ativa — top e
+        // altura escritos aqui (nas barras de uma fileira só,
+        // a lente segue com o top/altura do CSS, como sempre).
+        if (container.classList.contains("lang-bar")) {
+          lens.style.top = btns[idx].offsetTop + "px";
+          lens.style.height = btns[idx].offsetHeight + "px";
+        }
       }
       /* ---------- Arrasto de seleção das barras do metrônomo ----------
          ARRASTO DE SELEÇÃO (pedido do Jonas — revoga a remoção
@@ -7892,11 +8355,18 @@
           if (!e.isPrimary) return;
           if (e.pointerType === "mouse" && e.button !== 0) return;
           drag = { id: e.pointerId, startX: e.clientX, moved: false, startIdx: getIndex(), curIdx: getIndex() };
-          try { container.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o arrasto segue enquanto o dedo estiver sobre a barra */ }
+          // SEM captura no pointerdown (mesma correção do
+          // attachSegStyleDrag): a captura retargetava o clique
+          // final pro contêiner e o clique simples do mouse não
+          // selecionava a célula. Ela é tomada ao confirmar o
+          // arrasto, no pointermove.
         });
         container.addEventListener("pointermove", function (e) {
           if (!drag || e.pointerId !== drag.id) return;
-          if (!drag.moved && Math.abs(e.clientX - drag.startX) > 6) drag.moved = true;
+          if (!drag.moved && Math.abs(e.clientX - drag.startX) > 6) {
+            drag.moved = true;
+            try { container.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o arrasto segue enquanto o dedo estiver sobre a barra */ }
+          }
           if (!drag.moved) return;
           var idx = indexUnderX(e.clientX);
           if (idx >= 0 && idx !== drag.curIdx) {
@@ -8313,6 +8783,7 @@
          idioma automático segue o aparelho a cada abertura. */
       function hideSettingsScreen() {
         if (!settingsOpen) return;
+        if (scSheetOpen) closeShortcutsSheet(); // a folha de atalhos nunca sobrevive ao fechamento dos Ajustes
         settingsOpen = false;
         metroMain.classList.remove("settings-mode");
         var ss = el("settingsScreen");
@@ -8338,16 +8809,19 @@
         // (v91): syncSettingsUI roda na abertura dos Ajustes, a
         // cada troca de idioma e no Redefinir — os três momentos
         // em que a classe .active pode ter mudado com a barra
-        // visível ou prestes a aparecer. E a barra ROLÁVEL traz a
-        // opção vigente à vista nesses mesmos momentos (ver
-        // scrollLangBarToActive, junto da fiação da barra).
+        // visível ou prestes a aparecer. Como a barra não rola
+        // mais (todas as opções cabem em fileiras), a opção
+        // vigente está sempre à vista; o scrollLangBarToActive
+        // abaixo segue chamado como guarda, sem efeito.
         syncSegLens(el("langGrid"));
         scrollLangBarToActive();
+        syncShortcutsUI();
       }
-      /* Barra de idioma rolável: centra a opção selecionada na
-         parte visível da barra (ou a traz à vista, limitada às
-         pontas). Sem efeito com a barra escondida (largura 0 —
-         os Ajustes fechados) ou quando tudo já cabe sem rolar. */
+      /* Guarda herdada da barra rolável: traria a opção
+         selecionada à vista rolando a barra. Com a barra em
+         fileiras e sem rolagem, scrollWidth ≤ clientWidth
+         sempre e a função retorna sem fazer nada — ela fica
+         como rede de segurança, não como comportamento. */
       function scrollLangBarToActive() {
         var bar = el("langGrid");
         if (!bar || !bar.clientWidth) return;
@@ -8400,6 +8874,12 @@
           });
         }
         t = el("settingsReset"); if (t) t.textContent = T.resetSettings;
+        t = el("shortcutsBtn"); if (t) t.textContent = T.shortcuts;
+        t = el("scSheetTitle"); if (t) t.textContent = T.shortcuts;
+        t = el("scLabelPlay"); if (t) t.textContent = T.scPlay;
+        t = el("scLabelBpmUp"); if (t) t.textContent = T.scBpmUp;
+        t = el("scLabelBpmDown"); if (t) t.textContent = T.scBpmDown;
+        t = el("scLabelTap"); if (t) t.textContent = T.scTap;
         t = el("settingsCredit"); if (t) t.textContent = T.credit;
         t = el("settingsHomeBtn"); if (t) t.setAttribute("aria-label", T.backToChoice);
         var panel = document.querySelector(".settings-panel");
@@ -8704,23 +9184,24 @@
       // toque de arrasto, e o clique natural pós-arrasto é
       // suprimido uma vez (captura) — o mesmo mecanismo das
       // outras barras do app.
-      // BARRA ROLÁVEL junto do arrasto: a barra continua podendo
-      // rolar — com o dedo arrastando PERTO DE UMA BORDA (faixa
-      // de 44px), a barra rola junto, em velocidade proporcional
-      // à proximidade da borda (laço de requestAnimationFrame
-      // enquanto o arrasto dura), pra lente alcançar as opções
-      // fora da vista; a roda do mouse também rola a barra, como
-      // antes. E ao abrir os Ajustes e ao selecionar, a opção
-      // ativa é trazida à vista por scrollLangBarToActive
-      // (chamada de syncSettingsUI), como hoje. A lente mora
-      // DENTRO do conteúdo rolável e tem pointer-events: none:
-      // ela nunca captura o toque, e as coordenadas dela são as
-      // do conteúdo (offsetLeft/offsetWidth das opções), então
-      // ela acompanha a opção mesmo com a barra rolada. A
+      // BARRA EM FILEIRAS junto do arrasto (correção do
+      // Jonas): a barra NÃO rola mais — todas as opções cabem
+      // em fileiras, sempre à vista. A máquina de rolagem que
+      // existia (rolagem de borda no arrasto, roda do mouse,
+      // scrollLangBarToActive) fica como código inerte: todas
+      // as vias dela esbarram em scrollWidth ≤ clientWidth e
+      // retornam sem efeito. O que mudou de verdade é a
+      // geometria da lente: ela agora é CIENTE DAS FILEIRAS —
+      // a opção sob o dedo é a de centro mais perto nas duas
+      // dimensões (nearestIdx), a interpolação anda só dentro
+      // da fileira do dedo e cruzar de fileira move a lente
+      // inteira (top/altura) pra fileira nova (paintLens). A
+      // lente tem pointer-events: none: ela nunca captura o
+      // toque, e as coordenadas dela são as do conteúdo
+      // (offsetLeft/offsetTop/offsetWidth das opções). A
       // captura do ponteiro só é tomada DEPOIS que o arrasto
       // passa do limiar — antes disso o gesto é um toque comum
-      // e o clique dos botões chega intacto, como na rolagem
-      // por arrasto que esta barra tinha.
+      // e o clique dos botões chega intacto.
       (function () {
         var bar = el("langGrid");
         if (!bar) return;
@@ -8742,47 +9223,76 @@
         var drag = null, suppressClick = false;
         var edgeRaf = null;
         function contentX() {
-          // Posição do dedo no conteúdo rolável: a coordenada
+          // Posição do dedo no conteúdo da barra: a coordenada
           // da janela menos a borda da barra, mais o quanto a
           // barra já rolou — o mesmo espaço dos offsetLeft das
-          // opções (o espaço em que a lente é posicionada).
+          // opções (o espaço em que a lente é posicionada). A
+          // barra não rola mais (tudo cabe em fileiras), então o
+          // termo da rolagem vale sempre 0 e fica só pela forma.
           return drag.lastClientX - bar.getBoundingClientRect().left + bar.scrollLeft;
         }
-        function nearestIdx(list, x) {
+        function contentY() {
+          // Idem na vertical: o espaço dos offsetTop das
+          // opções — é ele que diz em qual FILEIRA o dedo está.
+          return drag.lastClientY - bar.getBoundingClientRect().top + bar.scrollTop;
+        }
+        function nearestIdx(list, x, y) {
+          // A opção de centro mais perto do dedo, nas DUAS
+          // dimensões: com a barra em fileiras, a distância só
+          // no X confundia uma fileira com a outra (os centros
+          // se repetem em X de uma fileira pra outra).
           var best = 0, bd = Infinity;
           for (var i = 0; i < list.length; i++) {
-            var d = Math.abs(x - (list[i].offsetLeft + list[i].offsetWidth / 2));
+            var dx = x - (list[i].offsetLeft + list[i].offsetWidth / 2);
+            var dy = y - (list[i].offsetTop + list[i].offsetHeight / 2);
+            var d = dx * dx + dy * dy;
             if (d < bd) { bd = d; best = i; }
           }
           return best;
         }
         function paintLens() {
           var list = drag.btns;
-          var firstB = list[0];
-          var lastB = list[list.length - 1];
-          var first = firstB.offsetLeft + firstB.offsetWidth / 2;
-          var last = lastB.offsetLeft + lastB.offsetWidth / 2;
           var x = contentX();
-          if (x < first) x = first;
-          if (x > last) x = last;
-          // Trecho entre os centros das duas opções vizinhas:
-          // a lente interpola posição E largura entre elas e
-          // estica (scaleX senoidal, pico no meio do caminho)
-          // — a mesma física da barra de instrumento.
-          var i = 0;
-          while (i < list.length - 2 && x > list[i + 1].offsetLeft + list[i + 1].offsetWidth / 2) i++;
-          var c0 = list[i].offsetLeft + list[i].offsetWidth / 2;
-          var c1 = list[i + 1].offsetLeft + list[i + 1].offsetWidth / 2;
-          var frac = c1 > c0 ? (x - c0) / (c1 - c0) : 0;
-          if (frac < 0) frac = 0;
-          if (frac > 1) frac = 1;
-          var left = list[i].offsetLeft + (list[i + 1].offsetLeft - list[i].offsetLeft) * frac;
-          var w = list[i].offsetWidth + (list[i + 1].offsetWidth - list[i].offsetWidth) * frac;
-          var stretch = 1 + 0.09 * Math.sin(Math.PI * frac);
+          var y = contentY();
+          var n = nearestIdx(list, x, y);
+          var nb = list[n];
+          // A FILEIRA da opção sob o dedo: a interpolação só
+          // anda DENTRO dela — entre vizinhas da mesma fileira,
+          // a lente interpola posição E largura e estica
+          // (scaleX senoidal, pico no meio do caminho), a mesma
+          // física da barra de instrumento; cruzar de fileira é
+          // um salto da lente inteira (top/altura acompanham a
+          // nova fileira), nunca um deslize pra trás por cima
+          // da fileira anterior.
+          var top = nb.offsetTop, h = nb.offsetHeight;
+          var cx = nb.offsetLeft + nb.offsetWidth / 2;
+          var prev = null, next = null;
+          for (var i = 0; i < list.length; i++) {
+            if (list[i].offsetTop !== top) continue;
+            if (i < n) prev = list[i];
+            else if (i > n && !next) next = list[i];
+          }
+          var a = null, b = null;
+          if (x >= cx && next) { a = nb; b = next; }
+          else if (x < cx && prev) { a = prev; b = nb; }
+          var left, w, stretch = 1;
+          if (a && b) {
+            var c0 = a.offsetLeft + a.offsetWidth / 2;
+            var c1 = b.offsetLeft + b.offsetWidth / 2;
+            var frac = c1 > c0 ? (x - c0) / (c1 - c0) : 0;
+            if (frac < 0) frac = 0;
+            if (frac > 1) frac = 1;
+            left = a.offsetLeft + (b.offsetLeft - a.offsetLeft) * frac;
+            w = a.offsetWidth + (b.offsetWidth - a.offsetWidth) * frac;
+            stretch = 1 + 0.09 * Math.sin(Math.PI * frac);
+          } else {
+            left = nb.offsetLeft; w = nb.offsetWidth;
+          }
           lens.style.width = w + "px";
+          lens.style.top = top + "px";
+          lens.style.height = h + "px";
           lens.style.transform = "translateX(" + left + "px) scaleX(" + stretch.toFixed(3) + ")";
-          var under = nearestIdx(list, x);
-          if (under !== drag.curIdx) { drag.curIdx = under; buzz(8); }
+          if (n !== drag.curIdx) { drag.curIdx = n; buzz(8); }
         }
         // Rolagem de borda: enquanto o arrasto dura, o laço
         // confere a cada quadro se o dedo está na faixa de 44px
@@ -8814,12 +9324,13 @@
           if (list.length < 2) return;
           var cur = 0;
           list.forEach(function (b, i) { if (b.classList.contains("active")) cur = i; });
-          drag = { id: e.pointerId, btns: list, startX: e.clientX, lastClientX: e.clientX, moved: false, curIdx: cur };
+          drag = { id: e.pointerId, btns: list, startX: e.clientX, startY: e.clientY, lastClientX: e.clientX, lastClientY: e.clientY, moved: false, curIdx: cur };
         });
         bar.addEventListener("pointermove", function (e) {
           if (!drag || e.pointerId !== drag.id) return;
           drag.lastClientX = e.clientX;
-          if (!drag.moved && Math.abs(e.clientX - drag.startX) > 6) {
+          drag.lastClientY = e.clientY;
+          if (!drag.moved && (Math.abs(e.clientX - drag.startX) > 6 || Math.abs(e.clientY - drag.startY) > 6)) {
             drag.moved = true;
             bar.classList.add("dragging");
             try { bar.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o arrasto segue enquanto o ponteiro estiver sobre a barra */ }
@@ -8831,7 +9342,7 @@
           if (!drag || e.pointerId !== drag.id) return;
           var wasMoved = drag.moved;
           var list = drag.btns;
-          var idx = nearestIdx(list, contentX());
+          var idx = nearestIdx(list, contentX(), contentY());
           drag = null;
           if (edgeRaf !== null) { try { cancelAnimationFrame(edgeRaf); } catch (err) { /* sem rAF: nada a parar */ } edgeRaf = null; }
           bar.classList.remove("dragging");
@@ -8863,6 +9374,7 @@
         settings.vibration = true;
         settings.sound = true;
         settings.notes = "letters";
+        settings.shortcuts = defaultShortcuts(); // os atalhos também voltam aos padrões (Espaço, ↑, ↓, T)
         // A sessão salva TAMBÉM é limpa (decisão do Jonas): a
         // próxima abertura nasce do padrão de fábrica por inteiro
         // — tela inicial, metrônomo e afinador nos padrões. Pra
@@ -8906,19 +9418,16 @@
       syncSettingsUI();
 
       /* ================= RESTAURAÇÃO DA SESSÃO NA ABERTURA =================
-         Aplica o estado salvo (ver o bloco da sessão junto dos
-         Ajustes): os valores do metrônomo entram no objeto metro
-         PARADO (playing segue false — som nenhum retoma sozinho)
-         e a tela salva é reaberta DIRETO, sem passar pelos
-         caminhos de toque (sem buzz, sem clique, sem pausa de
-         escuta — ainda não há escuta nenhuma). Quem reporta a
-         tela à moldura é o reportKommaMode de cada ramo: com uma
-         tela diferente da inicial, o evento "modo" sai na
-         montagem e a aba do Dock acompanha. No afinador, o visor
-         sai da espera e a escuta fica por armar no primeiro toque
-         (micNeedsTap, posto pela inicialização logo abaixo), como
-         já era o comportamento do primeiro toque. Sem sessão
-         salva, o ramo final é o de sempre: a tela de escolha. */
+         Aplica os ESTADOS salvos (ver o bloco da sessão junto
+         dos Ajustes): os valores do metrônomo entram no objeto
+         metro PARADO (playing segue false — som nenhum retoma
+         sozinho) e os do afinador já entraram nas variáveis dele
+         na montagem. A TELA, porém, é SEMPRE a inicial (regra
+         do Jonas, que revoga a restauração de tela da v112): a
+         tela salva na sessão não manda mais na abertura — o app
+         nasce na escolha, qualquer que tenha sido a última tela.
+         A abertura por destino explícito (__kommaAbrirDestino,
+         widgets) não passa por aqui e continua funcionando. */
       function restoreSessionScreen() {
         metro.bpmFloat = sessionState.metro.bpm;
         metro.bpm = Math.round(sessionState.metro.bpm);
@@ -8928,24 +9437,7 @@
         metro.accents = sessionState.metro.accents.slice();
         metro.playing = false;
         renderMetroAll();
-        var mode = sessionState.mode;
-        if (mode === "metro") {
-          metroOpen = true;
-          metroMain.classList.add("metro-mode");
-          metroScreen.hidden = false;
-          renderMetroAll();
-          reportKommaMode();
-        } else if (mode === "settings") {
-          settingsOpen = true;
-          metroMain.classList.add("settings-mode");
-          el("settingsScreen").hidden = false;
-          syncSettingsUI();
-          reportKommaMode();
-        } else if (mode === "tuner") {
-          setDisplayIdle();
-        } else {
-          setWaitingInvite();
-        }
+        setWaitingInvite();
       }
 
       /* ================= Inicialização ================= */
@@ -9211,12 +9703,11 @@
       // página (ver o pointerdown acima). Sem botão novo, sem barra nova.
       // Em repouso, o visor mostra só os ícones do diapasão e do
       // metrônomo (ver setWaitingInvite): o diapasão é o convite ao
-      // toque que liga a escuta. A abertura RESTAURA a sessão
-      // salva (restoreSessionScreen): sem sessão, ela cai na tela
-      // de escolha de sempre; com sessão, volta à tela e aos
-      // estados salvos — e a escuta, se a tela for o afinador,
-      // rearma neste primeiro toque (micNeedsTap), sem pedido
-      // automático nenhum.
+      // toque que liga a escuta. A abertura RESTAURA os estados
+      // da sessão salva (restoreSessionScreen) mas nasce SEMPRE
+      // na tela de escolha (regra do Jonas — a tela salva não
+      // manda mais na abertura); a escuta arma no primeiro toque
+      // (micNeedsTap), sem pedido automático nenhum.
       micNeedsTap = true;
       restoreSessionScreen();
       // FIM DA MONTAGEM — avisa ao script do head que o app está
