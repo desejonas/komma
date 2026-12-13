@@ -1129,6 +1129,15 @@
         will-change: transform;
       }
       .sub-bar.dragging .bar-lens, .sig-group.dragging .bar-lens { transition: none; }
+      /* FÓRMULA DE COMPASSO SEM ANIMAÇÃO (pedido do Jonas): nas
+         duas barras da fórmula (quantidade de tempos e unidade
+         de tempo), a seleção troca de forma SECA e imediata — a
+         lente NÃO desliza nem estica; ela só aparece, já
+         posicionada, como fundo da opção ativa. Por isso a lente
+         das .sig-group não tem transição nenhuma, em nenhum
+         estado, e essas barras não recebem o arrasto da lente
+         (ver attachSegDrag: só a subdivisão o mantém). */
+      .sig-group .bar-lens { transition: none; }
       .sub-bar-cell, .sig-bar-opt { position: relative; z-index: 1; }
       .sub-bar-cell.active { background: transparent; color: var(--text); transform: scale(1.05); }
       .sub-bar-cell.active:active { transform: scale(1.0); }
@@ -4973,7 +4982,14 @@
           var sum = 0;
           for (var i = 1; i < tapTimes.length; i++) sum += tapTimes[i] - tapTimes[i - 1];
           var avg = sum / (tapTimes.length - 1);
-          if (avg > 0) setBpm(60000 / avg);
+          /* TAP TEMPO PELA UNIDADE ATUAL: os toques medem o
+             intervalo REAL entre cliques; o BPM exibido é o
+             andamento referido à semínima, então a conversão
+             inverte a fórmula do clique (ver metroBeatSeconds):
+             BPM = 60000/avg × (denominador/4). Em /4 é a conta
+             de sempre; em /2, /8 e /16 o valor exibido acompanha
+             a unidade vigente. */
+          if (avg > 0) setBpm((60000 / avg) * (metro.den / 4));
         }
         // V76: sem número no dial, o pulso do tap tempo vai pro
         // disco inteiro (escala breve do SVG do dial).
@@ -5092,12 +5108,25 @@
           playMetroClick(time, "sub");
         }
       }
+      /* INTERVALO REAL DO CLIQUE (pedido do Jonas): o BPM é o
+         andamento da música, referido à semínima; quem manda no
+         ritmo é a UNIDADE DE TEMPO (o denominador da fórmula).
+         Intervalo de cada clique = (60/BPM) × (denominador/4):
+         em /4 os cliques são o próprio BPM; em /2 cada clique
+         vale uma mínima; em /8, uma colcheia; em /16, uma
+         semicolcheia. A função lê bpm e den AO VIVO a cada passo
+         do agendador, então trocar a unidade com o metrônomo
+         tocando ajusta o ritmo já no próximo clique, sem parar.
+         As subdivisões dividem esse tempo já ajustado. */
+      function metroBeatSeconds() {
+        return (60 / metro.bpm) * (metro.den / 4);
+      }
       function metroSchedulerTick() {
         if (!metro.playing || !audioCtx) return;
         while (metroNextTime < audioCtx.currentTime + 0.12) {
           metroScheduleStep(metroBeatIdx, metroSubIdx, metroNextTime);
           var steps = SUBDIVS[metro.sub].pattern.length;
-          metroNextTime += (60 / metro.bpm) / steps;
+          metroNextTime += metroBeatSeconds() / steps;
           metroSubIdx++;
           if (metroSubIdx >= steps) {
             metroSubIdx = 0;
@@ -5451,7 +5480,10 @@
 
       /* ---------- Lente + arrasto GENERALIZADOS (v77) ----------
          O mesmo mecanismo da barra de instrumento, agora pra
-         subdivisão e pras duas barras da fórmula: Pointer Events
+         subdivisão (as barras da fórmula foram EXCLUÍDAS depois,
+         a pedido do Jonas — seleção seca e imediata nelas, sem
+         lente deslizar nem esticar; ver o fim deste bloco):
+         Pointer Events
          (dedo no celular, mouse no PC), limiar de ~6px pra não
          brigar com o toque curto (que segue pelo clique normal
          dos botões), lente centrada no dedo e presa entre a
@@ -5539,8 +5571,11 @@
         }, true);
       }
       attachSegDrag(el("subBar"));
-      attachSegDrag(el("sigNumsBar"));
-      attachSegDrag(el("sigDensBar"));
+      /* As barras da FÓRMULA (sigNumsBar e sigDensBar) NÃO
+         recebem o arrasto da lente (pedido do Jonas): nelas a
+         seleção é só por toque e troca de forma seca e imediata
+         — sem lente deslizando nem esticando (a lente sem
+         transição está no CSS, em .sig-group .bar-lens). */
       /* ---------- Stepper fino de BPM (faixa intermediária) ----------
          A pílula espelho da oitava, agora À ESQUERDA da faixa: −/+
          de 1 em 1 BPM, com o valor no meio — o ajuste fino ao lado
