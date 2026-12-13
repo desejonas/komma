@@ -411,18 +411,17 @@
       .note-letter small { font-size: 0.44em; font-weight: 600; color: var(--text-dim); }
       .note-letter.idle { color: var(--text-faint); }
       .note-letter.tuned { color: var(--green); }
-      /* Altura travada em UMA linha, sempre: o texto muda de estado
-         ("Toque uma corda…", "Referência tocando · …", nome da nota
-         detectada), mas a caixa nunca cresce nem encolhe — texto longo
-         demais é cortado com reticências em vez de quebrar em duas
-         linhas e empurrar os cartões abaixo do visor. */
-      .note-name {
-        font-size: 16px; color: var(--text-dim); margin-top: 8px;
-        line-height: 1.375; height: 1.375em;
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      }
+      /* VISOR SEM TEXTOS DE ESTADO (pedido do Jonas): saíram a
+         linha da nota alvo (nome completo + frequência alvo, sob o
+         nome grande) e o veredito ("um pouco alto/baixo", "aperte/
+         afrouxe a corda", "afinado") — o visor mostra só o nome
+         grande da nota detectada, o Hz medido com o desvio em
+         cents e a régua com a agulha e a zona verde. O espaço que
+         as duas linhas ocupavam é redistribuído nos respiros entre
+         os elementos que ficam (margens maiores abaixo) e na
+         centragem vertical do cartão, sem buraco. */
       .freq-row {
-        display: flex; justify-content: center; gap: 20px; margin-top: 8px;
+        display: flex; justify-content: center; gap: 20px; margin-top: 14px;
         font-size: 15px; color: var(--text-dim); font-variant-numeric: tabular-nums;
       }
       .freq-row b { color: var(--text); font-weight: 600; }
@@ -432,7 +431,7 @@
       .cents-badge.far { color: var(--red); }
 
       /* Medidor de cents */
-      .meter { margin: 16px 2px 2px; }
+      .meter { margin: 24px 2px 2px; }
       .meter-track {
         position: relative; height: 34px; border-radius: 12px;
         background: var(--surface);
@@ -483,16 +482,6 @@
         font-size: 11.5px; color: var(--text-faint); margin-top: 5px; padding: 0 2px;
         font-variant-numeric: tabular-nums;
       }
-      /* Mesma trava do .note-name: uma linha de altura fixa em todos
-         os estados (vazio, afinado, alto, baixo), pra o veredito nunca
-         alterar a altura do visor. */
-      .verdict {
-        margin-top: 10px; font-size: 15px; color: var(--text-dim);
-        line-height: 1.2; height: 1.2em;
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      }
-      .verdict.tuned { color: var(--green); font-weight: 600; }
-
       /* ---------- Estado de espera (microfone desligado, aguardando toque) ----------
          Com o microfone desligado, o visor se divide em DUAS METADES
          e mostra uma opção grande centrada em cada metade: no celular,
@@ -553,10 +542,8 @@
       .waiting-btn svg { width: 78px; height: 78px; display: block; }
       .waiting-btn:active { opacity: 0.65; transform: scale(0.94); }
       .display.is-waiting .note-row,
-      .display.is-waiting .note-name,
       .display.is-waiting .freq-row,
-      .display.is-waiting .meter,
-      .display.is-waiting .verdict { visibility: hidden; }
+      .display.is-waiting .meter { visibility: hidden; }
 
       /* ---------- Linha de controles: instrumento + oitava lado a lado ---------- */
       .instrument-row {
@@ -1256,11 +1243,9 @@
            acompanha a escala — espessura 8/64 × 116 e quebra-canto
            2,5/64 × 116, os mesmos valores dos SVGs exibidos. */
         :root { --symbol-stroke: 14.5px; --symbol-round: 4.5px; }
-        .note-name { font-size: 18px; margin-top: 12px; }
-        .freq-row { font-size: 17px; margin-top: 12px; }
-        .meter { margin-top: 24px; }
+        .freq-row { font-size: 17px; margin-top: 18px; }
+        .meter { margin-top: 32px; }
         .meter-track { height: 44px; border-radius: 14px; }
-        .verdict { font-size: 16px; margin-top: 14px; }
         .instrument-row { grid-area: topcontrols; }
         /* Sem a altura fixa de 208px do celular: no desktop a área das cordas
            ocupa a linha flexível inteira, alinhada ao visor. */
@@ -1325,15 +1310,13 @@
         .controls { grid-area: controls; }
 
         /* Visor compacto: mesma linguagem, escala menor pra caber
-           na altura curta sem cortar régua nem veredito. */
+           na altura curta sem cortar a régua. */
         .display { padding: 12px 14px 10px; border-radius: 22px; }
         .note-letter { font-size: 54px; }
-        .note-name { font-size: 14px; margin-top: 4px; }
-        .freq-row { font-size: 13.5px; margin-top: 4px; gap: 14px; }
-        .meter { margin: 10px 2px 2px; }
+        .freq-row { font-size: 13.5px; margin-top: 8px; gap: 14px; }
+        .meter { margin: 14px 2px 2px; }
         .meter-track { height: 26px; border-radius: 10px; }
         .meter-labels { font-size: 10.5px; margin-top: 3px; }
-        .verdict { font-size: 13.5px; margin-top: 6px; }
         .waiting-btn svg { width: 62px; height: 62px; }
         .mic-notice { font-size: 11.8px; padding: 7px 10px; left: 8px; right: 8px; bottom: 8px; }
 
@@ -1420,7 +1403,6 @@
         <div class="note-row">
           <div class="note-letter idle" id="noteLetter">–</div>
         </div>
-        <div class="note-name" id="noteName">Toque uma corda…</div>
         <div class="freq-row">
           <span><b id="freqReadout">0,0</b> Hz</span>
           <span class="cents-badge" id="centsReadout">±0 cents</span>
@@ -1433,7 +1415,6 @@
           </div>
           <div class="meter-labels"><span>−50</span><span>+50</span></div>
         </div>
-        <div class="verdict" id="verdict"></div>
         <div class="sr-only" id="liveReadout" role="status" aria-live="polite"></div>
         <!-- Aviso do microfone: escondido enquanto a escuta funciona; só aparece
              (tocável) se o microfone estiver bloqueado ou a escuta tiver caído.
@@ -1610,9 +1591,6 @@
           detected: "Nota detectada", backToChoice: "Voltar à tela de escolha",
           a4Title: "Lá de referência (A4)", a4Card: "Calibração do Lá de referência", a4Default: "padrão 440",
           a4Minus: "Diminuir 1 Hz", a4Plus: "Aumentar 1 Hz", a4Slider: "Frequência do Lá 4 (392 a 466 Hz)",
-          playAString: "Toque uma corda…", listening: "Escutando… toque uma corda",
-          refPlaying: "Referência tocando · {n} — a escuta pausa enquanto o tom soa", target: "alvo",
-          tuned: "Afinado ✓", tooHigh: "Um pouco alto — afrouxe a corda", tooLow: "Um pouco baixo — aperte a corda",
           tunedWord: "afinado", highWord: "um pouco alto", lowWord: "um pouco baixo",
           micOff: "Microfone desligado — toque para ativar a escuta.",
           micOn: "Ouvindo — a escuta pausa só enquanto um tom do app toca",
@@ -1638,9 +1616,6 @@
           detected: "Detected note", backToChoice: "Back to the home screen",
           a4Title: "Reference A (A4)", a4Card: "Reference A calibration", a4Default: "default 440",
           a4Minus: "Decrease 1 Hz", a4Plus: "Increase 1 Hz", a4Slider: "A4 frequency (392 to 466 Hz)",
-          playAString: "Play a string…", listening: "Listening… play a string",
-          refPlaying: "Reference playing · {n} — listening pauses while the tone sounds", target: "target",
-          tuned: "In tune ✓", tooHigh: "A little sharp — loosen the string", tooLow: "A little flat — tighten the string",
           tunedWord: "in tune", highWord: "a little sharp", lowWord: "a little flat",
           micOff: "Microphone off — tap to start listening.",
           micOn: "Listening — it pauses only while an app tone plays",
@@ -1666,9 +1641,6 @@
           detected: "Nota detectada", backToChoice: "Volver a la pantalla de inicio",
           a4Title: "La de referencia (A4)", a4Card: "Calibración del La de referencia", a4Default: "predeterminado 440",
           a4Minus: "Disminuir 1 Hz", a4Plus: "Aumentar 1 Hz", a4Slider: "Frecuencia del La 4 (392 a 466 Hz)",
-          playAString: "Toca una cuerda…", listening: "Escuchando… toca una cuerda",
-          refPlaying: "Referencia sonando · {n} — la escucha se pausa mientras suena el tono", target: "objetivo",
-          tuned: "Afinado ✓", tooHigh: "Un poco alto — afloja la cuerda", tooLow: "Un poco bajo — aprieta la cuerda",
           tunedWord: "afinado", highWord: "un poco alto", lowWord: "un poco bajo",
           micOff: "Micrófono apagado — toca para activar la escucha.",
           micOn: "Escuchando — la escucha se pausa solo mientras suena un tono de la app",
@@ -1694,9 +1666,6 @@
           detected: "Note détectée", backToChoice: "Retour à l'écran de choix",
           a4Title: "La de référence (A4)", a4Card: "Étalonnage du La de référence", a4Default: "défaut 440",
           a4Minus: "Diminuer de 1 Hz", a4Plus: "Augmenter de 1 Hz", a4Slider: "Fréquence du La 4 (392 à 466 Hz)",
-          playAString: "Jouez une corde…", listening: "Écoute… jouez une corde",
-          refPlaying: "Référence en cours · {n} — l'écoute se met en pause pendant le son", target: "cible",
-          tuned: "Accordé ✓", tooHigh: "Un peu trop haut — détendez la corde", tooLow: "Un peu trop bas — tendez la corde",
           tunedWord: "accordé", highWord: "un peu trop haut", lowWord: "un peu trop bas",
           micOff: "Microphone éteint — touchez pour activer l'écoute.",
           micOn: "Écoute en cours — elle se met en pause seulement pendant un son de l'app",
@@ -1722,9 +1691,6 @@
           detected: "Erkannte Note", backToChoice: "Zurück zur Auswahl",
           a4Title: "Referenz-A (A4)", a4Card: "Kalibrierung des Referenz-A", a4Default: "Standard 440",
           a4Minus: "1 Hz verringern", a4Plus: "1 Hz erhöhen", a4Slider: "Frequenz des A4 (392 bis 466 Hz)",
-          playAString: "Spielen Sie eine Saite…", listening: "Höre zu… spielen Sie eine Saite",
-          refPlaying: "Referenz spielt · {n} — das Hören pausiert, solange der Ton klingt", target: "Ziel",
-          tuned: "Gestimmt ✓", tooHigh: "Etwas zu hoch — lockern Sie die Saite", tooLow: "Etwas zu tief — spannen Sie die Saite",
           tunedWord: "gestimmt", highWord: "etwas zu hoch", lowWord: "etwas zu tief",
           micOff: "Mikrofon aus — tippen, um das Hören zu starten.",
           micOn: "Höre zu — pausiert nur, solange ein Ton der App klingt",
@@ -1750,9 +1716,6 @@
           detected: "Nota rilevata", backToChoice: "Torna alla schermata di scelta",
           a4Title: "La di riferimento (A4)", a4Card: "Calibrazione del La di riferimento", a4Default: "predefinito 440",
           a4Minus: "Diminuire di 1 Hz", a4Plus: "Aumentare di 1 Hz", a4Slider: "Frequenza del La 4 (da 392 a 466 Hz)",
-          playAString: "Suona una corda…", listening: "In ascolto… suona una corda",
-          refPlaying: "Riferimento in riproduzione · {n} — l'ascolto si mette in pausa mentre suona il tono", target: "obiettivo",
-          tuned: "Accordato ✓", tooHigh: "Un po' alto — allenta la corda", tooLow: "Un po' basso — tendi la corda",
           tunedWord: "accordato", highWord: "un po' alto", lowWord: "un po' basso",
           micOff: "Microfono spento — tocca per attivare l'ascolto.",
           micOn: "In ascolto — si mette in pausa solo mentre suona un tono dell'app",
@@ -1895,9 +1858,9 @@
 
       /* ================= Elementos ================= */
       function el(id) { return document.getElementById(id); }
-      var noteLetter = el("noteLetter"), noteName = el("noteName"),
+      var noteLetter = el("noteLetter"),
           freqReadout = el("freqReadout"), centsReadout = el("centsReadout"),
-          needle = el("needle"), verdict = el("verdict"),
+          needle = el("needle"),
           meterZone = el("meterZone"),
           stringsGrid = el("stringsGrid"),
           stringsViewport = el("stringsViewport"), octVal = el("octVal"),
@@ -2356,7 +2319,7 @@
           }, (fade + 0.1) * 1000);
         } catch (e) { /* contexto já fechado */ }
         refreshPlayingUI();
-        if (listening) setDisplayIdle(T.listening);
+        if (listening) setDisplayIdle();
         else if (micNeedsTap || micPausedByLeave) setWaitingInvite();
         reacquireMicAfterTone();
       }
@@ -2382,14 +2345,11 @@
         var p = noteParts(midi);
         noteLetter.innerHTML = p.letter + "<small>" + p.octave + "</small>";
         noteLetter.className = "note-letter";
-        noteName.textContent = T.refPlaying.replace("{n}", p.name);
         freqReadout.textContent = fmtHz(freq);
         centsReadout.textContent = "±0 cents";
         centsReadout.className = "cents-badge";
         needle.classList.remove("on");
         meterZone.classList.remove("tuned");
-        verdict.textContent = "";
-        verdict.className = "verdict";
         markDetectedString(-1);
       }
 
@@ -2993,20 +2953,17 @@
         } catch (e) { /* sem WAAPI: segue só com o ímã da leitura */ }
       }
 
-      function setDisplayIdle(msg) {
+      function setDisplayIdle() {
         if (displayEl) displayEl.classList.remove("is-waiting");
         noteShown = false;
         resetHaptics();
         noteLetter.textContent = "–";
         noteLetter.className = "note-letter idle";
-        noteName.textContent = msg || T.playAString;
         freqReadout.textContent = fmtHz(0);
         centsReadout.textContent = "±0 cents";
         centsReadout.className = "cents-badge";
         needle.classList.remove("on");
         meterZone.classList.remove("tuned");
-        verdict.textContent = "";
-        verdict.className = "verdict";
         markDetectedString(-1);
       }
 
@@ -3019,7 +2976,7 @@
          bloqueado (permissão negada) não passa por aqui: continua como
          está, no cartão amarelo abaixo do visor. */
       function setWaitingInvite() {
-        setDisplayIdle(T.playAString);
+        setDisplayIdle();
         if (displayEl) displayEl.classList.add("is-waiting");
       }
 
@@ -3053,7 +3010,6 @@
         var absC = Math.abs(displayCents);
         var state = absC <= 5 ? "tuned" : (absC <= 20 ? "near" : "far");
         noteLetter.className = "note-letter" + (state === "tuned" ? " tuned" : "");
-        noteName.textContent = p.name + " · " + T.target + " " + fmtHz(freqFromMidi(midi)) + " Hz";
 
         freqReadout.textContent = fmtHz(freq);
         var cInt = Math.round(displayCents);
@@ -3064,10 +3020,6 @@
         needle.style.left = ((clamped + 50)) + "%";
         needle.className = "needle on " + state;
         meterZone.classList.toggle("tuned", state === "tuned");
-
-        if (state === "tuned") { verdict.textContent = T.tuned; verdict.className = "verdict tuned"; }
-        else if (displayCents > 0) { verdict.textContent = T.tooHigh; verdict.className = "verdict"; }
-        else { verdict.textContent = T.tooLow; verdict.className = "verdict"; }
 
         updateHaptics(absC, midi);
         proximityGuide(displayCents, midi);
@@ -3126,7 +3078,7 @@
             noteShown = false;
             freqHistory = [];
             displayCents = 0;
-            setDisplayIdle(T.listening);
+            setDisplayIdle();
           }
         }
         rafId = requestAnimationFrame(detectLoop);
@@ -3463,7 +3415,7 @@
         micPausedByLeave = false;
         freqHistory = [];
         setMicStatus("on", T.micOn);
-        if (!toneNodes) setDisplayIdle(T.listening);
+        if (!toneNodes) setDisplayIdle();
         startLoop();
         return true;
       }
@@ -3509,7 +3461,7 @@
           var rp = audioCtx.resume();
           if (rp && rp.catch) rp.catch(function () { /* retoma no próximo toque */ });
         }
-        if (listening && !toneNodes) setDisplayIdle(T.listening);
+        if (listening && !toneNodes) setDisplayIdle();
       }
 
       /* ===== PRIMEIRO TOQUE NA NOTA: REDISPARO DO TOM (v70) =====
@@ -4500,7 +4452,7 @@
             // redisparado sobre o contexto assentado — o primeiro
             // toque soa a nota, sem toque morto.
             if (toneNodes) { micReleasedForTone = false; releaseMicForTone(); scheduleToneSettleCheck(0); }
-            if (!toneNodes) setDisplayIdle(T.listening);
+            if (!toneNodes) setDisplayIdle();
             startLoop();
           })
           .catch(function (err) {
@@ -6102,7 +6054,7 @@
             // startListening — tom cortado pelo nascimento da
             // captura é redisparado; o primeiro toque soa a nota.
             if (toneNodes) { micReleasedForTone = false; releaseMicForTone(); scheduleToneSettleCheck(0); }
-            if (!toneNodes) setDisplayIdle(T.listening);
+            if (!toneNodes) setDisplayIdle();
             startLoop();
           })
           .catch(function (err) {
