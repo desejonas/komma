@@ -857,7 +857,7 @@
       }
       .seg-track::-webkit-scrollbar { display: none; }
       .seg-track:active { cursor: grabbing; }
-      .seg-track button { flex: 0 0 auto; padding: 0 14px; }
+      .seg-track button { flex: 0 0 auto; padding: 0 22px; }
       .seg-track .seg-lens { left: 0; }
       /* Larguras PROPORCIONAIS da barra de instrumento: os botões
          NÃO são mais três terços iguais — o script mede o texto de
@@ -3189,6 +3189,361 @@
         fill: none; stroke: rgba(255, 255, 255, 0.34); stroke-width: 10;
         stroke-dasharray: 5.28 5.28; stroke-dashoffset: 5.28; pointer-events: none;
       }
+
+      /* ================= v124 (pedidos do Jonas, 2026-12-13) =================
+         (1) RESPIRO DA BARRA DE INSTRUMENTOS (correção do Jonas):
+         cada segmento ganha margem horizontal MAIOR entre o texto
+         e as bordas do botão (22px de cada lado, contra os 14px
+         de antes — e contra os 4px que a regra compacta de
+         celular impunha a todas as barras segmentadas, que era
+         o aperto que ele sentia). A especificidade desta regra
+         vence as regras compactas de celular/paisagem pra ESTA
+         barra; a tira rola como sempre, a lente acompanha pelo
+         offsetWidth real (syncInstLens) e o arrasto de seleção
+         mora no script (bloco do arrasto da tira). */
+      .segmented.seg-inst .seg-track button { padding: 0 22px; }
+      /* (2) STEPPER DE BPM (+/−) SEM CÍRCULO (correção do Jonas):
+         ao clicar nos botões de mais e menos do andamento NÃO
+         aparece anel/círculo nenhum em volta — nem o contorno
+         de foco do navegador (que, no botão redondo, lia como
+         um círculo em volta do glifo), nem destaque de fundo.
+         Fica só o som do clique (bindBpmHold/playUiClick) e o
+         afundar de sempre do botão (.oct-btn:active). A mesma
+         limpeza vale pros demais botões redondos de +/− da
+         página (oitava e Lá), que são a mesma peça. */
+      #bpmMinus, #bpmPlus { outline: none; box-shadow: none; -webkit-tap-highlight-color: transparent; }
+      #bpmMinus:focus, #bpmMinus:focus-visible,
+      #bpmPlus:focus, #bpmPlus:focus-visible { outline: none; box-shadow: none; background: var(--surface); }
+      .oct-btn:focus, .oct-btn:focus-visible,
+      .round-btn:focus, .round-btn:focus-visible { outline: none; box-shadow: none; }
+      /* (3) RELEVO DOS INTERRUPTORES DOS AJUSTES (pedido do
+         Jonas): os interruptores de Som e de Vibração entram no
+         sistema de relevo da casa — perímetro, SEM inset e sem
+         brilho de vidro, como tudo o mais:
+         - DESLIGADO: a trilha neutra ganha o relevo pequeno do
+           sistema (--relief-xs, os tons da própria superfície em
+           cada tema);
+         - LIGADO: a trilha AZUL ganha o relevo em tons do
+           PRÓPRIO azul (--relief-play / --relief-play-pressed,
+           os mesmos da pílula de play do metrônomo) — luz azul
+           clara em cima/esquerda, sombra azul profunda
+           embaixo/direita, projeção azulada;
+         - o BOTÃO BRANCO que desliza ganha o relevozinho de
+           botão físico: fio de luz no topo e sombra projetada
+           curta embaixo, nos tons neutros de sempre dele (a
+           sombra que ele já tinha, reforçada no sistema) — sem
+           inset, a face branca segue chapada.
+         O aperto afunda o conjunto (as variantes -pressed). */
+      .switch-btn {
+        box-shadow: var(--relief-xs);
+        transition: background .2s ease, transform .12s ease, box-shadow .18s ease;
+      }
+      .switch-btn:active { box-shadow: var(--relief-xs-pressed); }
+      .switch-btn[aria-checked="true"] { box-shadow: var(--relief-play); }
+      .switch-btn[aria-checked="true"]:active { box-shadow: var(--relief-play-pressed); }
+      .switch-knob {
+        box-shadow:
+          0 -1px 0 rgba(255, 255, 255, 0.55),
+          1px 1px 0 rgba(0, 0, 0, 0.16),
+          0 3px 6px rgba(0, 0, 0, 0.32),
+          0 1px 2px rgba(0, 0, 0, 0.28);
+      }
+      /* (4) FOLHA DE ATALHOS NO TRILHO DOS BOTÕES DO CABEÇALHO
+         (resolução do Jonas, que revoga mexer nos botões): o
+         "k" e o botão de voltar NÃO se movem — quem muda é a
+         FOLHA, que fica um pouquinho MAIOR na horizontal: as
+         bordas laterais dela passam a coincidir com o trilho
+         dos botões do cabeçalho — a borda esquerda alinhada à
+         borda esquerda do "k" (o left dele em cada formato:
+         5px na base e no desktop, 3px no retrato baixo, 0 na
+         paisagem) e a borda direita alinhada à borda direita
+         do botão de voltar (o right dele: 16px na base e no
+         desktop, 14px no retrato baixo, 12px na paisagem).
+         Com a folha aberta, os dois botões (z-index 2, acima
+         da folha) sentem DENTRO da margem dela, bem ajustados.
+         Topo e base não mudam: a base continua na base da
+         fileira Atalhos/Redefinir ajustes (o inset vertical
+         de 0 sobre o .settings-cards, da regra da v122), e os
+         cartões internos da folha mantêm as margens deles
+         (o padding da .sc-sheet não muda). */
+      .settings-cards > .sc-sheet-wrap { left: 5px; right: 16px; }
+      @media (max-height: 660px) and (orientation: portrait) {
+        .settings-cards > .sc-sheet-wrap { left: 3px; right: 14px; }
+      }
+      @media (orientation: landscape) and (max-height: 540px) {
+        .settings-cards > .sc-sheet-wrap { left: 0px; right: 12px; }
+      }
+
+      /* ================= v125 (pedidos do Jonas, 2026-12-13) =================
+         (1) SEGMENTOS DE ACENTO SELECIONADOS BRILHAM (pedido do
+         Jonas): todo segmento SELECIONADO (azul, .beat-seg.on)
+         ganha a LUZ LUMINOSA forte — núcleo clareado (brightness)
+         + halo azul projetado em volta, como o clarão da batida
+         do dial e o brilho da barrinha do afinado. Só os
+         selecionados: os segmentos CINZA (não selecionados)
+         seguem FOSCOS, sem brilho nenhum — a regra é só do .on. */
+      .beat-seg { transition: background .12s ease, box-shadow .15s ease, filter .15s ease; }
+      .beat-seg.on {
+        background: var(--blue);
+        filter: brightness(1.22);
+        box-shadow:
+          0 0 14px rgba(24, 119, 242, 0.85),
+          0 0 30px rgba(24, 119, 242, 0.50);
+      }
+      /* (2) CÉLULAS DA BARRA INFERIOR DO METRÔNOMO CINZA (pedido
+         do Jonas): os botões de subdivisão e os da fórmula
+         (quantidade de tempos e unidade de tempo) ficam CINZA —
+         o MESMO cinza dos segmentos de acento não selecionados
+         (--track-idle sobre o cartão), nos dois temas. Sai o
+         fundo --bg, que no tema escuro era PRETO puro sobre o
+         cartão: nada de preto nesses botões. A seleção não muda:
+         subdivisão ativa segue azul cheia; na fórmula, a ativa
+         segue transparente sobre a lente. */
+      .sub-bar-cell, .sig-bar-opt { background: var(--track-idle); }
+      /* (3) PROFUNDIDADE NOS QUATRO LADOS DESSAS CÉLULAS (pedido
+         do Jonas): o relevo delas é o --relief-cell — profundidade
+         UNIFORME no perímetro inteiro, sem shine/gloss vertical:
+         um ANEL de contorno uniforme nos quatro lados (0 0 0 1px)
+         + o fio de luz e o fio de sombra dos cantos + a sombra
+         projetada fosca curta. Nada cobre a face: a profundidade
+         mora no contorno inteiro, inclusive nas laterais, que o
+         --relief-xs antigo (só cantos) não marcava. */
+      :root {
+        --relief-cell:
+          0 0 0 1px rgba(0, 0, 0, 0.42),
+          -1px -1px 0 rgba(255, 255, 255, 0.12),
+          1px 1px 0 rgba(0, 0, 0, 0.38),
+          0 4px 9px rgba(0, 0, 0, 0.38),
+          0 1px 3px rgba(0, 0, 0, 0.32);
+        --relief-cell-pressed:
+          0 0 0 1px rgba(0, 0, 0, 0.36),
+          -1px -1px 0 rgba(255, 255, 255, 0.06),
+          1px 1px 0 rgba(0, 0, 0, 0.30),
+          0 2px 4px rgba(0, 0, 0, 0.32);
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --relief-cell:
+            0 0 0 1px rgba(31, 41, 55, 0.16),
+            -1px -1px 0 rgba(255, 255, 255, 0.90),
+            1px 1px 0 rgba(31, 41, 55, 0.14),
+            0 4px 9px rgba(31, 41, 55, 0.12),
+            0 1px 3px rgba(31, 41, 55, 0.09);
+          --relief-cell-pressed:
+            0 0 0 1px rgba(31, 41, 55, 0.12),
+            -1px -1px 0 rgba(255, 255, 255, 0.55),
+            1px 1px 0 rgba(31, 41, 55, 0.10),
+            0 2px 4px rgba(31, 41, 55, 0.08);
+        }
+      }
+      html[data-theme="light"] {
+        --relief-cell:
+          0 0 0 1px rgba(31, 41, 55, 0.16),
+          -1px -1px 0 rgba(255, 255, 255, 0.90),
+          1px 1px 0 rgba(31, 41, 55, 0.14),
+          0 4px 9px rgba(31, 41, 55, 0.12),
+          0 1px 3px rgba(31, 41, 55, 0.09);
+        --relief-cell-pressed:
+          0 0 0 1px rgba(31, 41, 55, 0.12),
+          -1px -1px 0 rgba(255, 255, 255, 0.55),
+          1px 1px 0 rgba(31, 41, 55, 0.10),
+          0 2px 4px rgba(31, 41, 55, 0.08);
+      }
+      html[data-theme="dark"] {
+        --relief-cell:
+          0 0 0 1px rgba(0, 0, 0, 0.42),
+          -1px -1px 0 rgba(255, 255, 255, 0.12),
+          1px 1px 0 rgba(0, 0, 0, 0.38),
+          0 4px 9px rgba(0, 0, 0, 0.38),
+          0 1px 3px rgba(0, 0, 0, 0.32);
+        --relief-cell-pressed:
+          0 0 0 1px rgba(0, 0, 0, 0.36),
+          -1px -1px 0 rgba(255, 255, 255, 0.06),
+          1px 1px 0 rgba(0, 0, 0, 0.30),
+          0 2px 4px rgba(0, 0, 0, 0.32);
+      }
+      .sub-bar-cell, .sig-bar-opt { box-shadow: var(--relief-cell); }
+      .sub-bar-cell:active, .sig-bar-opt:active { box-shadow: var(--relief-cell-pressed); }
+      /* (4) SEM SOMBREMENTO ESCURO SOBRE A FACE DOS BOTÕES
+         (correção do Jonas — play e BPM, auditado em tudo): o
+         relevo da casa é SÓ linha de borda + sombra projetada
+         fosca CURTA E COLADA — nada de gradiente nem de sombra
+         escura cobrindo a face de cima a baixo. Duas frentes:
+         (a) as projeções dos cartões encolhem (as camadas
+         longas de 20–30px de desfoque, que desciam pelo vão de
+         11px e lavavam de escuro o topo da fileira de baixo —
+         a do play/BPM sob o visor, a do Lá sob as cordas —,
+         viram UMA projeção curta por variável, que morre dentro
+         do próprio vão); os fios de perímetro não mudam.
+         (b) o relevo do PLAY perde a camada longa azulada
+         (0 10px 20px) e fica só com os fios do próprio azul +
+         uma projeção curta; o do estado tocando, idem nos
+         cinzas. E o botão de voltar dos Ajustes perde os
+         INSETS (a sombra pra dentro era o último sombreamento
+         sobre uma face): vira perímetro externo, como todos.
+         Os únicos gradientes sobre uma face que restam são os
+         do PRÓPRIO dial (a peça giratória, cujo sombreamento é
+         o desenho aprovado dela) e o do glifo "k" da marca —
+         nenhum botão nem cartão os tem. */
+      :root {
+        --relief-lg:
+          -1px -1px 0 rgba(255, 255, 255, 0.14),
+          1px 1px 0 rgba(0, 0, 0, 0.40),
+          0 7px 15px rgba(0, 0, 0, 0.50),
+          0 3px 7px rgba(0, 0, 0, 0.42);
+        --relief-sm:
+          -1px -1px 0 rgba(255, 255, 255, 0.13),
+          1px 1px 0 rgba(0, 0, 0, 0.38),
+          0 5px 11px rgba(0, 0, 0, 0.46),
+          0 2px 5px rgba(0, 0, 0, 0.40);
+        --relief-pressed:
+          -1px -1px 0 rgba(255, 255, 255, 0.06),
+          1px 1px 0 rgba(0, 0, 0, 0.30),
+          0 2px 5px rgba(0, 0, 0, 0.38);
+        --relief-playing:
+          -1px -1px 0 rgba(255, 255, 255, 0.13),
+          1px 1px 0 rgba(0, 0, 0, 0.38),
+          0 5px 11px rgba(0, 0, 0, 0.46),
+          0 2px 5px rgba(0, 0, 0, 0.40);
+        --relief-play:
+          -1px -1px 0 rgba(110, 182, 255, 0.85),
+          1px 1px 0 rgba(6, 62, 148, 0.55),
+          0 4px 10px rgba(8, 80, 184, 0.30);
+        --relief-play-pressed:
+          -1px -1px 0 rgba(110, 182, 255, 0.45),
+          1px 1px 0 rgba(6, 62, 148, 0.40),
+          0 2px 5px rgba(8, 80, 184, 0.26);
+        --relief-play-gray:
+          -1px -1px 0 rgba(255, 255, 255, 0.30),
+          1px 1px 0 rgba(0, 0, 0, 0.50),
+          0 4px 10px rgba(0, 0, 0, 0.38);
+        --relief-play-gray-pressed:
+          -1px -1px 0 rgba(255, 255, 255, 0.15),
+          1px 1px 0 rgba(0, 0, 0, 0.40),
+          0 2px 5px rgba(0, 0, 0, 0.34);
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --relief-lg:
+            -1px -1px 0 rgba(255, 255, 255, 0.95),
+            1px 1px 0 rgba(31, 41, 55, 0.16),
+            0 7px 15px rgba(31, 41, 55, 0.12),
+            0 3px 7px rgba(31, 41, 55, 0.08);
+          --relief-sm:
+            -1px -1px 0 rgba(255, 255, 255, 0.95),
+            1px 1px 0 rgba(31, 41, 55, 0.14),
+            0 5px 11px rgba(31, 41, 55, 0.10),
+            0 2px 5px rgba(31, 41, 55, 0.07);
+          --relief-pressed:
+            -1px -1px 0 rgba(255, 255, 255, 0.55),
+            1px 1px 0 rgba(31, 41, 55, 0.10),
+            0 2px 5px rgba(31, 41, 55, 0.07);
+          --relief-playing:
+            -1px -1px 0 rgba(255, 255, 255, 0.95),
+            1px 1px 0 rgba(31, 41, 55, 0.14),
+            0 5px 11px rgba(31, 41, 55, 0.10),
+            0 2px 5px rgba(31, 41, 55, 0.07);
+          --relief-play-gray:
+            -1px -1px 0 rgba(175, 175, 185, 0.90),
+            1px 1px 0 rgba(40, 40, 48, 0.35),
+            0 4px 10px rgba(51, 51, 51, 0.16);
+          --relief-play-gray-pressed:
+            -1px -1px 0 rgba(175, 175, 185, 0.50),
+            1px 1px 0 rgba(40, 40, 48, 0.25),
+            0 2px 5px rgba(51, 51, 51, 0.12);
+        }
+      }
+      html[data-theme="light"] {
+        --relief-lg:
+          -1px -1px 0 rgba(255, 255, 255, 0.95),
+          1px 1px 0 rgba(31, 41, 55, 0.16),
+          0 7px 15px rgba(31, 41, 55, 0.12),
+          0 3px 7px rgba(31, 41, 55, 0.08);
+        --relief-sm:
+          -1px -1px 0 rgba(255, 255, 255, 0.95),
+          1px 1px 0 rgba(31, 41, 55, 0.14),
+          0 5px 11px rgba(31, 41, 55, 0.10),
+          0 2px 5px rgba(31, 41, 55, 0.07);
+        --relief-pressed:
+          -1px -1px 0 rgba(255, 255, 255, 0.55),
+          1px 1px 0 rgba(31, 41, 55, 0.10),
+          0 2px 5px rgba(31, 41, 55, 0.07);
+        --relief-playing:
+          -1px -1px 0 rgba(255, 255, 255, 0.95),
+          1px 1px 0 rgba(31, 41, 55, 0.14),
+          0 5px 11px rgba(31, 41, 55, 0.10),
+          0 2px 5px rgba(31, 41, 55, 0.07);
+        --relief-play-gray:
+          -1px -1px 0 rgba(175, 175, 185, 0.90),
+          1px 1px 0 rgba(40, 40, 48, 0.35),
+          0 4px 10px rgba(51, 51, 51, 0.16);
+        --relief-play-gray-pressed:
+          -1px -1px 0 rgba(175, 175, 185, 0.50),
+          1px 1px 0 rgba(40, 40, 48, 0.25),
+          0 2px 5px rgba(51, 51, 51, 0.12);
+      }
+      html[data-theme="dark"] {
+        --relief-lg:
+          -1px -1px 0 rgba(255, 255, 255, 0.14),
+          1px 1px 0 rgba(0, 0, 0, 0.40),
+          0 7px 15px rgba(0, 0, 0, 0.50),
+          0 3px 7px rgba(0, 0, 0, 0.42);
+        --relief-sm:
+          -1px -1px 0 rgba(255, 255, 255, 0.13),
+          1px 1px 0 rgba(0, 0, 0, 0.38),
+          0 5px 11px rgba(0, 0, 0, 0.46),
+          0 2px 5px rgba(0, 0, 0, 0.40);
+        --relief-pressed:
+          -1px -1px 0 rgba(255, 255, 255, 0.06),
+          1px 1px 0 rgba(0, 0, 0, 0.30),
+          0 2px 5px rgba(0, 0, 0, 0.38);
+        --relief-playing:
+          -1px -1px 0 rgba(255, 255, 255, 0.13),
+          1px 1px 0 rgba(0, 0, 0, 0.38),
+          0 5px 11px rgba(0, 0, 0, 0.46),
+          0 2px 5px rgba(0, 0, 0, 0.40);
+        --relief-play-gray:
+          -1px -1px 0 rgba(255, 255, 255, 0.30),
+          1px 1px 0 rgba(0, 0, 0, 0.50),
+          0 4px 10px rgba(0, 0, 0, 0.38);
+        --relief-play-gray-pressed:
+          -1px -1px 0 rgba(255, 255, 255, 0.15),
+          1px 1px 0 rgba(0, 0, 0, 0.40),
+          0 2px 5px rgba(0, 0, 0, 0.34);
+      }
+      /* Botão de voltar dos Ajustes SEM INSET (auditoria do
+         item acima): o relevo dele vira perímetro externo —
+         fio de luz em cima/esquerda, fio de sombra
+         embaixo/direita e projeção fosca curta — nos dois
+         temas, sem nenhuma sombra pra dentro da face. */
+      .settings-back-btn {
+        box-shadow: -1px -1px 0 rgba(255, 255, 255, 0.22), 1px 1px 0 rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.28);
+      }
+      @media (prefers-color-scheme: light) {
+        .settings-back-btn {
+          box-shadow: -1px -1px 0 rgba(255, 255, 255, 0.90), 1px 1px 0 rgba(51, 51, 51, 0.12), 0 2px 8px rgba(51, 51, 51, 0.14);
+        }
+      }
+      html[data-theme="light"] .settings-back-btn {
+        box-shadow: -1px -1px 0 rgba(255, 255, 255, 0.90), 1px 1px 0 rgba(51, 51, 51, 0.12), 0 2px 8px rgba(51, 51, 51, 0.14);
+      }
+      html[data-theme="dark"] .settings-back-btn {
+        box-shadow: -1px -1px 0 rgba(255, 255, 255, 0.22), 1px 1px 0 rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.28);
+      }
+      /* (5) SERRILHADO DO DIAL MAIS PROFUNDO (pedido do Jonas):
+         as ranhuras da borda ganham contraste e corpo — o anel
+         de sombra sobe de 0.20 pra 0.42 de opacidade e o de luz
+         de 0.34 pra 0.62, os dois um ponto mais largos (10 → 11,
+         abraçando a borda da face), a sombra interna do aro
+         aprofunda (0.13 → 0.22, 6 → 7 de largura) e o bisel
+         fecha mais embaixo (os stops escuros do #dialBevelGrad
+         subiram no SVG). É só a BORDA: as cores e a
+         luminosidade gerais do dial (face, arco, clarão) não
+         mudam — o relevo da borda é que lê mais fundo, com cada
+         dente marcando luz de um lado e sombra do outro. */
+      .dial-knurl-shade { stroke: rgba(18, 18, 22, 0.42); stroke-width: 11; }
+      .dial-knurl-light { stroke: rgba(255, 255, 255, 0.62); stroke-width: 11; }
+      .dial-rim-shadow { stroke: rgba(18, 18, 22, 0.22); stroke-width: 7; }
     </style>
   </head>
   <body>
@@ -3382,8 +3737,8 @@
                 <linearGradient id="dialBevelGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
                   <stop offset="30%" stop-color="#ffffff" stop-opacity="0.10" />
-                  <stop offset="62%" stop-color="#000000" stop-opacity="0.06" />
-                  <stop offset="100%" stop-color="#000000" stop-opacity="0.38" />
+                  <stop offset="62%" stop-color="#000000" stop-opacity="0.16" />
+                  <stop offset="100%" stop-color="#000000" stop-opacity="0.52" />
                 </linearGradient>
                 <!-- Sombreamento RADIAL suave da face (pedido do
                      Jonas): um clarão discreto acima do centro
@@ -3629,7 +3984,7 @@
               <button type="button" class="settings-action" id="shortcutsBtn">Atalhos</button>
             </div>
             <div class="settings-group">
-              <button type="button" class="settings-reset" id="settingsReset">Redefinir ajustes</button>
+              <button type="button" class="settings-reset" id="settingsReset">Redefinir Ajustes</button>
             </div>
           </div>
           <!-- Folha de atalhos do metrônomo (web desktop): mora
@@ -3720,7 +4075,7 @@
           dockHome: "Início", dockSettings: "Ajustes", theme: "Tema", themeLight: "Claro", themeDark: "Escuro", themeAuto: "Automático",
           vibration: "Vibração", vibrationSub: "Feedback tátil", language: "Idioma", langAuto: "Automático",
           sound: "Som", soundSub: "Clique dos toques",
-          resetSettings: "Redefinir ajustes", credit: "Desenvolvido por Jonas Araújo",
+          resetSettings: "Redefinir Ajustes", credit: "Desenvolvido por Jonas Araújo",
           shortcuts: "Atalhos", scPlay: "Tocar/Parar", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Aperte uma tecla…", scSpace: "Espaço",
           notes: "Notas", notesLetters: "Letras", notesSolfege: "Solfejo", quickA: "Lá rápido" },
         en: { dockTuner: "Tuning Fork", dockMetro: "Metronome", tunerName: "Tuner", metronome: "Metronome",
@@ -4234,7 +4589,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "123";
+      var kommaPageVersionNum = "124";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -5480,12 +5835,18 @@
           else playUiClick();
         });
       });
+      /* Durante o ARRASTO de seleção da barra de instrumentos
+         (ver o bloco do arrasto logo abaixo), quem rola a tira é
+         o dedo: a centragem automática fica suspensa enquanto
+         esta trava está ligada, pra não disputar com o gesto. */
+      var instSuppressAutoScroll = false;
       /* Traz o instrumento selecionado pra dentro da vista da
          tira rolável, centrado quando há conteúdo dos dois
          lados — chamado ao selecionar e ao restaurar a sessão. */
       function scrollInstBarToActive(animate) {
         var track = el("instTrack");
         if (!track || !track.clientWidth) return;
+        if (instSuppressAutoScroll) return;
         var active = track.querySelector("button.active");
         if (!active) return;
         var max = track.scrollWidth - track.clientWidth;
@@ -5498,13 +5859,20 @@
         try { track.scrollTo({ left: target, behavior: animate && !reduce ? "smooth" : "auto" }); }
         catch (e) { track.scrollLeft = target; }
       }
-      /* ARRASTO DE ROLAGEM da tira de instrumentos (pedido do
-         Jonas): arrastar com o dedo ou o mouse ROLA a tira — os
-         nomes surgem ao rolar; tocar (sem arrastar) seleciona
-         pelo clique normal dos botões. Depois de um arrasto de
-         verdade, o clique que o navegador dispara ao soltar é
-         suprimido uma vez (captura), pra não selecionar o que
-         estiver sob o dedo ao fim do gesto. A roda do mouse
+      /* ARRASTO DE SELEÇÃO da tira de instrumentos (pedido do
+         Jonas, v124 — o mesmo gesto das lentes de Tema/Notas/
+         Idioma): arrastar com o dedo ou o mouse ROLA a tira —
+         os nomes surgem ao rolar — E a seleção ACOMPANHA o
+         gesto: o instrumento que estiver SOB O DEDO vira o
+         selecionado na hora (pelo mesmo caminho do clique,
+         selectInstrument, com a centragem automática suspensa
+         enquanto o dedo manda na rolagem), com um toque tátil
+         curto a cada troca; ao soltar, a tira centra o
+         instrumento final e o clique da interface soa uma vez.
+         Tocar (sem arrastar) seleciona pelo clique normal dos
+         botões. Depois de um arrasto de verdade, o clique que
+         o navegador dispara ao soltar é suprimido uma vez
+         (captura), pra não selecionar em dobro. A roda do mouse
          também rola a tira na horizontal. */
       (function () {
         var track = el("instTrack");
@@ -5523,10 +5891,24 @@
         }, { passive: false });
         if (!window.PointerEvent) return;
         var drag = null, suppressClick = false;
+        /* O botão sob o dedo, em coordenadas do CONTEÚDO da
+           tira (clientX − borda da tira + o quanto ela já
+           rolou): é ele que o arrasto seleciona. */
+        function instUnderFinger(e) {
+          var rect = track.getBoundingClientRect();
+          var x = e.clientX - rect.left + track.scrollLeft;
+          var btns = track.querySelectorAll("button[data-inst]");
+          if (!btns.length) return null;
+          var found = btns[btns.length - 1];
+          for (var i = 0; i < btns.length; i++) {
+            if (x < btns[i].offsetLeft + btns[i].offsetWidth) { found = btns[i]; break; }
+          }
+          return found;
+        }
         track.addEventListener("pointerdown", function (e) {
           if (!e.isPrimary) return;
           if (e.pointerType === "mouse" && e.button !== 0) return;
-          drag = { id: e.pointerId, startX: e.clientX, startScroll: track.scrollLeft, moved: false };
+          drag = { id: e.pointerId, startX: e.clientX, startScroll: track.scrollLeft, moved: false, selectionChanged: false };
         });
         track.addEventListener("pointermove", function (e) {
           if (!drag || e.pointerId !== drag.id) return;
@@ -5535,15 +5917,28 @@
             drag.moved = true;
             try { track.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: a rolagem segue enquanto o dedo estiver sobre a tira */ }
           }
-          if (drag.moved) track.scrollLeft = drag.startScroll - dx;
+          if (drag.moved) {
+            track.scrollLeft = drag.startScroll - dx;
+            var under = instUnderFinger(e);
+            if (under && under.dataset.inst !== currentInstrument) {
+              instSuppressAutoScroll = true;
+              selectInstrument(under.dataset.inst);
+              instSuppressAutoScroll = false;
+              buzz(8);
+              drag.selectionChanged = true;
+            }
+          }
         });
         function endDrag(e, commit) {
           if (!drag || e.pointerId !== drag.id) return;
           var wasMoved = drag.moved;
+          var changed = drag.selectionChanged;
           drag = null;
           if (commit && wasMoved) {
             suppressClick = true;
             setTimeout(function () { suppressClick = false; }, 350);
+            scrollInstBarToActive(true);
+            if (changed) playUiClick();
           }
         }
         track.addEventListener("pointerup", function (e) { endDrag(e, true); });
