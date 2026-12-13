@@ -501,7 +501,18 @@
          Centros e bases coincidem, um de cada lado — mesmo peso e
          altura ótica. O "k" é BOTÃO: tocar nele volta à tela de
          escolha a partir de qualquer modo (ver brandKBtn e
-         metroHomeBtn no script); o glifo da direita troca de modo. */
+         metroHomeBtn no script); o glifo da direita troca de modo.
+         ÂNCORA ÚNICA DA FILEIRA (v136, pedido do Jonas): os
+         offsets DESTA regra (top: 10px, left: 12px, caixa de
+         44×44) são A definição compartilhada do canto superior
+         esquerdo pras QUATRO telas — o #settingsHomeBtn dos
+         Ajustes é um .brand-k-btn e pousa nesta mesma âncora,
+         sem regra de posição própria em nenhum formato (os
+         offsets por formato que ele tinha até a v135 saíram
+         na v136). O canto direito espelha esta âncora (top:
+         10px, right: 12px, 44×44) no .mode-btn, na .gear-btn
+         e no .settings-back-btn. Quem mexer nestes valores
+         mexe na fileira inteira de uma vez — é esse o ponto. */
       .brand-k-btn {
         position: absolute; top: 10px; left: 12px; z-index: 2;
         width: 44px; height: 44px; min-height: 44px; border-radius: 50%;
@@ -2115,52 +2126,55 @@
          deles, em todos os layouts (os blocos compactos abaixo
          acompanham os mesmos 8px). Ordem e conteúdo das seções
          não mudam.
-         O alinhamento do "k" e do título "Ajustes" com as
-         colunas das seções está no bloco do cabeçalho, logo
-         abaixo (junto de #settingsHomeBtn e .settings-title).
-         Vale SÓ pro "k" dos Ajustes: o do visor segue com os
-         12px de sempre. */
-      /* ALINHAMENTO DO CABEÇALHO DOS AJUSTES (pedido do Jonas):
-         o CENTRO do glifo "k" cai na MESMA COLUNA do centro das
-         plaquinhas de ícone das seções — a plaquinha tem 24px e
-         mora a 16px da borda do cartão (padding de .settings-item),
-         centro a 28px; a tinta do "k" é centrada na caixa de 44px
-         do botão, então o botão vai a left:6px (centro a 28px).
-         E o título "Ajustes" COMEÇA na mesma coluna dos títulos
-         das seções: 16 (padding) + 24 (plaquinha) + 12 (vão) =
-         52px — o cabeçalho se lê como a primeira linha das
-         seções. Nos layouts compactos as duas medidas acompanham
-         o padding menor das seções (ver as media queries).
-         NA VERTICAL (correção do Jonas, v128): o FIM (a base)
-         do glifo "k" cai na LINHA DE BASE da palavra "Ajustes"
-         — o "k" se lê como uma letra sentada na mesma linha do
-         título, não mais centrado na faixa. MEDIDA: a tinta do
-         komma-k.png ocupa de y=10 a y=338 dos 348px do arquivo,
-         então a base da tinta fica a 34,0px do topo da caixa de
-         44px do botão (9,25px de centragem do glifo de 25,5px +
-         25,5 × 338/348); a linha de base do título (fonte de
-         20px, linha de 22px centrada na faixa de 44px) cai a
-         ~29,1px do topo da faixa. O botão sobe de top:8 pra
-         top:3 — e os overrides de formato fazem a mesma conta
-         com a faixa e a fonte deles (desktop: top 14 → 9;
-         retrato baixo: 8 → 3; paisagem, faixa de 38px e fonte
-         de 18px: 3 → −4 — a caixa de toque avança 4px acima do
-         painel, mas a TINTA do "k" continua dentro dele). */
-      #settingsHomeBtn { left: 5px; top: 5px; }
+         O alinhamento do "k" e do título "Ajustes" com a
+         fileira compartilhada do cabeçalho está no bloco logo
+         abaixo (junto de .settings-title). */
+      /* CABEÇALHO DOS AJUSTES NA ÂNCORA ÚNICA DA FILEIRA
+         (v136, pedido do Jonas — segunda passada da v136):
+         o "k" dos Ajustes NÃO tem mais geometria própria: ele
+         é um .brand-k-btn como os outros e pousa na MESMA
+         âncora compartilhada da fileira (top: 10px, left:
+         12px, caixa de 44×44 — a definição única mora na regra
+         .brand-k-btn, junto do cabeçalho do visor). Por isso
+         NÃO há regra de posição pra #settingsHomeBtn em
+         formato nenhum: os offsets próprios que ele tinha
+         (left/top recalculados por formato nas v128/v135 —
+         centrar o glifo na coluna das plaquinhas de ícone e
+         sentar a base da tinta na linha de base do título)
+         SAÍRAM; a coluna das plaquinhas e a linha de base
+         deixam de mandar no "k" — quem manda é a âncora da
+         fileira, e o conteúdo do cabeçalho não o empurra
+         (ele é absoluto, como nos visores). O título
+         "Ajustes" entra na fileira pelo CENTRO: a caixa dele
+         é a faixa de 44px da fileira (topo a 10px do topo do
+         painel, centro a 32px) em todos os formatos — o
+         margin-top por formato (2px na base e no retrato
+         baixo, −4px no desktop, 5px na paisagem, junto das
+         media queries) só compensa o padding-top próprio do
+         painel em cada formato, sem mover a faixa. O
+         font-size de 25px (v135, item 11 — a tinta da palavra
+         casa com a do "k") NÃO muda: o que se alinha é o
+         centro da fileira. O começo do texto do título segue
+         na coluna dos títulos das seções (padding-left por
+         formato, junto das media queries); na paisagem ele
+         sobe de 44 pra 50px porque a âncora única trouxe o
+         "k" 12px pra direita e a tinta dele (que termina a
+         ~42px do topo esquerdo do painel) ficaria a 2px da
+         palavra — os 50px devolvem o respiro de ~8px do
+         retrato. */
       .settings-title {
         font-size: 25px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1;
-        text-align: left; padding-left: 50px; min-height: 44px;
+        text-align: left; padding-left: 50px; min-height: 44px; margin-top: 2px;
         display: flex; align-items: center;
       }
       /* BOTÃO DE VOLTAR AO INÍCIO (pedido do Jonas, com a imagem
          de referência dele): círculo com a seta "<" no centro, no
          canto superior DIREITO do cabeçalho — mesma linha do "k"
-         e do título (o mesmo top do botão-gêmeo da esquerda; a
-         caixa, que era a gêmea de 44×44, ficou um pouquinho
-         menor — 40px, ver a nota do tamanho junto da regra),
-         com a borda direita alinhada à borda direita dos
-         CARTÕES abaixo (ver a nota do
-         alinhamento junto da regra). Tocar nele volta à tela de
+         e do título, na ÂNCORA ESPELHADA da fileira (v136:
+         mesmo top do "k", distância da borda direita igual à
+         distância do "k" da borda esquerda — 12px — e a mesma
+         caixa de 44×44 dos botões-gêmeos do visor, em todos os
+         formatos; ver a nota da âncora junto da regra). Tocar nele volta à tela de
          escolha pelo MESMO caminho do botão "k"
          (closeSettingsToChoice — ver a fiação no script).
          TEMA (correção do Jonas): a regra base é o ESCURO —
@@ -2183,23 +2197,22 @@
          no claro, de branco (--surface) pra #e4e9f0, um cinza
          claro com corpo sobre o fundo #eef1f6. Posição
          e o contraste da seta não mudam.
-         UM POUQUINHO MENOR (pedido do Jonas): o diâmetro desceu
-         de 44px pra 40px — redução mínima, de poucos pixels —
-         e a seta acompanhou na mesma proporção (22px → 20px,
-         metade do diâmetro, como era), mantidos o centrado
-         óptico dela e o cinza mais fechado acima.
-         DE VOLTA À BORDA DOS CARTÕES (correção do Jonas,
-         v128, que revoga o alinhamento aos interruptores): a
-         borda direita do botão volta a ser a borda direita dos
-         cartões (right: 0) em todos os formatos — os overrides
-         das media queries, que acompanhavam o padding direito
-         das seções (14px no retrato baixo, 12px na paisagem),
-         voltam a 0 junto. A folha de Atalhos cobre o bloco
-         de cartões rente às bordas dele (v134 — ver o item 4
-         reescrito junto do bloco v124). */
+         ÂNCORA ESPELHADA DA FILEIRA (v136, pedido do Jonas —
+         revoga o "um pouquinho menor" de 40px e o right: 0 da
+         v128): o botão volta a ser o GÊMEO dos botões de canto
+         do visor — caixa de 44×44, top: 10px e right: 12px, os
+         mesmos offsets da âncora compartilhada do "k",
+         espelhados — em todos os formatos (os overrides de
+         top/right das media queries saíram junto). A seta
+         acompanha na mesma proporção (20px → 22px, metade do
+         diâmetro, como era antes da redução), mantidos o
+         centrado óptico dela e o cinza mais fechado acima.
+         Ele só existe na WEB (no app é display: none — ver o
+         item 9 do bloco v134): diferença de AMBIENTE, não de
+         tela. */
       .settings-back-btn {
-        position: absolute; top: 8px; right: 0; z-index: 2;
-        width: 40px; height: 40px; min-height: 40px; border-radius: 50%;
+        position: absolute; top: 10px; right: 12px; z-index: 2;
+        width: 44px; height: 44px; min-height: 44px; border-radius: 50%;
         border: none; background: #242426; color: #ffffff; padding: 0;
         cursor: pointer; font-family: inherit;
         display: flex; align-items: center; justify-content: center;
@@ -2207,19 +2220,17 @@
         transition: transform .12s ease;
       }
       .settings-back-btn:active { transform: scale(0.92); }
-      /* A caixa do SVG é de 20px: dentro do botão de 40px ela
-         cai em PIXEL INTEIRO dos dois lados (recuo de 10px
+      /* A caixa do SVG é de 22px: dentro do botão de 44px ela
+         cai em PIXEL INTEIRO dos dois lados (recuo de 11px
          exatos), sem fração de meio pixel empurrando a tinta
-         rasterizada pra baixo e pra direita na tela (era esse
-         o cuidado da caixa de 22px no botão de 44px, mantido
-         na redução proporcional). Dentro da
+         rasterizada pra baixo e pra direita na tela. Dentro da
          caixa, o glifo carrega a CORREÇÃO ÓPTICA do Jonas: a
          tinta é geometricamente centrada na vertical, mas
          deslocada ~0,9px pra ESQUERDA na horizontal — um
          chevron pra esquerda com a tinta centrada PARECE caído
          pra direita, porque o peso visual mora na abertura
          (ver a nota completa junto do SVG, no HTML). */
-      .settings-back-btn svg { width: 20px; height: 20px; display: block; }
+      .settings-back-btn svg { width: 22px; height: 22px; display: block; }
       /* CLARO do botão de voltar: círculo em cinza claro fixo
          (#e4e9f0 — um degrau abaixo do branco dos cartões, ver
          a nota do cinza mais fechado junto da regra base) e
@@ -2480,10 +2491,13 @@
          do Dock) e TOPO alinhado ao topo do cartão de SOM, o
          primeiro cartão dos Ajustes. A fórmula do top soma o
          respiro superior do main (max(14px, área segura + 24px))
-         com 60px — o padding-top do painel (8) + a faixa do
-         título (44) + o vão (8) até o topo do cartão Som. Os
-         overrides de formato (desktop e paisagem) estão no
-         bloco v135, no fim da folha de estilos. O elemento segue
+         com 62px — o padding-top do painel (8) + a margem do
+         título (2) + a faixa do título (44) + o vão (8) até o
+         topo do cartão Som. Desde a v136 (fileira do cabeçalho
+         unificada) o deslocamento é o MESMO 62px nos três
+         formatos; os overrides de formato (desktop e paisagem)
+         estão no bloco v135, no fim da folha de estilos, e só
+         trocam a parte do respiro do main. O elemento segue
          no DOM dentro do .settings-cards, mas NENHUMA geometria
          vem mais dele: sem inset, sem left/right/top/bottom
          herdados das versões anteriores.
@@ -2495,7 +2509,7 @@
          13, no script). */
       .sc-sheet-wrap {
         position: fixed; left: 0; right: 0; bottom: 0;
-        top: calc(max(14px, calc(env(safe-area-inset-top, 0px) + 24px)) + 60px);
+        top: calc(max(14px, calc(env(safe-area-inset-top, 0px) + 24px)) + 62px);
         z-index: 1;
         visibility: hidden; pointer-events: none;
       }
@@ -2600,18 +2614,24 @@
            inteira (as duas colunas viram uma só pro painel). */
         main.settings-mode { grid-template-areas: "side side" "side side" "side side"; }
         .settings-panel { padding-top: 14px; }
-        #settingsHomeBtn { top: 11px; }
-        .settings-back-btn { top: 14px; }
+        /* Cabeçalho na âncora única (v136): os botões de canto
+           NÃO têm override aqui — valem o top: 10px e os 12px
+           laterais das regras compartilhadas. Só o título
+           compensa o padding-top maior do painel (14px) com
+           margin-top: −4px, pra caixa dele pousar na mesma
+           faixa de 44px da fileira (topo a 10px, centro a 32px
+           do topo do painel). */
+        .settings-title { margin-top: -4px; }
       }
       @media (max-height: 660px) and (orientation: portrait) {
         /* Retrato baixo: o painel compacta os respiros pra caber
            inteiro — grupos, barras e rodapé — sem cortar nada. */
         .settings-panel { gap: 8px; padding-top: 8px; padding-bottom: 0; }
-        /* Ícones começam a 14px neste layout (padding menor das
-           seções): o centro da coluna dos ícones vai a 26px e o
-           "k" acompanha (left:4px — ver a nota do cabeçalho). */
-        #settingsHomeBtn { left: 3px; top: 5px; }
-        .settings-back-btn { top: 8px; right: 0; }
+        /* Cabeçalho na âncora única (v136): sem override pros
+           botões de canto (valem as regras compartilhadas) e o
+           título usa o margin-top da regra base (2px), porque o
+           padding-top do painel aqui é o mesmo 8px da base —
+           a faixa da fileira é a mesma. */
         .settings-title { font-size: 25px; padding-left: 48px; }
         .settings-item { padding: 8px 14px; }
         .lang-bar button { min-height: 38px; }
@@ -2641,11 +2661,16 @@
           flex-direction: row; flex-wrap: wrap; align-content: space-between;
           overflow-y: auto;
         }
-        /* Ícones começam a 12px neste layout e têm 22px: o centro
-           da coluna vai a 23px e o "k" acompanha (left:1px). */
-        #settingsHomeBtn { left: 0px; top: -1px; }
-        .settings-back-btn { top: 3px; right: 0; }
-        .settings-title { font-size: 25px; min-height: 38px; padding-left: 44px; flex: 0 0 100%; }
+        /* Cabeçalho na âncora única (v136): sem override pros
+           botões de canto (valem as regras compartilhadas). O
+           título ganha a faixa inteira da fileira — min-height
+           de 44px (eram 38px) e margin-top de 5px compensando
+           o padding-top de 5px do painel: caixa de 44px com o
+           topo a 10px e o centro a 32px do topo do painel,
+           como nas outras telas. O padding-left sobe de 44 pra
+           50px pelo respiro da tinta do "k" (ver a nota do
+           cabeçalho junto de .settings-title). */
+        .settings-title { font-size: 25px; min-height: 44px; margin-top: 5px; padding-left: 50px; flex: 0 0 100%; }
         .settings-group { flex: 1 1 calc(50% - 6px); min-width: 0; }
         .settings-actions-row { flex: 0 0 100%; }
         .settings-actions-row .settings-group { flex: 1 1 0; }
@@ -3847,20 +3872,24 @@
       /* (12) TOPO DA FOLHA POR FORMATO: a fórmula base (junto
          da regra do .sc-sheet-wrap) cobre o retrato e o retrato
          baixo (respiro do main max(14px, área segura + 24px) +
-         painel 8 + título 44 + vão 8 = +60px). No DESKTOP o
-         respiro do main é max(24px, área segura + 24px) e o
-         padding-top do painel é 14: +66px. Na PAISAGEM compacta
-         o respiro do main é max(10px, área segura), o painel
-         tem 5px de topo e a faixa do título tem 38px: +51px.
-         left/right/bottom são 0 em todos — página inteira. */
+         painel 8 + margem do título 2 + título 44 + vão 8 =
+         +62px). No DESKTOP o respiro do main é max(24px, área
+         segura + 24px), o painel tem 14px de topo e a margem
+         do título é −4px: 14 − 4 + 44 + 8 = +62px. Na
+         PAISAGEM compacta o respiro do main é max(10px, área
+         segura), o painel tem 5px de topo, a margem do título
+         é 5px e a faixa do título tem os 44px da fileira
+         unificada (v136 — eram 38px e +51px até a v135):
+         5 + 5 + 44 + 8 = +62px. left/right/bottom são 0 em
+         todos — página inteira. */
       @media (min-width: 900px) {
         .sc-sheet-wrap {
-          top: calc(max(24px, calc(env(safe-area-inset-top, 0px) + 24px)) + 66px);
+          top: calc(max(24px, calc(env(safe-area-inset-top, 0px) + 24px)) + 62px);
         }
       }
       @media (orientation: landscape) and (max-height: 540px) {
         .sc-sheet-wrap {
-          top: calc(max(10px, env(safe-area-inset-top, 0px)) + 51px);
+          top: calc(max(10px, env(safe-area-inset-top, 0px)) + 62px);
         }
       }
       /* (13b) BARRINHA DE ALÇA (grabber) DA FOLHA: a faixa
@@ -4225,11 +4254,13 @@
                +0,25 em x: a caixa de tinta vai de 7,30 a 16,70,
                com o centro em EXATAMENTE (12, 12) — medido por
                varredura do traço, nos dois eixos — e a caixa do
-               SVG subiu pra 22px, que cai em pixel inteiro
+               SVG é de 22px, que cai em pixel inteiro
                (recuo de 11px) dentro do botão. Vale pros dois
                temas e pras duas orientações: é a mesma caixa e
-               o mesmo SVG em todos (o que muda entre layouts é
-               só o top do botão).
+               o mesmo SVG em todos — e desde a v136 nem a
+               posição do botão muda entre layouts: ele mora na
+               âncora espelhada única da fileira (top: 10px,
+               right: 12px, caixa de 44×44).
                CORREÇÃO ÓPTICA (pedido do Jonas, depois da v113):
                geometricamente centrada, a seta ainda PARECIA
                deslocada pra DIREITA no aparelho — um chevron que
@@ -4962,7 +4993,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "135";
+      var kommaPageVersionNum = "136";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -5607,6 +5638,28 @@
       }
 
       function startTone(freq, key) {
+        // ROTA NATIVA DE SOM (v136): com a casca tocando, nenhum
+        // oscilador nasce na página — o espelho assume o tom, o
+        // sentinela ocupa toneNodes (as leituras de "tom soando"
+        // da página seguem verdadeiras) e o comando vai pra casca.
+        if (kommaNativeSound()) {
+          cancelPendingExitSuspend(); // som novo dentro da janela da saída: o contexto não dorme
+          toneSwitching = true;
+          stopTone(true);
+          toneSwitching = false;
+          nativeTone = { freq: freq, key: key, rotulo: toneRotulo(freq, key), sounding: true };
+          nativeTonePaused = null;
+          toneNodes = NATIVE_TONE_NODES;
+          playingKey = key;
+          playingFreq = freq;
+          freqHistory = [];
+          refreshPlayingUI();
+          showToneDisplay(freq);
+          nativeSoundPost({ acao: "tomTocar", freq: freq, rotulo: nativeTone.rotulo, detalhe: toneDetalhe(key) });
+          releaseMicForTone();
+          persistNativeToneMirror();
+          return;
+        }
         cancelPendingExitSuspend(); // som novo dentro da janela da saída: o contexto não dorme
         toneSwitching = true;
         // Troca direta de um tom pra outro (v59): o tom antigo sai
@@ -5691,6 +5744,21 @@
          curta (setTargetAtTime, ~30 ms de constante) — sem clique, sem
          corte, a reprodução continua. Usado pelo stepper de oitava. */
       function retuneTone(freq, key) {
+        // ROTA NATIVA DE SOM (v136): o deslize é da casca — a
+        // página só atualiza o espelho e posta o reafinamento.
+        if (kommaNativeSound()) {
+          if (!nativeTone || !nativeTone.sounding) return;
+          nativeTone.freq = freq;
+          nativeTone.key = key;
+          nativeTone.rotulo = toneRotulo(freq, key);
+          playingKey = key;
+          playingFreq = freq;
+          nativeSoundPost({ acao: "tomReafinar", freq: freq });
+          refreshPlayingUI();
+          showToneDisplay(freq);
+          persistNativeToneMirror();
+          return;
+        }
         if (!toneNodes || !audioCtx) return;
         var t = audioCtx.currentTime;
         toneNodes.oscs.forEach(function (o, i) {
@@ -5894,6 +5962,25 @@
         } catch (e) { /* sem áudio disponível: o toque segue sem som */ }
       }
       function stopTone(fast) {
+        // ROTA NATIVA DE SOM (v136): quem para é a casca (o fade
+        // dela é o mesmo daqui: rapido = 120 ms, senão 250 ms) —
+        // a página derruba o espelho e acerta o visor com a mesma
+        // cauda do caminho web.
+        if (kommaNativeSound()) {
+          if (!nativeTone) { playingKey = null; playingFreq = null; toneInterrupted = false; refreshPlayingUI(); reacquireMicAfterTone(); return; }
+          var stoppedNativeKey = nativeTone.key;
+          nativeTone = null;
+          nativeTonePaused = null;
+          toneNodes = null;
+          playingKey = null; playingFreq = null; toneInterrupted = false;
+          if (toneSettleTimer) { clearTimeout(toneSettleTimer); toneSettleTimer = null; }
+          nativeSoundPost({ acao: "tomParar", rapido: !!fast });
+          persistNativeToneMirror(); // espelho vazio: limpa o persistido
+          refreshPlayingUI();
+          nativeToneDisplayTail(stoppedNativeKey);
+          reacquireMicAfterTone();
+          return;
+        }
         if (!toneNodes) { playingKey = null; playingFreq = null; toneInterrupted = false; refreshPlayingUI(); reacquireMicAfterTone(); return; }
         var nodes = toneNodes; toneNodes = null;
         var stoppedKey = playingKey;
@@ -6684,6 +6771,14 @@
       var dragIdleTimer = null;
       function startDragTone(freq) {
         if (dragTone) { updateDragTone(freq); return; }
+        // ROTA NATIVA DE SOM (v136): o tom contínuo do arrasto é
+        // da casca — a página só posta o começo e assume a
+        // sentinela própria do arrasto.
+        if (kommaNativeSound()) {
+          dragTone = NATIVE_DRAG_NODES;
+          nativeSoundPost({ acao: "arrastoTocar", freq: freq });
+          return;
+        }
         try {
           var ctx = ensureCtx();
           var t = ctx.currentTime;
@@ -6716,6 +6811,13 @@
         } catch (e) { /* sem áudio disponível: o arrasto segue silencioso */ }
       }
       function updateDragTone(freq) {
+        // ROTA NATIVA DE SOM (v136): o deslize do arrasto é da
+        // casca — a página só posta a frequência nova.
+        if (kommaNativeSound()) {
+          if (!dragTone) return;
+          nativeSoundPost({ acao: "arrastoAtualizar", freq: freq });
+          return;
+        }
         if (!dragTone || !audioCtx) return;
         var t = audioCtx.currentTime;
         dragTone.oscs.forEach(function (entry) {
@@ -6726,6 +6828,12 @@
       function stopDragTone() {
         if (dragIdleTimer) { clearTimeout(dragIdleTimer); dragIdleTimer = null; }
         if (!dragTone) return;
+        // ROTA NATIVA DE SOM (v136): quem para o arrasto é a casca.
+        if (kommaNativeSound()) {
+          dragTone = null;
+          nativeSoundPost({ acao: "arrastoParar" });
+          return;
+        }
         var nodes = dragTone; dragTone = null;
         if (!audioCtx) return;
         var t = audioCtx.currentTime;
@@ -7432,18 +7540,12 @@
       function reactivateHeldCapture() {
         cancelPendingExitSuspend(); // voltou dentro da janela da saída: o contexto não dorme
         if (!streamAlive()) return false;
-        // Entrar no afinador encerra o tom dos cartões do Lá da
-        // tela inicial: ele é só da escolha e não atravessa a
-        // entrada (o tom de corda, de chave "midi:…", segue o
-        // caminho de sempre e não é tocado aqui). O
-        // toneSwitching segura a readquisição automática que o
-        // stopTone dispararia — quem religa as trilhas é a
-        // reativação logo abaixo.
-        if (toneNodes && playingKey && playingKey.indexOf("qa:") === 0) {
-          toneSwitching = true;
-          stopTone(true);
-          toneSwitching = false;
-        }
+        // REGRA NOVA (v136): entrar no afinador NÃO para tom
+        // nenhum — nem o dos cartões do Lá da tela inicial
+        // (chave "qa:…") nem o de corda: o tom atravessa a
+        // entrada e segue soando, a análise segue pausada pelas
+        // leituras de toneNodes de sempre, e quem desliga o tom
+        // é o toque no cartão dele.
         micReleasedForTone = false;
         enableMicTracks();
         ensureCtx();
@@ -7530,6 +7632,10 @@
          trilha assentada. Sem evidência de morte, nada é redisparado:
          um tom saudável nunca ganha um segundo ataque. */
       function refireTone() {
+        // ROTA NATIVA DE SOM (v136): quem cuida de interrupção na
+        // rota nativa é a casca — redisparar pela página
+        // reatacaria o tom à toa.
+        if (kommaNativeSound()) return;
         if (!toneNodes || !playingKey || !playingFreq) return;
         var freq = playingFreq, key = playingKey;
         startTone(freq, key); // stopTone curto interno + tom novo sobre o contexto assentado
@@ -8197,7 +8303,12 @@
          ao voltar à tela de escolha, via returnToChoice: o toque
          seguinte no diapasão reativa a mesma captura, sem
          getUserMedia e sem InvalidStateError. */
-      function stopListeningForLeave(deferSuspend) {
+      function stopListeningForLeave(deferSuspend, keepTone) {
+        // keepTone (v136, regra nova): nas trocas de tela INTERNAS
+        // (ida ao metrônomo, volta à escolha) a pausa é só da
+        // escuta e NÃO para o tom — trocar de tela não para o
+        // som. Sem keepTone (segundo plano/saída na rota web), o
+        // tom para como sempre.
         // Qualquer saída de tela cancela a reconferência de volta
         // pendente (v81): com a página fora da vista (ou de volta à
         // escolha), quem manda no estado é este fluxo, nunca um
@@ -8205,7 +8316,7 @@
         cancelModeReturnRecheck();
         if (!listening && !micStream && !micPausedByLeave) return;
         if (listening || micStream) micPausedByLeave = true;
-        if (toneNodes) stopTone(deferSuspend);
+        if (toneNodes && !keepTone) stopTone(deferSuspend);
         pauseListeningKeepCapture(deferSuspend);
         freqHistory = [];
         if (micPausedByLeave) setWaitingInvite();
@@ -8260,6 +8371,14 @@
         micSource = null;
         micGain = null;
         analyser = null;
+        // SOM NATIVO (v136): na saída DE VERDADE da página, o tom
+        // nativo para junto — paridade com o metroStop() acima:
+        // como o som web morre com o contexto, o da casca recebe
+        // o tomParar aqui. (A reconstrução sequenciada da casca
+        // NÃO passa por esta função — ela usa o
+        // __kommaReleaseForExit — então o som sobrevive à
+        // reconstrução e a página nova reconcilia pelo retrato.)
+        if (kommaNativeSound() && toneNodes) stopTone(true);
         // Nós que viviam no contexto que vai fechar: descartados.
         toneNodes = null;
         playingKey = null;
@@ -8309,13 +8428,17 @@
       window.__kommaReleaseForExit = function () {
         // ROTA NATIVA (v132): não há captura WEB pra soltar, então
         // nada de liberação nem de reconstrução pedida (o retorno
-        // é false) — o clique do metrônomo para, o motor nativo
-        // recebe o "parar" e a escuta segue ARMADA: na volta ao
+        // é false) — com o som WEB o clique do metrônomo para
+        // (metroStop); com o som NATIVO (v136) NADA para, porque
+        // esta função é chamada quando o app vai pra segundo
+        // plano e a reprodução é da casca (segundo plano e tela
+        // bloqueada são dela). O motor de captura nativo recebe
+        // o "parar" e a escuta segue ARMADA: na volta ao
         // primeiro plano, o "iniciar" é re-postado pelo
         // visibilitychange/pageshow, sem tela de escolha no meio.
         if (kommaNativeCapture()) {
           try {
-            metroStop();
+            if (!kommaNativeSound()) metroStop();
             if (nativeArmed) nativeMicPost("parar");
           } catch (e) { /* melhor esforço: nunca lança pra casca */ }
           return false;
@@ -8323,23 +8446,31 @@
         var hadCapture = false;
         try {
           hadCapture = !!(micStream || micSource || analyser || listening);
-          metroStop();
+          // SOM NATIVO (v136): idem ao ramo da captura nativa —
+          // com a reprodução na casca, o segundo plano não para
+          // som nenhum; sem ela, o clique para como sempre.
+          if (!kommaNativeSound()) metroStop();
           stampCaptureRelease();
           resetMicStateForBfcache();
         } catch (e) { /* liberação é melhor esforço: nunca lança pra casca */ }
         return hadCapture;
       };
 
-      /* Volta à tela de escolha (botão "k" no canto do visor): para
-         um tom que esteja tocando e PAUSA a escuta mantendo a
-         captura viva — a mesma pausa de stopListeningForLeave:
-         análise parada, trilhas desativadas, sem parar trilha nem
-         fechar contexto — e o visor volta a mostrar os dois ícones,
-         que é a tela de entrada da página.
-         micPausedByLeave marcado ANTES de parar o tom impede que
-         a escuta desativada pelo tom seja reativada no meio do
-         caminho (o reacquireMicAfterTone do stopTone respeita a
-         flag e não religa captura nenhuma durante a saída); daí
+      /* Volta à tela de escolha (botão "k" no canto do visor):
+         PAUSA a escuta mantendo a captura viva — a mesma pausa de
+         stopListeningForLeave: análise parada, trilhas
+         desativadas, sem parar trilha nem fechar contexto — e o
+         visor volta a mostrar os dois ícones, que é a tela de
+         entrada da página. O TOM NÃO PARA (v136, regra nova do
+         Jonas: trocar de tela dentro do app/site não para o som
+         em nenhuma rota): a pausa vai com keepTone e o tom segue
+         soando na escolha — o cartão dele mostra o estado pelo
+         refreshPlayingUI de sempre, e quem o desliga é o toque
+         nele.
+         micPausedByLeave marcado ANTES da pausa impede que a
+         escuta desativada pelo tom seja reativada no meio do
+         caminho (o reacquireMicAfterTone respeita a flag e não
+         religa captura nenhuma durante a saída); daí
          em diante: tocar no diapasão reativa a captura
          mantida (sem pedido novo) e tocar no metrônomo abre o
          metrônomo.
@@ -8356,10 +8487,11 @@
          a pausa agenda como sempre (o agendamento é o que separa
          o suspend do fade), mas o cancelPendingExitSuspend logo
          em seguida o neutraliza e o contexto segue ACORDADO na
-         tela de escolha. A sequência de saída do som se mantém só
-         com o fade curto do tom (120 ms, stopTone(true)) — com o
-         contexto acordado, o fade toca até o fim, sem corte seco
-         e sem chiado. E se mesmo assim a captura voltar muda, a
+         tela de escolha. E NENHUM TOM PARA AQUI (v136, regra
+         nova): a pausa da escuta vai com keepTone — o tom que
+         estiver soando segue soando na tela de escolha, sem fade
+         nenhum, e quem o desliga é o toque no cartão dele. E se
+         mesmo assim a captura voltar muda, a
          vigia de silêncio da volta (v72, ver
          checkMicSilenceWatchdog) a derruba e readquire uma vez. */
       function returnToChoice() {
@@ -8369,9 +8501,8 @@
         cancelModeReturnRecheck();
         buzz([18, 35, 18]); // troca de modo: pulso de confirmação (v77)
         micPausedByLeave = true;
-        if (toneNodes) stopTone(true);
         if (kommaNativeCapture()) stopNativeListening(); // rota nativa (v132): sair do afinador posta o "parar" da casca
-        stopListeningForLeave(true);
+        stopListeningForLeave(true, true);
         cancelPendingExitSuspend(); // v72: o suspend agendado da saída NÃO vale na tela de escolha — o contexto segue acordado, igual ao metrônomo
         micNeedsTap = true;
         micReleasedForTone = false;
@@ -8436,18 +8567,14 @@
       /* Arma a escuta nativa: o equivalente, nesta rota, de toda
          a chegada de um stream web — flags no mesmo estado de
          uma escuta web recém-armada, mostrador no repouso e o
-         "iniciar" postado pra casca. O tom dos cartões do Lá da
-         tela inicial (chave "qa:…") para na entrada, como nas
-         chegadas de captura web; um tom de corda segue tocando
-         e, enquanto ele toca, as leituras nativas são ignoradas
-         (a análise pausa com tom, igual ao loop web). */
+         "iniciar" postado pra casca. NENHUM tom para na entrada
+         (v136, regra nova): o tom — dos cartões do Lá da tela
+         inicial ou de corda — atravessa a entrada e segue
+         soando; enquanto ele toca, as leituras nativas são
+         ignoradas (a análise pausa com tom, igual ao loop web),
+         e quem desliga o tom é o toque no cartão dele. */
       function startNativeListening() {
         cancelPendingExitSuspend(); // retomada da escuta (v60): nenhum suspend agendado pode cair depois dela
-        if (toneNodes && playingKey && playingKey.indexOf("qa:") === 0) {
-          toneSwitching = true;
-          stopTone(true);
-          toneSwitching = false;
-        }
         nativeArmed = true;
         listening = true;
         micEverGranted = true; // nesta rota, a "concessão" é a captura nativa armada: os caminhos que a leem (volta do metrônomo, tom) se comportam como com a captura web concedida
@@ -8516,6 +8643,360 @@
           if (!noteShown) buzz([30, 45, 30]); // "achei": primeira nota detectada após o silêncio (v77)
           updateDisplay(sorted[Math.floor(sorted.length / 2)]);
         }
+      };
+
+      /* ================= v136 (pedidos do Jonas, 2026-12-13) =================
+         (1) REPRODUÇÃO DELEGADA À CASCA (VM49): quando o app tem
+         som NATIVO, ele injeta window.__kommaSomNativo = true a
+         cada "pronto" — e quem TOCA passa a ser a PRÓPRIA casca:
+         os tons de referência, o tom contínuo do arrasto do Lá e
+         os cliques do metrônomo são gerados por ela (é o que faz
+         o som sobreviver ao segundo plano e à tela bloqueada,
+         com o cartão de reprodução no bloqueio). A página comanda
+         pelo canal de sempre (kommaPost, { tipo: "somNativo",
+         acao: ... }) e REFLETE o estado que a casca devolve pelos
+         ganchos __kommaBatidaNativa, __kommaControleRemoto e
+         __kommaEstadoSomNativo — ver a seção ROTA NATIVA DE SOM
+         logo abaixo. Sem a flag (site no navegador ou moldura
+         antiga), a rota web de som segue EXATAMENTE como sempre:
+         WebAudio na página. O clique de interface e os sons
+         curtos NÃO são delegados: seguem WebAudio na página nas
+         duas rotas.
+         (2) REGRA NOVA — TROCAR DE TELA NÃO PARA O SOM (as DUAS
+         rotas; pedido do Jonas, que testou a VM49+VP135 e viu o
+         som parar ao trocar de tela/bloquear): dentro do
+         app/site, sair do metrônomo, abrir o metrônomo ou os
+         Ajustes e voltar à tela de escolha NÃO param nem o
+         clique nem tom nenhum — nem o tom dos cartões do Lá ao
+         ENTRAR no afinador. O som só para por comando explícito:
+         o botão tocar/parar, o toque de desligar no cartão do
+         tom, o controle da tela de bloqueio, a reinicialização
+         ou a saída de verdade da página. Na rota WEB, o segundo
+         plano e a saída seguem parando o som (limite da
+         plataforma: a página suspensa não toca) — a regra nova
+         vale pra navegação INTERNA.
+         (3) GEOMETRIA DO CABEÇALHO UNIFICADA (pedido do Jonas —
+         segunda passada da v136): o "k" tem UMA âncora só —
+         top: 10px, left: 12px, caixa de 44×44, a da regra
+         compartilhada .brand-k-btn — nas quatro telas e nos
+         três formatos: saíram TODOS os offsets próprios do
+         #settingsHomeBtn (os left/top por formato recalculados
+         na v135), e o conteúdo de cada cabeçalho não empurra
+         o "k" (ele é absoluto em todas as telas). O canto
+         direito espelha a âncora (top: 10px, right: 12px,
+         44×44): o botão circular dos Ajustes volta aos 44×44
+         do botão-gêmeo, com a seta de 22px — ele só existe na
+         web; no app segue fora (v134), diferença de AMBIENTE,
+         não de tela. O título "Ajustes" (font-size de 25px
+         intacto — v135, item 11) centra na MESMA linha de
+         centro da fileira: caixa de 44px com o topo a 10px do
+         topo do painel em todo formato (o margin-top por
+         formato só compensa o padding-top do painel). E o
+         topo do cartão Som pousa a 62px do topo do painel nos
+         três formatos — as fórmulas do topo da folha de
+         Atalhos acompanham (+62px em todas). Medição no
+         render, antes/depois, nas quatro telas e em quatro
+         viewports (retrato, retrato baixo, paisagem compacta
+         e desktop): os desvios do "k" dos Ajustes contra as
+         telas de visor eram de −5 a −12px e fecharam em Δ0;
+         idem pro centro do título (era −8 a +4) e pro botão
+         circular (era 40×40, colado à borda direita do painel).
+         EXCEÇÕES CONSCIENTES: (a) NÃO há número de BPM no
+         cabeçalho do metrônomo — desde a v76 o dial é limpo,
+         sem número, e o BPM mora na pílula da faixa
+         intermediária, cuja linha de centro é a da própria
+         faixa (v135, item 6); criar o elemento mudaria o
+         desenho aprovado e sai do pedido ("nenhuma outra
+         mudança"); (b) na Início em retrato, o topo do bloco
+         dos cartões do Lá é ditado pela coluna flexível do
+         visor (a .side-col absorve a altura que sobra), não
+         pela fileira — estrutura da tela, não desalinhamento
+         (na paisagem e no desktop o bloco ocupa a coluna
+         inteira e o topo dele É o topo do contêiner, como o
+         cartão do visor); (c) nas telas de visor a fileira
+         mora DENTRO do primeiro cartão (o topo do cartão é o
+         topo do contêiner e a fileira fica a 10px dele) e nos
+         Ajustes ela mora sobre o fundo, com o primeiro cartão
+         8px abaixo do fim da fileira — esqueletos diferentes
+         por desenho; dentro de cada esqueleto, a geometria
+         agora é uma só em todos os formatos. */
+
+      /* ===== ROTA NATIVA DE SOM (v136 — reprodução delegada à casca) =====
+         Contrato com a casca (moldura VM49): quando o app tem
+         reprodução NATIVA, ele injeta window.__kommaSomNativo =
+         true a cada "pronto". Nessa rota, quem gera os tons e os
+         cliques do metrônomo é a PRÓPRIA casca — a página nunca
+         cria oscilador nem agenda clique: ela COMANDA pelo canal
+         de sempre (kommaPost), postando
+         { tipo: "somNativo", acao: ... }:
+         - tomTocar { freq, rotulo, detalhe }: começa o tom de
+           referência; rotulo é o título do cartão da tela de
+           bloqueio e detalhe, a linha secundária ("" = sem linha);
+         - tomReafinar { freq }: desliza o tom que já toca;
+         - tomParar { rapido }: para o tom — rapido=true é o fade
+           de 120 ms do stopTone(true) web; false, o de 250 ms;
+         - arrastoTocar { freq } / arrastoAtualizar { freq } /
+           arrastoParar { }: o tom contínuo do arrasto do slider
+           do Lá;
+         - metroConfig { bpm, num, den, padrao, acentos, titulo,
+           detalhe }: a configuração VIVA do metrônomo — a casca a
+           lê a cada passo do agendador dela, então a página a
+           reposta a cada mudança (syncNativeMetroConfig);
+         - metroTocar { } / metroParar { }: liga/desliga o clique.
+         E a casca devolve o estado por três ganchos:
+         - window.__kommaBatidaNativa({ batida, nivel, sub,
+           muda }): cada passo que soou (só chega em primeiro
+           plano) — entra no MESMO pulso visual da fila web
+           (metroVisualPulse): batida = índice no compasso, nivel
+           = nível de acento, sub = passo de subdivisão que soou,
+           muda = passo principal que NÃO soou (o "silent" da
+           fila);
+         - window.__kommaControleRemoto({ fonte, acao, freq,
+           rotulo }): comando da tela de bloqueio (fonte "metro" |
+           "tom", acao "pausar" | "tocar") — a página só REFLETE o
+           estado, sem recomandar som nenhum (quem mandou foi a
+           casca);
+         - window.__kommaEstadoSomNativo({ metroTocando, tom }):
+           o RETRATO do som da casca (tom = { freq, rotulo } ou
+           null), no "pronto" e a cada volta ao primeiro plano —
+           a página reconcilia o visual com o estado real, também
+           sem postar comando de som.
+         O ESPELHO DO TOM (nativeTone): a página guarda
+         { freq, key, rotulo, sounding } do tom que a casca está
+         tocando — e, enquanto ele SOOA, toneNodes recebe o
+         SENTINELA NATIVE_TONE_NODES: é ele que mantém
+         verdadeiras, sem editar nenhuma delas, as ~30 leituras
+         de toneNodes espalhadas pela página (análise pausada com
+         tom, releaseMicForTone, vigias, visor). O espelho é
+         PERSISTIDO (localStorage, chave "komma-native-tone-v1",
+         JSON { freq, key, rotulo, sounding }) a cada mudança: é
+         dele que a reconciliação recupera a CHAVE do tom
+         (storedKeyFor) quando a página renasce por cima de um
+         som que a casca manteve. SEM a flag (rota web), NADA
+         muda: a flag é lida na hora de cada uso, nunca guardada,
+         como a da captura (v132). */
+      function kommaNativeSound() {
+        try { return !!window.__kommaSomNativo; } catch (e) { return false; }
+      }
+      function nativeSoundPost(obj) {
+        var payload = { tipo: "somNativo" };
+        for (var k in obj) { if (Object.prototype.hasOwnProperty.call(obj, k)) payload[k] = obj[k]; }
+        kommaPost(payload);
+      }
+      var NATIVE_TONE_NODES = { native: true }; // sentinela de toneNodes enquanto um tom nativo SOOA
+      var NATIVE_DRAG_NODES = { native: true }; // sentinela de dragTone enquanto o arrasto nativo soa
+      var nativeTone = null;       // espelho do tom na casca: { freq, key, rotulo, sounding }
+      var nativeTonePaused = null; // o tom pausado pelo controle remoto: { freq, key, rotulo } — quem retoma é o "tocar" do controle
+      var NATIVE_TONE_STORE_KEY = "komma-native-tone-v1";
+      /* Grava o espelho persistido a cada mudança do espelho
+         (tom nenhum = chave limpa). Sempre em try/catch: sem
+         armazenamento, a reconciliação cai na reconstrução pela
+         frequência (reconstructNativeToneKey). */
+      function persistNativeToneMirror() {
+        try {
+          if (!window.localStorage) return;
+          if (nativeTone) {
+            window.localStorage.setItem(NATIVE_TONE_STORE_KEY, JSON.stringify({
+              freq: nativeTone.freq, key: nativeTone.key, rotulo: nativeTone.rotulo, sounding: !!nativeTone.sounding
+            }));
+          } else {
+            window.localStorage.removeItem(NATIVE_TONE_STORE_KEY);
+          }
+        } catch (e) { /* armazenamento indisponível: o espelho vive só na memória */ }
+      }
+      function readNativeToneStore() {
+        try {
+          if (!window.localStorage) return null;
+          var raw = window.localStorage.getItem(NATIVE_TONE_STORE_KEY);
+          if (!raw) return null;
+          var o = JSON.parse(raw);
+          return o && typeof o === "object" ? o : null;
+        } catch (e) { return null; }
+      }
+      /* A chave do tom guardada pra frequência dada (a
+         reconciliação usa: a página nova não viu o toque que
+         ligou o tom, mas o espelho persistido viu). */
+      function storedKeyFor(freq) {
+        var o = readNativeToneStore();
+        if (o && Number(o.freq) === Number(freq) && typeof o.key === "string" && o.key) return o.key;
+        return null;
+      }
+      function storedRotuloFor(freq) {
+        var o = readNativeToneStore();
+        if (o && Number(o.freq) === Number(freq) && typeof o.rotulo === "string" && o.rotulo) return o.rotulo;
+        return null;
+      }
+      /* O rótulo do cartão da tela de bloqueio: "Nota · NNN Hz"
+         (ex.: "Lá · 440 Hz") — o nome por extenso da nota mais
+         perto da frequência, no modo de notação vigente. */
+      function toneRotulo(freq, key) {
+        var p = noteParts(Math.round(midiFloatFromFreq(freq)));
+        return p.name + " · " + Math.round(freq) + " Hz";
+      }
+      /* A linha secundária do cartão de bloqueio: os cartões do
+         Lá da tela inicial (chave "qa:") não têm linha; os tons
+         de nota (chave "midi:") levam o nome do instrumento
+         vigente — o texto do botão ativo da barra de
+         instrumentos. */
+      function toneDetalhe(key) {
+        if (!key || key.indexOf("qa:") === 0) return "";
+        var b = document.querySelector(".segmented button[data-inst].active");
+        return b ? String(b.textContent || "").trim() : "";
+      }
+      /* Reserva da reconciliação (sem espelho persistido pra
+         frequência): com o visor em espera, a frequência exata de
+         um cartão do Lá é um tom "qa:" dele; qualquer outra é o
+         tom da nota mais perto, "midi:<midi>". */
+      function reconstructNativeToneKey(freq) {
+        if (displayEl && displayEl.classList.contains("is-waiting")) {
+          var btns = document.querySelectorAll(".qa-btn");
+          for (var i = 0; i < btns.length; i++) {
+            if (Number(btns[i].dataset.a4) === Number(freq)) return "qa:" + freq;
+          }
+        }
+        return "midi:" + Math.round(midiFloatFromFreq(freq));
+      }
+      /* A cauda de visor do stopTone, compartilhada pelos
+         caminhos que encerram o REFLEXO de um tom nativo (o
+         stopTone nativo, a pausa pelo controle remoto e o
+         retrato sem tom): com o tom dos cartões do Lá e o visor
+         já em espera, nada se redesenha; senão, a escuta ativa
+         volta ao repouso e a escuta pausada volta ao convite —
+         exatamente como no stopTone web. */
+      function nativeToneDisplayTail(stoppedKey) {
+        var stoppedQaOnChoice = stoppedKey && stoppedKey.indexOf("qa:") === 0 &&
+          displayEl && displayEl.classList.contains("is-waiting");
+        if (stoppedQaOnChoice) { /* visor já em espera: nada a redesenhar */ }
+        else if (listening) setDisplayIdle();
+        else if (micNeedsTap || micPausedByLeave) setWaitingInvite();
+      }
+      /* Reposta a configuração VIVA do metrônomo pra casca (ela a
+         lê a cada passo do agendador dela): chamada ao fim de
+         cada mudança de BPM, acentos, subdivisão e fórmula — e é
+         no-op fora da rota nativa (a função se protege pela
+         flag). padrao é a figura de subdivisão vigente (array de
+         0/1, passo 0 = a própria batida) e acentos tem
+         EXATAMENTE num entradas, na codificação da página
+         (0=muda, 1=fraca, 2=média, 3=forte). */
+      function syncNativeMetroConfig() {
+        if (!kommaNativeSound()) return;
+        var accents = [];
+        for (var i = 0; i < metro.num; i++) accents.push(metro.accents[i] || 0);
+        nativeSoundPost({
+          acao: "metroConfig",
+          bpm: metro.bpm,
+          num: metro.num,
+          den: metro.den,
+          padrao: SUBDIVS[metro.sub].pattern.slice(),
+          acentos: accents,
+          titulo: T.dockMetro + " · " + metro.bpm + " BPM",
+          detalhe: metro.num + "/" + metro.den
+        });
+      }
+      /* REFLEXO do metrônomo (controle remoto e retrato): a casca
+         já ligou/desligou o som — a página só acerta o estado e o
+         botão, sem buzz e sem postar comando nenhum. */
+      function reflectMetroPlaying(on) {
+        metro.playing = !!on;
+        metroQueue = [];
+        if (metroPlayBtn) {
+          metroPlayBtn.classList.toggle("playing", !!on);
+          metroPlayBtn.setAttribute("aria-label", on ? T.stop : T.play);
+        }
+        if (!on) {
+          var beats = el("metroBeats");
+          if (beats) {
+            var ch = beats.children;
+            for (var i = 0; i < ch.length; i++) ch[i].classList.remove("now");
+          }
+        }
+      }
+      /* Batida devolvida pela casca (só chega em primeiro plano):
+         entra no pulso visual pelo mesmo caminho da fila web —
+         batida = índice no compasso, nivel = nível de acento,
+         sub = passo de subdivisão que soou, muda = passo
+         principal que NÃO soou (o "silent" da fila). */
+      window.__kommaBatidaNativa = function (d) {
+        if (!kommaNativeSound() || !metro.playing || !d) return;
+        metroVisualPulse(d.batida, d.nivel, { sub: !!d.sub, silent: !!d.muda });
+      };
+      /* Controle da tela de bloqueio: a casca já executou o
+         comando — a página REFLETE o estado, sem postar som
+         nenhum. No tom pausado, o espelho guarda a chave e o
+         rótulo pra retomada pelo "tocar". */
+      window.__kommaControleRemoto = function (cmd) {
+        if (!kommaNativeSound() || !cmd) return;
+        if (cmd.fonte === "metro") {
+          if (cmd.acao === "pausar") reflectMetroPlaying(false);
+          else if (cmd.acao === "tocar") reflectMetroPlaying(true);
+          return;
+        }
+        if (cmd.fonte !== "tom") return;
+        if (cmd.acao === "pausar") {
+          if (!nativeTone || !nativeTone.sounding) return;
+          var pausedKey = nativeTone.key;
+          nativeTone.sounding = false;
+          nativeTonePaused = { freq: nativeTone.freq, key: nativeTone.key, rotulo: nativeTone.rotulo };
+          toneNodes = null;
+          playingKey = null;
+          playingFreq = null;
+          refreshPlayingUI();
+          nativeToneDisplayTail(pausedKey);
+          persistNativeToneMirror(); // grava o espelho com sounding: false
+          return;
+        }
+        if (cmd.acao === "tocar") {
+          var freq = nativeTonePaused ? nativeTonePaused.freq : Number(cmd.freq);
+          if (!freq) return;
+          var key = (nativeTonePaused && nativeTonePaused.key) || storedKeyFor(freq) || reconstructNativeToneKey(freq);
+          var rotulo = cmd.rotulo || (nativeTonePaused && nativeTonePaused.rotulo) || storedRotuloFor(freq) || toneRotulo(freq, key);
+          nativeTone = { freq: freq, key: key, rotulo: rotulo, sounding: true };
+          nativeTonePaused = null;
+          toneNodes = NATIVE_TONE_NODES;
+          playingKey = key;
+          playingFreq = freq;
+          refreshPlayingUI();
+          showToneDisplay(freq);
+          persistNativeToneMirror();
+        }
+      };
+      /* Retrato do som da casca (no "pronto" e a cada volta ao
+         primeiro plano): reconcilia o visual com o estado REAL
+         da casca, sem postar comando de som nenhum — e, no fim,
+         reposta a configuração viva do metrônomo, pra casca
+         reconciliar com a da página. Um espelho PAUSADO não é
+         tocado pelo "tom: null" (o retrato também devolve null
+         pro tom pausado remotamente — quem o retoma é o controle
+         remoto). */
+      window.__kommaEstadoSomNativo = function (st) {
+        if (!kommaNativeSound() || !st) return;
+        reflectMetroPlaying(!!st.metroTocando);
+        if (st.tom) {
+          var freq = Number(st.tom.freq);
+          if (freq > 0 && !(nativeTone && nativeTone.sounding && nativeTone.freq === freq)) {
+            var key = storedKeyFor(freq) || reconstructNativeToneKey(freq);
+            nativeTone = { freq: freq, key: key, rotulo: st.tom.rotulo || toneRotulo(freq, key), sounding: true };
+            nativeTonePaused = null;
+            toneNodes = NATIVE_TONE_NODES;
+            playingKey = key;
+            playingFreq = freq;
+            refreshPlayingUI();
+            showToneDisplay(freq);
+            persistNativeToneMirror();
+          }
+        } else if (nativeTone && nativeTone.sounding) {
+          // O som parou enquanto a página dormia: o espelho
+          // sonoro cai, como no stopTone.
+          var stoppedKey = nativeTone.key;
+          nativeTone = null;
+          toneNodes = null;
+          playingKey = null;
+          playingFreq = null;
+          refreshPlayingUI();
+          nativeToneDisplayTail(stoppedKey);
+          persistNativeToneMirror(); // espelho vazio: limpa o persistido
+        }
+        syncNativeMetroConfig();
       };
 
       function startListening(fromUserTap) {
@@ -8669,16 +9150,12 @@
             // desta captura tiver cortado o tom no meio, ele é
             // redisparado sobre o contexto assentado — o primeiro
             // toque soa a nota, sem toque morto.
-            // EXCEÇÃO: o tom dos cartões do Lá da tela inicial
-            // (chave "qa:…") NÃO atravessa a entrada no afinador —
-            // ele para aqui, na chegada da captura, em vez de ser
-            // preservado como o tom de corda acima.
-            if (toneNodes && playingKey && playingKey.indexOf("qa:") === 0) {
-              toneSwitching = true;
-              stopTone(true);
-              toneSwitching = false;
-              micReleasedForTone = false;
-            }
+            // REGRA NOVA (v136): NENHUM tom para na chegada da
+            // captura — nem o de corda nem o dos cartões do Lá da
+            // tela inicial (chave "qa:…"): o tom atravessa a
+            // entrada no afinador e segue soando (a análise segue
+            // pausada pelas leituras de toneNodes de sempre), e
+            // quem o desliga é o toque no cartão dele.
             if (toneNodes) { micReleasedForTone = false; releaseMicForTone(); scheduleToneSettleCheck(0); }
             if (!toneNodes) setDisplayIdle();
             startLoop();
@@ -8720,6 +9197,17 @@
       }
       document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "hidden" || document.hidden) {
+          // SOM NATIVO (v136): com a reprodução na casca, ir ao
+          // segundo plano NÃO para som nenhum — segundo plano e
+          // tela bloqueada são da casca. Só o MICROFONE pausa: na
+          // captura nativa, o "parar" de sempre; na captura web
+          // com som nativo, a pausa da escuta SEM tocar no tom
+          // (keepTone).
+          if (kommaNativeSound()) {
+            if (kommaNativeCapture()) { if (nativeArmed) nativeMicPost("parar"); }
+            else stopListeningForLeave(true, true);
+            return;
+          }
           metroStop(); // o clique do metrônomo não atravessa a saída da vista
           // ROTA NATIVA (v132): ir ao segundo plano NÃO desarma a
           // escuta nem manda o visor pra tela de escolha — a casca
@@ -8772,7 +9260,13 @@
         if (micPausedByLeave && document.visibilityState === "visible") { micNeedsTap = true; setWaitingInvite(); }
       });
       window.addEventListener("beforeunload", releaseCaptureOnPageExit);
-      document.addEventListener("freeze", stopListeningForLeave);
+      // Congelamento da página: com o som NATIVO (v136), nada
+      // para — a reprodução é da casca; sem ele, a pausa da
+      // escuta de sempre.
+      document.addEventListener("freeze", function () {
+        if (kommaNativeSound()) return;
+        stopListeningForLeave();
+      });
       window.addEventListener("focus", function () { if (!micPausedByLeave) resumeAudio(); });
       // Este handler roda na fase de CAPTURA e é registrado ANTES do
       // unlockAudio (também captura, mais abaixo): dentro do gesto, o
@@ -9450,6 +9944,7 @@
         if (bv) bv.textContent = metro.bpm;
         updateDialArc();
         saveSessionSoon(); // giro do dial, tap tempo e stepper segurado disparam sem parar: a escrita coalesce
+        syncNativeMetroConfig(); // v136: a casca lê a config viva a cada passo — BPM novo postado na hora (no-op na web)
       }
 
       /* ---------- Feedback tátil do andamento (pedido do Jonas):
@@ -9771,6 +10266,14 @@
         var silent = !!(opts && opts.silent);
         var cards = el("metroBeats").children;
         for (var i = 0; i < cards.length; i++) cards[i].classList.toggle("now", i === beat);
+        /* PORTA DE TELA FECHADA (v136, regra nova): com a tela do
+           metrônomo FECHADA, só o marcador da batida da vez anda
+           (o laço acima) — sem buzz, sem lanterna e sem clarão.
+           É o que permite o metrônomo tocar "atrás" das outras
+           telas sem vibrar nem piscar durante a afinação. Em
+           v135 este estado (tocando com a tela fechada) era
+           inalcançável; nada muda pro comportamento de antes. */
+        if (!metroOpen) return;
         /* BATIDA NO TATO (v77, força reforçada na v80): cada
            batida que SOA vibra com a força do seu nível — forte =
            o padrão MAIS FORTE disponível [70,45,70,45,110]
@@ -9933,6 +10436,22 @@
       function metroStart() {
         buzz([30, 45, 30, 45, 60]); // ligar o metrônomo: padrão ascendente, distinto do desligar (v77)
         cancelPendingExitSuspend(); // som novo dentro da janela da saída: o contexto não dorme
+        // ROTA NATIVA DE SOM (v136): quem agenda e toca é a casca
+        // — a página posta a configuração viva e o "tocar", e os
+        // pulsos visuais voltam pelo __kommaBatidaNativa. Sem
+        // contexto web, sem ganho web, sem timer e sem laço de
+        // desenho nesta rota.
+        if (kommaNativeSound()) {
+          metro.playing = true;
+          metroBeatIdx = 0;
+          metroSubIdx = 0;
+          metroQueue = [];
+          syncNativeMetroConfig();
+          nativeSoundPost({ acao: "metroTocar" });
+          metroPlayBtn.classList.add("playing");
+          metroPlayBtn.setAttribute("aria-label", T.stop); // o ícone vira o de parar; o nome "Parar" é só do aria-label
+          return;
+        }
         var ctx = ensureCtx();
         if (ctx.state === "suspended" || ctx.state === "interrupted") {
           var p = ctx.resume();
@@ -9962,6 +10481,25 @@
       }
       function metroStop() {
         if (metro.playing) buzz([60, 45, 30]); // desligar: padrão descendente (v77)
+        // ROTA NATIVA DE SOM (v136): quem para é a casca — a
+        // página só posta o "parar" e acerta o botão e os
+        // cartões, como no ramo web (sem o silenciamento de
+        // ganho web, que nesta rota não existe).
+        if (kommaNativeSound()) {
+          metro.playing = false;
+          metroQueue = [];
+          nativeSoundPost({ acao: "metroParar" });
+          if (metroPlayBtn) {
+            metroPlayBtn.classList.remove("playing");
+            metroPlayBtn.setAttribute("aria-label", T.play);
+          }
+          var beatsN = el("metroBeats");
+          if (beatsN) {
+            var chN = beatsN.children;
+            for (var iN = 0; iN < chN.length; iN++) chN[iN].classList.remove("now");
+          }
+          return;
+        }
         if (metroTimer) { clearInterval(metroTimer); metroTimer = null; }
         metro.playing = false;
         metroQueue = [];
@@ -10309,6 +10847,7 @@
               }
               if (next === null) next = cur === 0 ? 3 : cur - 1;
               metro.accents[idx] = next;
+              syncNativeMetroConfig(); // v136: acento novo postado pra casca na hora (no-op na web)
               saveSession();
               playUiClick();
               renderBeats();
@@ -10333,6 +10872,7 @@
           b.innerHTML = subdivIcon(i);
           b.addEventListener("click", function () {
             metro.sub = i;
+            syncNativeMetroConfig(); // v136: subdivisão nova postada pra casca na hora (no-op na web)
             if (metroSubIdx >= SUBDIVS[i].pattern.length) metroSubIdx = 0;
             saveSession();
             playUiClick();
@@ -10351,6 +10891,7 @@
         saveSession();
         renderSigBar();
         renderBeats();
+        syncNativeMetroConfig(); // v136: fórmula nova postada pra casca na hora (no-op na web)
       }
       /* Fórmula de compasso DIRETA na barra de opções: quantidade
          de tempos 1–8 e unidade de tempo 2/4/8/16, selecionáveis
@@ -10581,14 +11122,19 @@
         renderSubBar();
         renderSigBar();
       }
-      /* Abrir o metrônomo: o clique para (se tocava) e a escuta do
-         afinador PAUSA com a captura mantida viva
-         (stopListeningForLeave) — nenhum pedido novo na volta.
-         A pausa é SEQUENCIADA (v59, stopListeningForLeave(true)):
-         um tom soando sai no fade curto de 120 ms e o suspend do
-         contexto é agendado pra 250 ms — antes, a abertura do
-         metrônomo suspendia no mesmo instante e cortava o fade
-         do tom no meio, o mesmo chiado da saída pelo "k". */
+      /* Abrir o metrônomo: NENHUM som para na troca (v136, regra
+         nova do Jonas, pras duas rotas) — nem o clique do
+         metrônomo (que segue tocando atrás das outras telas) nem
+         tom nenhum, nem o dos cartões do Lá da tela inicial: o
+         tom atravessa a troca de tela, e quem o desliga é o toque
+         no cartão dele. A escuta do afinador PAUSA com a captura
+         mantida viva (stopListeningForLeave com keepTone: pausa
+         só a escuta, sem tocar no tom) — nenhum pedido novo na
+         volta. A pausa é SEQUENCIADA (v59,
+         stopListeningForLeave(true, true)): o suspend do contexto
+         é agendado pra 250 ms e cancelado logo em seguida (ver o
+         bloco do contexto acordado, abaixo), pra ele nunca cair
+         sobre o grafo de captura vivo. */
       function openMetronome() {
         if (metroOpen) return;
         // Reconferência da volta em curso (v81, ver
@@ -10600,15 +11146,8 @@
         // página de Ajustes aberta): fecha os Ajustes antes de abrir.
         hideSettingsScreen();
         buzz([18, 35, 18]); // troca de modo: pulso de confirmação (v77)
-        metroStop();
-        // O tom dos cartões do Lá da tela inicial (chave "qa:…")
-        // para ao sair da escolha pro metrônomo — parada explícita
-        // aqui porque a pausa da escuta abaixo retorna cedo quando
-        // a escuta nunca armou (o caso comum de quem só tocou o
-        // Lá na inicial), e o tom não pode atravessar a troca.
-        if (toneNodes && playingKey && playingKey.indexOf("qa:") === 0) stopTone(true);
         if (kommaNativeCapture()) stopNativeListening(); // rota nativa (v132): sair do afinador posta o "parar" da casca
-        stopListeningForLeave(true);
+        stopListeningForLeave(true, true);
         // O CONTEXTO NÃO DORME NO METRÔNOMO (v67 — a causa provável
         // do "track ended"): a pausa acima agenda o suspend pra
         // 250 ms, mas o metrônomo toca pelo MESMO contexto — o
@@ -10760,18 +11299,24 @@
         if (!streamAlive()) reacquireMicOnModeReturn();
         else fallBackToWaitingOnModeReturn();
       }
-      /* Sair do metrônomo SEMPRE para o clique. Pro afinador
-         (toTuner, botão do diapasão): com a captura mantida viva,
-         a escuta reativa na hora, sem pedido; confirmação falha no
-         instante do toque (sem morte confirmada) NÃO cai direto na
-         espera — a reconferência da v81 decide em até ~600 ms;
-         sem captura nenhuma, o visor fica na tela de escolha, como
-         num afinador ainda não iniciado. Pra escolha (botão "k"):
-         o visor volta aos dois ícones e a escuta segue pausada. */
+      /* Sair do metrônomo NÃO para o clique (v136, regra nova do
+         Jonas, pras duas rotas): trocar de tela dentro do
+         app/site nunca para o som — o clique segue tocando atrás
+         da tela de destino, e o som só para por comando
+         explícito (o botão tocar/parar, o toque de desligar do
+         cartão do tom, o controle da tela de bloqueio, a
+         reinicialização ou a saída de verdade da página). Pro
+         afinador (toTuner, botão do diapasão): com a captura
+         mantida viva, a escuta reativa na hora, sem pedido;
+         confirmação falha no instante do toque (sem morte
+         confirmada) NÃO cai direto na espera — a reconferência
+         da v81 decide em até ~600 ms; sem captura nenhuma, o
+         visor fica na tela de escolha, como num afinador ainda
+         não iniciado. Pra escolha (botão "k"): o visor volta aos
+         dois ícones e a escuta segue pausada. */
       function exitMetronome(toTuner) {
         if (!metroOpen) return;
         buzz([18, 35, 18]); // troca de modo: pulso de confirmação (v77)
-        metroStop();
         metroOpen = false;
         metroMain.classList.remove("metro-mode");
         metroScreen.hidden = true;
@@ -10848,6 +11393,7 @@
         metro.sub = 0;
         metro.accents = [3, 1, 1, 1];
         renderMetroAll();
+        syncNativeMetroConfig(); // v136: a config de fábrica postada pra casca (no-op na web)
       }
       // O "k" do afinador: volta à tela de escolha (na escolha, o
       // toque é só o click — já está em casa).
@@ -11020,9 +11566,9 @@
         cancelModeReturnRecheck();
         buzz([18, 35, 18]); // troca de tela: pulso de confirmação (v77)
         // Vindo do metrônomo (o dock nativo troca de aba direto):
-        // o clique para e o modo fecha antes dos Ajustes abrirem.
+        // o modo fecha antes dos Ajustes abrirem — o clique NÃO
+        // para (v136, regra nova): a tela fecha, o som continua.
         if (metroOpen) {
-          metroStop();
           metroOpen = false;
           metroMain.classList.remove("metro-mode");
           metroScreen.hidden = true;
@@ -11070,7 +11616,8 @@
          com o MESMO sequenciamento dos botões "k": playUiClick()
          na hora, ou +150 ms se havia tom soando ou o metrônomo
          tocando antes da troca (o estado é capturado ANTES de
-         openSettings(), que para o metrônomo). Se a primeira
+         openSettings(), pra valer o som de antes da troca — o
+         wasSounding segue valendo pro atraso do clique). Se a primeira
          tentativa não abrir e a retentativa de 300 ms abrir, o
          clique sai nela — uma vez só. Por isso a engrenagem da
          web NÃO clica mais por conta própria (ver o handler dela):
@@ -11597,11 +12144,11 @@
       // chave única do Lá, qualquer segundo toque pararia), e é
       // ela que o showToneDisplay reconhece pra não tirar o
       // visor da espera: a tela inicial não muda em nada.
-      // Ao sair da tela inicial (afinador ou metrônomo), o tom
-      // para — ver openMetronome, reactivateHeldCapture e as
-      // chegadas de captura do startListening e do diapasão —
-      // mas a seleção (a referência) permanece a do último
-      // cartão tocado.
+      // O tom NÃO para ao sair da tela inicial (v136, regra
+      // nova): ele atravessa a ida ao afinador e ao metrônomo e
+      // segue soando até o toque de desligar no cartão dele — e
+      // a seleção (a referência) permanece a do último cartão
+      // tocado.
       document.querySelectorAll(".qa-btn").forEach(function (b) {
         b.addEventListener("click", function () {
           var f = Number(b.dataset.a4);
@@ -11711,15 +12258,10 @@
             // Conferência de assentamento (v70): idem ao
             // startListening — tom cortado pelo nascimento da
             // captura é redisparado; o primeiro toque soa a nota.
-            // EXCEÇÃO: idem ao startListening — o tom dos cartões
-            // do Lá da tela inicial (chave "qa:…") para na entrada
-            // no afinador, sem ser preservado como o tom de corda.
-            if (toneNodes && playingKey && playingKey.indexOf("qa:") === 0) {
-              toneSwitching = true;
-              stopTone(true);
-              toneSwitching = false;
-              micReleasedForTone = false;
-            }
+            // REGRA NOVA (v136): idem ao startListening — NENHUM
+            // tom para na entrada no afinador, nem o dos cartões
+            // do Lá da tela inicial (chave "qa:…"): ele atravessa
+            // a entrada e segue soando, como o tom de corda.
             if (toneNodes) { micReleasedForTone = false; releaseMicForTone(); scheduleToneSettleCheck(0); }
             if (!toneNodes) setDisplayIdle();
             startLoop();
