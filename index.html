@@ -44,7 +44,7 @@
              ("light", "dark" ou "" para automático) pra moldura
              nativa acompanhar, e o atributo data-theme no <html> é
              o que o CSS usa pra sobrepor o prefers-color-scheme. */
-          var savedSettings = { theme: "", vibration: true, lang: "", sound: true, notes: "auto", deviation: "cents", minimal: false, shortcuts: null };
+          var savedSettings = { theme: "", vibration: true, lang: "auto", sound: true, notes: "auto", deviation: "cents", minimal: false, shortcuts: null };
           var savedSession = null;
           try {
             var rawSaved = window.localStorage ? window.localStorage.getItem("komma-settings-v1") : null;
@@ -106,7 +106,7 @@
           var systemLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
           var light = savedSettings.theme === "light" ? true : savedSettings.theme === "dark" ? false : systemLight;
           try {
-            var lp = savedSettings.lang || String(navigator.language || "pt").toLowerCase().split("-")[0];
+            var lp = savedSettings.lang !== "auto" ? savedSettings.lang : String(navigator.language || "pt").toLowerCase().split("-")[0];
             var sup = { pt: 1, en: 1, es: 1, fr: 1, de: 1, it: 1, zh: 1, ja: 1, ko: 1 };
             var lc = sup[lp] ? lp : "en";
             window.__kommaLang = lc;
@@ -404,12 +404,15 @@
       /* Respiro superior com ÁREA SEGURA de verdade (Dynamic Island /
          notch no modo standalone — app adicionado à tela de início — e
          no navegador): o padding-top é o MAIOR entre o respiro atual
-         (14px) e a área segura do topo + 24px de margem. Com
+         (14px) e a área segura do topo + 12px de margem (v138, item
+         8: os cartões vão ATÉ O LIMITE — o respiro além do inset
+         desceu de 24px pra 12px, na escala das margens laterais de
+         14px). Com
          viewport-fit=cover (meta viewport), env(safe-area-inset-top)
          traz a altura real da zona da ilha/status bar, então o
          primeiro cartão (o visor) começa sempre ABAIXO dela, sem
-         encostar na sombra da ilha; sem ilha (inset 0), vale a margem
-         de 24px. A mesma fórmula vale na regra de desktop abaixo.
+         encostar na sombra da ilha; sem ilha (inset 0), vale o piso
+         de 14px. A mesma fórmula vale na regra de desktop abaixo.
          MARGENS UNIFORMES (pedido do Jonas): laterais e parte inferior
          usam a MESMA margem — 14px no celular, 28px no desktop — e o
          topo é a única exceção, mantendo o respiro maior com a área
@@ -465,7 +468,7 @@
            inferior junto do dock: nenhum pixel que a página
            controla fica sem o fundo do tema por baixo. */
         background: var(--bg);
-        padding: max(14px, calc(env(safe-area-inset-top, 0px) + 24px)) 14px 14px;
+        padding: max(14px, calc(env(safe-area-inset-top, 0px) + 12px)) 14px 14px;
         display: flex;
         flex-direction: column;
         gap: 11px;
@@ -876,7 +879,7 @@
          classe .dragging — ver o bloco do arrasto no script).
          Acabamento chapado e fosco: preenchimento sólido, sem
          gradiente, sem reflexo, sem desfoque e sem sombra. */
-      .segmented.seg-inst, .segmented.seg-tun { position: relative; touch-action: none; overflow: hidden; padding: 0; }
+      .segmented.seg-inst { position: relative; touch-action: none; overflow: hidden; padding: 0; }
       /* TIRA ROLÁVEL DA BARRA DE INSTRUMENTOS (pedido do Jonas):
          a barra continua na MESMA caixa (mesmas margens, altura e
          limites, com o relevo de sempre) — quem rola é o conteúdo:
@@ -906,8 +909,8 @@
          script sobre a opção ativa (a largura entra na transição
          junto do transform, pra troca de opção deslizar inteira),
          e as regras :has() abaixo ficam como reserva sem script. */
-      .segmented.seg-inst .seg-lens, .segmented.seg-tun .seg-lens { transition: transform .45s var(--spring), width .45s var(--spring); }
-      .segmented.seg-inst.dragging .seg-lens, .segmented.seg-tun.dragging .seg-lens { transition: none; }
+      .segmented.seg-inst .seg-lens { transition: transform .45s var(--spring), width .45s var(--spring); }
+      .segmented.seg-inst.dragging .seg-lens { transition: none; }
       .seg-lens {
         position: absolute; top: 3px; bottom: 3px; left: 3px; z-index: 0;
         width: calc((100% - 10px) / 3);
@@ -929,7 +932,7 @@
       }
       .segmented.seg-inst:has(> button[data-inst="guitar"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
       .segmented.seg-inst:has(> button[data-inst="chromatic"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
-      .segmented.seg-inst.dragging .seg-lens, .segmented.seg-tun.dragging .seg-lens { transition: none; }
+      .segmented.seg-inst.dragging .seg-lens { transition: none; }
       /* UM COMPONENTE SÓ (pedido do Jonas): a barra de
          instrumento do afinador (Violino | Violão | Cromático) e
          as barras segmentadas dos Ajustes (Tema e Notas) são a
@@ -952,24 +955,13 @@
          na paisagem — ver as media queries junto das regras dos
          Ajustes). A barra de Idioma usa as mesmas medidas de
          texto e respiro (ver .lang-bar button). */
-      .segmented.seg-inst button, .segmented.seg-tun button, .segmented.seg-theme button, .segmented.seg-notes button, .segmented.seg-dev button {
+      .segmented.seg-inst button, .segmented.seg-theme button, .segmented.seg-notes button, .segmented.seg-dev button {
         position: relative; z-index: 1;
         min-height: 42px;
         transition: background .25s var(--spring), color .2s ease, transform .45s var(--spring);
       }
-      .segmented.seg-inst button.active, .segmented.seg-tun button.active, .segmented.seg-theme button.active, .segmented.seg-notes button.active, .segmented.seg-dev button.active { background: transparent; color: var(--text); transform: scale(1.05); }
-      .segmented.seg-inst button.active:active, .segmented.seg-tun button.active:active, .segmented.seg-theme button.active:active, .segmented.seg-notes button.active:active, .segmented.seg-dev button.active:active { transform: scale(1.0); }
-      /* ---------- Tira de afinações (scordaturas, v137) ----------
-         A fileira própria da tira: na coluna do retrato ela é um
-         item flexível como as outras zonas (o vão de 11px do main
-         vale em volta dela); escondida (hidden), não ocupa espaço
-         nenhum. A peça dentro dela é a barra segmentada rolável
-         de sempre (.segmented.seg-tun, nas regras compartilhadas
-         acima e no relevo de barra-cartão). Nas grades (desktop
-         e paisagem) ela mora na área própria "tuning" — ver as
-         regras junto das grades. */
-      .tuning-row { flex: 0 0 auto; min-width: 0; }
-      .tuning-row[hidden] { display: none; }
+      .segmented.seg-inst button.active, .segmented.seg-theme button.active, .segmented.seg-notes button.active, .segmented.seg-dev button.active { background: transparent; color: var(--text); transform: scale(1.05); }
+      .segmented.seg-inst button.active:active, .segmented.seg-theme button.active:active, .segmented.seg-notes button.active:active, .segmented.seg-dev button.active:active { transform: scale(1.0); }
       @media (prefers-color-scheme: light) {
         .seg-lens {
           /* Tema claro, chapado e fosco: só o preenchimento
@@ -1144,7 +1136,6 @@
       main.choice-mode .quick-a { display: flex; }
       main.choice-mode .strings { display: none; }
       main.choice-mode .instrument-row.tuner-zone,
-      main.choice-mode .tuning-row.tuner-zone,
       main.choice-mode .controls.tuner-zone { display: none; }
       /* Retrato de celular (a coluna flexível): a GEOMETRIA da
          tela inicial NÃO muda (refino do Jonas) — o visor fica
@@ -1703,7 +1694,7 @@
          BPM/tocar e a caixa das batidas), nunca este cartão nem
          o visor. */
       .metro-options { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; height: var(--bottom-card-h); justify-content: center; }
-      .sub-bar { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+      .sub-bar { display: grid; grid-template-columns: repeat(8, minmax(36px, 1fr)); gap: 6px; overflow-x: auto; scrollbar-width: none; }
       .sub-bar-cell {
         border: none; border-radius: 12px; background: var(--bg); color: #ffffff;
         height: 40px; min-height: 40px; cursor: pointer; font-family: inherit; padding: 0; min-width: 0;
@@ -1714,13 +1705,13 @@
       .sub-bar-cell svg { width: 27px; height: 23px; display: block; }
       .sub-bar-cell.active { background: var(--blue); color: #ffffff; }
       .sig-bar { display: flex; align-items: stretch; gap: 6px; }
-      .sig-group { display: flex; gap: 4px; min-width: 0; }
+      .sig-group { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
       .sig-group.nums { flex: 8 1 0; }
       .sig-group.dens { flex: 4 1 0; }
       .sig-bar-opt {
         flex: 1 1 0; border: none; background: var(--bg); color: var(--text-faint);
         font-family: inherit; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums;
-        height: 40px; min-height: 40px; border-radius: 12px; cursor: pointer; padding: 0; min-width: 0;
+        height: 40px; min-height: 40px; border-radius: 12px; cursor: pointer; padding: 0; min-width: 22px;
         transition: transform .12s ease, color .15s ease, background .15s ease;
       }
       .sig-bar-opt:active { transform: scale(0.92); }
@@ -1738,8 +1729,10 @@
          a lente é selecionada pelo clique do botão dela. Em
          repouso a lente desliza com a mesma mola das barras dos
          Ajustes; durante o arrasto a transição sai (classe
-         .dragging no contêiner, como nas irmãs). As três barras
-         não transbordam: não há rolagem de borda nelas. */
+         .dragging no contêiner, como nas irmãs). Desde a v138
+         (item 4) as três barras também ROLAM quando a soma das
+         células mínimas excede a largura: ver o bloco v138 no
+         fim da folha e o autoTick do arrasto no script. */
       .sub-bar, .sig-group { position: relative; touch-action: none; }
       .bar-lens {
         position: absolute; top: 0; bottom: 0; left: 0; z-index: 0;
@@ -1838,7 +1831,7 @@
         main {
           max-width: none;
           width: 100%;
-          padding: max(24px, calc(env(safe-area-inset-top, 0px) + 24px)) 28px 28px;
+          padding: max(24px, calc(env(safe-area-inset-top, 0px) + 12px)) 28px 28px;
           display: grid;
           grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
           grid-template-areas:
@@ -1873,26 +1866,6 @@
         .meter { margin-top: 32px; }
         .meter-track, .trace-track { height: 44px; border-radius: var(--symbol-round); }
         .instrument-row { grid-area: topcontrols; }
-        /* Tira de afinações na grade (v137): área própria
-           "tuning" entre os controles do topo e as cordas. A
-           grade só ganha a quarta linha quando a tira está
-           VISÍVEL (sem o atributo hidden) e a tela é a do
-           afinador — nos modos metrônomo e ajustes e com a
-           tira escondida, a grade é EXATAMENTE a de sempre
-           (três linhas), pra nenhum outro instrumento ou modo
-           mudar de geometria. Na tela de escolha a tira some
-           pela regra choice-mode e a caixa das cordas segue
-           ocupando a coluna inteira (grid-area 1 / 2 / -1 / 3
-           cobre as quatro linhas do mesmo jeito). */
-        .tuning-row { grid-area: tuning; }
-        main:not(.metro-mode):not(.settings-mode):has(> .tuning-row:not([hidden])) {
-          grid-template-areas:
-            "side topcontrols"
-            "side tuning"
-            "side strings"
-            "side controls";
-          grid-template-rows: auto auto 1fr auto;
-        }
         /* Sem a altura fixa de 208px do celular: no desktop a área das cordas
            ocupa a linha flexível inteira, alinhada ao visor. */
         .strings-viewport { grid-area: strings; max-height: none; height: auto; }
@@ -1966,19 +1939,6 @@
         }
         .side-col { grid-area: side; align-self: stretch; }
         .instrument-row { grid-area: topcontrols; gap: 8px; }
-        /* Tira de afinações na grade da paisagem (v137): a
-           mesma acomodação do desktop — área própria "tuning"
-           e a quarta linha só com a tira visível na tela do
-           afinador (ver a nota junto da grade de desktop). */
-        .tuning-row { grid-area: tuning; }
-        main:not(.metro-mode):not(.settings-mode):has(> .tuning-row:not([hidden])) {
-          grid-template-areas:
-            "side topcontrols"
-            "side tuning"
-            "side strings"
-            "side controls";
-          grid-template-rows: auto auto 1fr auto;
-        }
         .strings-viewport { grid-area: strings; height: auto; max-height: none; }
         /* Tela de escolha na paisagem: o bloco dos quatro cartões
            do Lá ocupa a coluna da direita INTEIRA — as três
@@ -2576,7 +2536,7 @@
          borda inferior da viewport (bottom: 0, por baixo da área
          do Dock) e TOPO alinhado ao topo do cartão de SOM, o
          primeiro cartão dos Ajustes. A fórmula do top soma o
-         respiro superior do main (max(14px, área segura + 24px))
+         respiro superior do main (max(14px, área segura + 12px))
          com 62px — o padding-top do painel (8) + a margem do
          título (2) + a faixa do título (44) + o vão (8) até o
          topo do cartão Som. Desde a v136 (fileira do cabeçalho
@@ -2595,7 +2555,7 @@
          13, no script). */
       .sc-sheet-wrap {
         position: fixed; left: 0; right: 0; bottom: 0;
-        top: calc(max(14px, calc(env(safe-area-inset-top, 0px) + 24px)) + 62px);
+        top: calc(max(14px, calc(env(safe-area-inset-top, 0px) + 12px)) + 62px);
         z-index: 1;
         visibility: hidden; pointer-events: none;
       }
@@ -2640,9 +2600,10 @@
       /* Rodapé discreto: o Instagram do Komma e a assinatura. */
       /* RODAPÉ (pedido do Jonas): as três linhas — KOMMA,
          @komma.tuner e o crédito com a versão. O vão entre o
-         KOMMA e o Instagram é o gap de 9px abaixo e NÃO muda;
-         o KOMMA fica exatamente onde está. Só o vão entre o
-         Instagram e o crédito é MENOR: o crédito sobe 10px por
+         KOMMA e o Instagram é o gap de 4px abaixo (v138, item
+         6: o rodapé inteiro encolheu); o KOMMA fica exatamente
+         onde está. Só o vão entre o
+         Instagram e o crédito é MENOR: o crédito sobe 7px por
          margin-top negativo (ver .settings-credit), então as
          duas linhas de baixo ficam mais próximas uma da outra
          sem mover nenhuma das duas linhas de cima.
@@ -2654,8 +2615,8 @@
          preto que resta da página, sem colar no fim da página
          nem logo abaixo do cartão. */
       .settings-footer {
-        margin-top: auto; margin-bottom: auto; padding-top: 4px;
-        display: flex; flex-direction: column; align-items: center; gap: 6px;
+        margin-top: auto; margin-bottom: auto; padding-top: 2px;
+        display: flex; flex-direction: column; align-items: center; gap: 4px;
       }
       /* Assinatura KOMMA do rodapé: a palavra como na capa do PDF
          do plano de lançamento — Bricolage Grotesque ExtraBold
@@ -2674,26 +2635,26 @@
       .settings-wordmark {
         font-family: "Bricolage Grotesque", sans-serif;
         font-weight: 800;
-        font-size: 17px;
+        font-size: 13px;
         letter-spacing: -0.02em;
         line-height: 1;
         color: var(--text);
         padding-bottom: 0;
       }
       .settings-ig {
-        display: inline-flex; align-items: center; gap: 7px;
+        display: inline-flex; align-items: center; gap: 6px;
         color: var(--text-dim); text-decoration: none;
-        font-size: 13.5px; font-weight: 600; min-height: 26px; padding: 2px 10px;
+        font-size: 11.5px; font-weight: 600; min-height: 22px; padding: 1px 8px;
       }
       .settings-ig svg { width: 17px; height: 17px; display: block; flex: 0 0 auto; }
       .settings-ig:active { opacity: 0.6; }
-      .settings-credit { font-size: 12px; color: var(--text-faint); line-height: 1.2; display: flex; align-items: baseline; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: -10px; }
+      .settings-credit { font-size: 10.5px; color: var(--text-faint); line-height: 1.2; display: flex; align-items: baseline; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: -7px; }
       /* Selo das versões (VP da página · VM da moldura): linha
          própria ABAIXO do crédito, no mesmo cinza discreto das
          demais linhas do rodapé; nasce escondido e só aparece
          quando ao menos uma das versões é conhecida — a da
          página sempre é (ver renderKommaVersions no script). */
-      .settings-version { font-size: 11px; color: var(--text-faint); line-height: 1.2; }
+      .settings-version { font-size: 10px; color: var(--text-faint); line-height: 1.2; }
       .settings-version[hidden] { display: none; }
       @media (min-width: 900px) {
         /* Desktop: no modo ajustes a coluna lateral ocupa a grade
@@ -2726,14 +2687,13 @@
         .settings-label { line-height: 1.1; }
         .settings-sub { line-height: 1.1; margin-top: 0; }
         .settings-item .segmented, .settings-item .lang-bar { margin-top: 4px; }
-        .dev-head { margin-top: 4px; }
         .lang-bar button { min-height: 34px; }
         .settings-item .segmented button { min-height: 34px; }
         /* Barra de instrumento na mesma altura compacta das
            barras dos Ajustes neste layout (a mesma peça). */
-        .segmented.seg-inst button, .segmented.seg-tun button { min-height: 34px; }
+        .segmented.seg-inst button { min-height: 34px; }
         .settings-reset, .settings-action { height: 38px; min-height: 38px; }
-        .settings-footer { padding-top: 2px; gap: 4px; }
+        .settings-footer { padding-top: 1px; gap: 3px; }
       }
       @media (orientation: landscape) and (max-height: 540px) {
         /* Paisagem de telefone: DUAS COLUNAS de cartões (pedido do
@@ -2775,15 +2735,14 @@
         .settings-sub { line-height: 1.1; margin-top: 0; }
         .settings-item .segmented, .settings-item .lang-bar { margin-top: 3px; }
         .settings-item .segmented { padding: 2px; }
-        .dev-head { margin-top: 4px; }
-        .segmented.seg-theme button, .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-inst button, .segmented.seg-tun button { min-height: 34px; font-size: 13.5px; }
+        .segmented.seg-theme button, .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-inst button { min-height: 34px; font-size: 13.5px; }
         .lang-bar button { min-height: 34px; font-size: 13.5px; padding: 0 10px; }
         .settings-reset, .settings-action { height: 34px; min-height: 34px; }
         /* Rodapé em LINHA ÚNICA na paisagem (v137, item 11):
            os mesmos quatro itens (marca, Instagram, crédito,
            versão) lado a lado, centrados — é o que devolve a
            altura da pilha vertical e faz a tela caber fixa. */
-        .settings-footer { flex: 0 0 100%; padding-top: 0; gap: 14px; flex-direction: row; justify-content: center; align-items: center; }
+        .settings-footer { flex: 0 0 100%; padding-top: 0; gap: 10px; flex-direction: row; justify-content: center; align-items: center; }
         .settings-footer > * { white-space: nowrap; }
         .settings-credit { margin-top: 0; }
       }
@@ -3039,7 +2998,7 @@
          consolidada acima, SEM sombra pra dentro. Os botões
          de dentro das barras seguem chapados, como já eram:
          o relevo é da barra-cartão, não do conteúdo. */
-      .segmented.seg-inst, .segmented.seg-tun, .octave-pill, #metroScreen .segmented {
+      .segmented.seg-inst, .octave-pill, #metroScreen .segmented {
         box-shadow: var(--relief-sm);
       }
       /* O aperto AFUNDA: sombra projetada curta e sombra
@@ -3974,10 +3933,10 @@
       }
       /* (12) TOPO DA FOLHA POR FORMATO: a fórmula base (junto
          da regra do .sc-sheet-wrap) cobre o retrato e o retrato
-         baixo (respiro do main max(14px, área segura + 24px) +
+         baixo (respiro do main max(14px, área segura + 12px) +
          painel 8 + margem do título 2 + título 44 + vão 8 =
          +62px). No DESKTOP o respiro do main é max(24px, área
-         segura + 24px), o painel tem 14px de topo e a margem
+         segura + 12px), o painel tem 14px de topo e a margem
          do título é −4px: 14 − 4 + 44 + 8 = +62px. Na
          PAISAGEM compacta o respiro do main é max(10px, área
          segura), o painel tem 5px de topo, a margem do título
@@ -3987,7 +3946,7 @@
          todos — página inteira. */
       @media (min-width: 900px) {
         .sc-sheet-wrap {
-          top: calc(max(24px, calc(env(safe-area-inset-top, 0px) + 24px)) + 62px);
+          top: calc(max(24px, calc(env(safe-area-inset-top, 0px) + 12px)) + 62px);
         }
       }
       @media (orientation: landscape) and (max-height: 540px) {
@@ -4034,7 +3993,6 @@
       .segmented.seg-dev.dragging .seg-lens { transition: none; }
       .segmented.seg-dev .seg-lens { width: calc((100% - 8px) / 2); }
       .segmented.seg-dev:has(> button[data-dev-val="kommas"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
-      .dev-head { margin-top: 8px; }
       .segmented.seg-notes .seg-lens { width: calc((100% - 10px) / 3); }
       .segmented.seg-notes:has(> button[data-notes-val="letters"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
       .segmented.seg-notes:has(> button[data-notes-val="solfege"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
@@ -4078,6 +4036,55 @@
         top: 15px; right: 0;
       }
       .settings-back-btn svg { width: 18px; height: 18px; }
+
+      /* ================= v138 (pedidos do Jonas, 2026-12-13) =================
+         (2) ALTURAS IGUAIS NO CARTÃO NOTAS: #notesSeg e #devSeg
+         com altura EXPLÍCITA idêntica por formato, derivada da
+         altura vigente da barra de Notas (48px na base, 40px no
+         retrato baixo, 38px na paisagem) — as duas barras deixam
+         de depender da altura que o conteúdo rende em cada
+         aparelho e ficam iguais por construção, com os botões
+         (42px/34px) e a lente (top/bottom 3px, 2px na paisagem)
+         funcionando como sempre dentro da caixa fixa. */
+      .segmented.seg-notes, .segmented.seg-dev { height: 48px; }
+      @media (max-height: 660px) and (orientation: portrait) {
+        .segmented.seg-notes, .segmented.seg-dev { height: 40px; }
+      }
+      @media (orientation: landscape) and (max-height: 540px) {
+        .segmented.seg-notes, .segmented.seg-dev { height: 38px; }
+      }
+      /* (4) BARRAS DO METRÔNOMO ROLÁVEIS: sem barra de rolagem
+         visível nas três (a subdivisão e as duas da fórmula),
+         como nas tiras irmãs — a rolagem é pelo arrasto com
+         zona de borda (autoTick no script). */
+      .sub-bar::-webkit-scrollbar, .sig-group::-webkit-scrollbar { display: none; }
+      /* (5) MODO DE ESCOLHA DE AFINAÇÃO (toque longo): a caixa
+         das cordas vira uma LISTA vertical rolável de cartões
+         de afinação — um por afinação do instrumento, no mesmo
+         estilo dos cartões de corda (superfície, raio 22px,
+         relevo de borda), com a afinação vigente marcada SÓ
+         pelo contorno azul (a linguagem de seleção dos cartões
+         do Lá rápido: borda de 3px transparente em todos,
+         acesa na vigente — nada se move nem redimensiona). */
+      .strings.tuning-chooser {
+        display: flex; flex-direction: column; gap: 11px;
+        overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
+      }
+      .strings.tuning-chooser::-webkit-scrollbar { display: none; }
+      .tuning-card {
+        flex: 0 0 auto; border-radius: 22px; border: 3px solid transparent;
+        background: var(--surface); box-shadow: var(--relief-sm);
+        color: var(--text); cursor: pointer; font-family: inherit;
+        padding: 12px 16px; min-height: 52px;
+        display: flex; align-items: center; justify-content: center;
+        transition: background .18s ease, transform .12s ease;
+      }
+      .tuning-card:active { transform: scale(0.97); box-shadow: var(--relief-pressed); }
+      .tuning-card.selected { border-color: var(--blue); }
+      .tuning-card .t-name {
+        font-size: 16.5px; font-weight: 600; line-height: 1.2; text-align: center;
+        max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
     </style>
   </head>
   <body>
@@ -4174,26 +4181,6 @@
           <button type="button" class="oct-btn" id="octMinus" aria-label="Descer uma oitava">−</button>
           <span class="oct-val" id="octVal">0</span>
           <button type="button" class="oct-btn" id="octPlus" aria-label="Subir uma oitava">+</button>
-        </div>
-      </div>
-
-      <!-- Tira de afinações (scordaturas nomeadas, v137): fileira
-           própria entre a faixa de instrumentos e a caixa das
-           cordas, com a classe tuner-zone (some na tela de escolha,
-           no metrônomo e nos Ajustes como as outras zonas do
-           afinador). Nasce ESCONDIDA (hidden) e só aparece quando
-           o instrumento vigente tem mais de uma afinação (violino
-           e violoncelo) — quem repovoa, mostra/esconde e comanda a
-           lente é o bloco da tira no script (renderTuningBar). A
-           peça é a MESMA barra segmentada rolável da barra de
-           instrumentos: .segmented/.seg-track/.seg-lens, mesmo
-           relevo, margens e altura — os botões nascem do script,
-           um por afinação do instrumento vigente. -->
-      <div class="tuning-row tuner-zone" id="tuningRow" hidden>
-        <div class="segmented seg-tun" id="tunSeg" role="tablist" aria-label="Afinação">
-          <div class="seg-track" id="tunTrack">
-            <span class="seg-lens" aria-hidden="true"></span>
-          </div>
         </div>
       </div>
 
@@ -4539,10 +4526,10 @@
               <!-- Desvio (v137, item 4): segundo segmentado do
                    cartão, no mesmo padrão do de notas — a leitura
                    do selo de desvio em cents ou em kommas. Mora
-                   só na página (não vai pro payload da casca). -->
-              <div class="settings-line dev-head">
-                <span class="settings-label" id="devLabel">Desvio</span>
-              </div>
+                   só na página (não vai pro payload da casca).
+                   Sem rótulo visível desde a v138 (item 1): o
+                   nome "Desvio" vive só no aria-label do grupo
+                   (T.deviationWord), pra acessibilidade. -->
               <div class="segmented seg-dev" id="devSeg" role="group" aria-label="Desvio">
                 <span class="seg-lens" aria-hidden="true"></span>
                 <button type="button" data-dev-val="cents" class="active">Cents</button>
@@ -5014,8 +5001,8 @@
          SOMENTE os quatro ajustes da página de Ajustes — tema
          (settings.theme: "" = automático/sistema, "light" ou
          "dark"), vibração (settings.vibration), idioma
-         (settings.lang: "" = automático/aparelho, ou um dos seis
-         códigos) e o clique dos toques (settings.sound: true =
+         (settings.lang: "auto" = automático/aparelho, ou um dos
+         nove códigos) e o clique dos toques (settings.sound: true =
          ligado, o padrão) — são SALVOS entre aberturas, no localStorage sob
          a chave própria "komma-settings-v1". Na MESMA chave mora
          também o estado de sessão (campo "session": tela,
@@ -5123,7 +5110,7 @@
         return d;
       }
       var settings = (function () {
-        var d = { theme: "", vibration: true, lang: "", sound: true, notes: "auto", deviation: "cents", minimal: false, shortcuts: defaultShortcuts(), session: sanitizeSessionState(window.__kommaSession) };
+        var d = { theme: "", vibration: true, lang: "auto", sound: true, notes: "auto", deviation: "cents", minimal: false, shortcuts: defaultShortcuts(), session: sanitizeSessionState(window.__kommaSession) };
         try {
           var raw = window.__kommaSettings || null;
           if (raw) {
@@ -5258,7 +5245,7 @@
         return ({ pt: 1, es: 1, fr: 1, it: 1 })[LANG] ? "solfege" : "letters";
       }
       function kommaAjustesPayload() {
-        return { tema: settings.theme || "", vibracao: !!settings.vibration, idioma: settings.lang || "", som: settings.sound !== false, notas: effectiveNotes() };
+        return { tema: settings.theme || "", vibracao: !!settings.vibration, idioma: settings.lang, som: settings.sound !== false, notas: effectiveNotes() };
       }
       function notifyKommaAjustes() {
         kommaPost({ tipo: "ajustes", ajustes: kommaAjustesPayload() });
@@ -5305,7 +5292,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "137";
+      var kommaPageVersionNum = "138";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -5384,7 +5371,8 @@
           if (typeof som === "boolean") settings.sound = som;
           if (not === "letters" || not === "solfege") settings.notes = not;
           applyThemeChoice();
-          if (typeof idi === "string" && (idi === "" || I18N[idi])) {
+          if (idi === "") idi = "auto"; // casca antiga: "" era o automático — normaliza pra grafia nova (v138, item 3)
+          if (typeof idi === "string" && (idi === "auto" || I18N[idi])) {
             setLanguage(idi); // aplica o idioma, reaplica os rótulos e salva tudo
           } else {
             saveSettings();
@@ -5791,6 +5779,7 @@
       var a4 = 440;
       var currentInstrument = "violin";
       var currentTunings = {};       // afinação vigente por instrumento (scordaturas, v137): mapa instrumento → key de INSTRUMENTS[inst].tunings; vazio = a padrão ("std") em todos
+      var tuningChooserInst = null;  // modo de escolha de afinação (v138, item 5): a key do instrumento em escolha pelo toque longo, ou null fora do modo
       var octaveShift = 0;           // 0 = oitava das cordas soltas do instrumento
       var audioCtx = null;
       var toneNodes = null;          // { oscs:[], gain } do tom de referência
@@ -5883,7 +5872,6 @@
 
         applySettingsTexts();
         layoutInstBar();
-        renderTuningBar();
       }
       applyI18n();
 
@@ -5984,16 +5972,9 @@
           // (repetição da chamada), a medida guardada fica.
           var inst = document.querySelector(".instrument-row.tuner-zone");
           var ctr = document.querySelector(".controls.tuner-zone");
-          var tunRow = document.querySelector(".tuning-row.tuner-zone");
           if (inst && ctr && stringsViewport && inst.offsetHeight > 0 && ctr.offsetHeight > 0) {
             var gap = parseFloat(window.getComputedStyle(m).rowGap) || 11;
             var h = inst.offsetHeight + stringsViewport.offsetHeight + ctr.offsetHeight + gap * 2;
-            // A tira de afinações visível (violino/violoncelo,
-            // v137) é mais uma zona do bloco: a altura dela +
-            // um vão entram na soma, pra geometria da tela de
-            // escolha continuar idêntica à do esqueleto do
-            // afinador com a tira.
-            if (tunRow && tunRow.offsetHeight > 0) h += tunRow.offsetHeight + gap;
             m.style.setProperty("--choice-block-h", h + "px");
           }
         }
@@ -6692,6 +6673,10 @@
       (function enableSwipe() {
         var startX = null, dx = 0;
         stringsViewport.addEventListener("pointerdown", function (e) {
+          // No modo de escolha de afinação (v138, item 5) a
+          // caixa rola a lista na vertical: o arrasto NÃO
+          // troca a oitava ali.
+          if (tuningChooserInst) { startX = null; dx = 0; return; }
           // Na tela de escolha a caixa mostra o Lá rápido: o
           // arrasto NÃO troca a oitava ali (a oitava é da página
           // de afinação, onde a grade de cordas mora).
@@ -6751,13 +6736,21 @@
         octaveShift = 0;
         octVal.textContent = "0";
         renderStrings(0);
-        renderTuningBar();
         savePrefs();
         syncInstLens();
         scrollInstBarToActive(true);
       }
       document.querySelectorAll(".segmented button[data-inst]").forEach(function (b) {
         b.addEventListener("click", function () {
+          // Modo de escolha de afinação aberto (v138, item 5):
+          // o toque em QUALQUER botão da barra só CANCELA o
+          // modo — não troca de instrumento nem de afinação.
+          if (tuningChooserInst) {
+            var hadTone = !!toneNodes;
+            closeTuningChooser();
+            if (!hadTone) playUiClick();
+            return;
+          }
           var wasSounding = !!toneNodes;
           selectInstrument(b.dataset.inst);
           // Click sequenciado como nas trocas de tela (v59): com
@@ -6806,7 +6799,13 @@
          simples seleciona direto pelo botão. Depois de um
          arrasto de verdade, o clique que o navegador dispara
          ao soltar é suprimido uma vez (captura). A roda do
-         mouse rola a tira na horizontal, sem selecionar. */
+         mouse rola a tira na horizontal, sem selecionar.
+         TOQUE LONGO (v138, item 5): sobre o botão de um
+         instrumento com MAIS de uma afinação, segurar ~450 ms
+         sem virar arrasto abre o modo de escolha de afinação
+         dele (openTuningChooser, na caixa das cordas) com a
+         confirmação das barras; o clique do soltar é suprimido
+         como num arrasto. */
       (function () {
         var track = el("instTrack");
         if (!track) return;
@@ -6829,6 +6828,8 @@
         if (!lens || btns.length < 2) return;
         var drag = null, suppressClick = false, rafId = 0;
         var EDGE = 44; // zona de borda que dispara a rolagem reveladora
+        var longTimer = 0; // toque longo da escolha de afinação (v138, item 5)
+        function cancelLongPress() { if (longTimer) { clearTimeout(longTimer); longTimer = 0; } }
         function paintLens(clientX) {
           var rect = track.getBoundingClientRect();
           var x = (clientX - rect.left) + track.scrollLeft;
@@ -6883,11 +6884,35 @@
           // SEM captura no pointerdown (a mesma correção das
           // barras irmãs): ela é tomada ao confirmar o arrasto,
           // pra o clique simples cair no botão e selecionar.
+          // TOQUE LONGO (v138, item 5): nascido sobre o botão de
+          // um instrumento com MAIS de uma afinação, um timer de
+          // ~450 ms abre o modo de escolha de afinação DELE —
+          // virar arrasto (limiar de 6px) ou soltar antes cancela
+          // (ver pointermove/endDrag); instrumento de afinação
+          // única nem arma o timer.
+          cancelLongPress();
+          var pressBtn = e.target && e.target.closest ? e.target.closest("button[data-inst]") : null;
+          if (pressBtn) {
+            var pressInst = INSTRUMENTS[pressBtn.dataset.inst];
+            if (pressInst && pressInst.tunings && pressInst.tunings.length > 1) {
+              var pressKey = pressBtn.dataset.inst;
+              longTimer = setTimeout(function () {
+                longTimer = 0;
+                if (!drag || drag.moved) return;
+                drag.longFired = true;
+                buzz([12, 30, 18]); // a confirmação das barras
+                playUiClick();
+                openTuningChooser(pressKey);
+              }, 450);
+            }
+          }
         });
         track.addEventListener("pointermove", function (e) {
           if (!drag || e.pointerId !== drag.id) return;
           drag.lastX = e.clientX;
+          if (drag.longFired) return; // o toque longo já abriu a escolha: o resto do gesto é ignorado
           if (!drag.moved && Math.abs(e.clientX - drag.startX) > 6) {
+            cancelLongPress(); // virou arrasto: o toque longo está cancelado
             drag.moved = true;
             try { track.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o arrasto segue enquanto o dedo estiver sobre a tira */ }
             if (seg) seg.classList.add("dragging");
@@ -6897,12 +6922,21 @@
         });
         function endDrag(e, commit) {
           if (!drag || e.pointerId !== drag.id) return;
+          cancelLongPress(); // soltar antes dos ~450 ms cancela o toque longo
           var wasMoved = drag.moved;
+          var wasLong = !!drag.longFired;
           var idx = drag.idx;
           drag = null;
           if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
           if (seg) seg.classList.remove("dragging");
-          if (commit && wasMoved) {
+          if (wasLong) {
+            // O toque longo abriu o modo de escolha de afinação:
+            // o clique de seleção que o soltar dispararia é
+            // suprimido uma vez (o padrão da casa) e nada é
+            // selecionado neste gesto.
+            suppressClick = true;
+            setTimeout(function () { suppressClick = false; }, 350);
+          } else if (commit && wasMoved) {
             if (idx < 0) idx = 0;
             if (idx > btns.length - 1) idx = btns.length - 1;
             btns[idx].click();
@@ -6959,52 +6993,17 @@
       }
       window.addEventListener("resize", function () { layoutInstBar(); });
 
-      /* ================= Tira de afinações (scordaturas, v137) =================
-         O seletor da afinação vigente: a MESMA peça da barra de
-         instrumentos (tira rolável + lente), clonada — NÃO é o
-         attachSegStyleDrag das barras fixas dos Ajustes, que
-         não conhece scrollLeft. A tira só EXISTE na tela quando
-         o instrumento vigente tem "tunings" com mais de uma
-         opção (hoje: violino e violoncelo); nos demais ela fica
-         escondida (hidden) e sem ocupar espaço — divulgação
-         progressiva: a opção mora no contexto dela. Os botões
-         são recriados a cada repovoamento (troca de instrumento,
-         de idioma, Redefinir, abertura), um por afinação, com o
-         texto de T[nameKey] e a .active na afinação vigente
-         daquele instrumento (a salva na sessão, restaurada pelo
-         selectInstrument via renderTuningBar). */
-      function tunDefs() {
-        var inst = INSTRUMENTS[currentInstrument];
-        return inst && inst.tunings && inst.tunings.length > 1 ? inst.tunings : null;
-      }
-      function renderTuningBar() {
-        var row = el("tuningRow"), seg = el("tunSeg"), track = el("tunTrack");
-        if (!row || !seg || !track) return;
-        var defs = tunDefs();
-        if (!defs) { row.hidden = true; return; }
-        seg.setAttribute("aria-label", T.tuningWord);
-        var activeKey = currentTuningKey();
-        Array.prototype.slice.call(track.querySelectorAll("button[data-tun]")).forEach(function (b) { b.remove(); });
-        defs.forEach(function (d) {
-          var b = document.createElement("button");
-          b.type = "button";
-          b.dataset.tun = d.key;
-          b.textContent = T[d.nameKey] || d.key;
-          b.classList.toggle("active", d.key === activeKey);
-          b.addEventListener("click", function () {
-            var wasSounding = !!toneNodes;
-            selectTuning(d.key);
-            // O mesmo sequenciamento de clique das trocas de
-            // instrumento (v59): com um tom soando, o click só
-            // soa depois do fade curto dele, nunca por cima.
-            if (wasSounding) setTimeout(playUiClick, 150);
-            else playUiClick();
-          });
-          track.appendChild(b);
-        });
-        row.hidden = false;
-        layoutTunBar();
-      }
+      /* ================= Scordaturas por toque longo (v138, item 5) =================
+         A tira de afinações da v137 SAIU por inteiro (fileira,
+         funções e arrasto clonado): a geometria do afinador é a
+         da v136 e nenhum instrumento muda de layout por ter
+         afinações. Os DADOS ficam os mesmos (INSTRUMENTS[]
+         .tunings, currentTunings, currentTuningKey,
+         activeStrings e o estado de sessão por instrumento) e
+         a escolha mora agora no TOQUE LONGO da barra de
+         instrumentos (ver o gesto no IIFE do #instTrack): a
+         caixa dos cartões de corda vira a lista de afinações
+         daquele instrumento (openTuningChooser). */
       /* Trocar de afinação: grava a escolha no mapa vigente,
          salva a sessão na hora e redesenha os cartões — os Hz
          novos nascem com o renderStrings (e o
@@ -7013,180 +7012,98 @@
          de corda tocando para, como na troca de instrumento:
          a altura dele era da afinação anterior. */
       function selectTuning(key) {
-        var defs = tunDefs();
-        if (!defs) return;
+        var inst = INSTRUMENTS[currentInstrument];
+        if (!inst || !inst.tunings || !inst.tunings.length) return;
         var ok = false;
-        defs.forEach(function (d) { if (d.key === key) ok = true; });
+        inst.tunings.forEach(function (d) { if (d.key === key) ok = true; });
         if (!ok) return;
         currentTunings[currentInstrument] = key;
-        var track = el("tunTrack");
-        if (track) track.querySelectorAll("button[data-tun]").forEach(function (x) { x.classList.toggle("active", x.dataset.tun === key); });
         if (playingKey && playingKey.indexOf("midi:") === 0) stopTone(true);
         renderStrings(0);
         saveSession();
-        syncTunLens();
-        scrollTunBarToActive(true);
       }
-      function layoutTunBar() {
-        syncTunLens();
-        scrollTunBarToActive(false);
-      }
-      /* A lente da tira de afinações pousa sobre a opção ativa
-         com a largura DELA, lida dos offsets reais do botão —
-         o mesmo desenho e a mesma mola do syncInstLens. */
-      function syncTunLens() {
-        var track = el("tunTrack");
-        if (!track || !track.clientWidth) return;
-        var lens = track.querySelector(".seg-lens");
-        var active = track.querySelector("button.active");
-        if (!lens || !active || !active.offsetWidth) return;
-        lens.style.width = active.offsetWidth + "px";
-        lens.style.transform = "translateX(" + active.offsetLeft + "px)";
-      }
-      /* Centra a afinação ativa na vista da tira rolável,
-         quando há conteúdo escondido dos dois lados — o mesmo
-         comportamento do scrollInstBarToActive. */
-      function scrollTunBarToActive(animate) {
-        var track = el("tunTrack");
-        if (!track || !track.clientWidth) return;
-        var active = track.querySelector("button.active");
-        if (!active) return;
-        var max = track.scrollWidth - track.clientWidth;
-        if (max <= 0) return;
-        var target = active.offsetLeft - (track.clientWidth - active.offsetWidth) / 2;
-        if (target < 0) target = 0;
-        if (target > max) target = max;
-        var reduce = false;
-        try { reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { /* sem matchMedia: rola suave */ }
-        try { track.scrollTo({ left: target, behavior: animate && !reduce ? "smooth" : "auto" }); }
-        catch (e) { track.scrollLeft = target; }
-      }
-      window.addEventListener("resize", function () { layoutTunBar(); });
-      /* ARRASTO DA LENTE da tira de afinações: o clone fiel do
-         arrasto da barra de instrumentos (ver o bloco dela) —
-         a lente acompanha o dedo presa entre o centro da
-         primeira e o da última opção, com o mesmo esticamento
-         no meio do caminho, o mesmo limiar de ~6px, o mesmo
-         tique tátil ao cruzar de opção e a mesma zona de borda
-         (EDGE = 44px) que rola a tira pra revelar as opções
-         escondidas; a SELEÇÃO só acontece AO SOLTAR, pelo
-         clique do botão sob a lente; o clique natural do
-         soltar é suprimido uma vez (captura); a roda do mouse
-         rola sem selecionar. A diferença pro original: os
-         botões são dinâmicos (recriados a cada repovoamento),
-         então a lista é relida a cada pointerdown. */
-      (function () {
-        var track = el("tunTrack");
-        if (!track) return;
-        track.addEventListener("wheel", function (e) {
-          var delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-          if (!delta) return;
-          var max = track.scrollWidth - track.clientWidth;
-          if (max <= 0) return;
-          var target = track.scrollLeft + delta;
-          if (target < 0) target = 0;
-          if (target > max) target = max;
-          if (target === track.scrollLeft) return;
-          track.scrollLeft = target;
-          e.preventDefault();
-        }, { passive: false });
-        if (!window.PointerEvent) return;
-        var seg = el("tunSeg");
-        var lens = track.querySelector(".seg-lens");
-        if (!lens) return;
-        var drag = null, suppressClick = false, rafId = 0;
-        var EDGE = 44; // zona de borda que dispara a rolagem reveladora
-        function paintLens(clientX) {
-          var rect = track.getBoundingClientRect();
-          var x = (clientX - rect.left) + track.scrollLeft;
-          var mets = drag.mets;
-          var first = mets[0].center, last = mets[mets.length - 1].center;
-          if (x < first) x = first;
-          if (x > last) x = last;
-          var i = 0;
-          while (i < mets.length - 2 && x > mets[i + 1].center) i++;
-          var c0 = mets[i], c1 = mets[i + 1];
-          var frac = c1.center > c0.center ? (x - c0.center) / (c1.center - c0.center) : 0;
-          if (frac < 0) frac = 0;
-          if (frac > 1) frac = 1;
-          var leftEdge = c0.left + (c1.left - c0.left) * frac;
-          var wdt = c0.width + (c1.width - c0.width) * frac;
-          var stretch = 1 + 0.09 * Math.sin(Math.PI * frac);
-          lens.style.width = wdt + "px";
-          lens.style.transform = "translateX(" + leftEdge + "px) scaleX(" + stretch.toFixed(3) + ")";
-          var underI = frac >= 0.5 ? i + 1 : i;
-          drag.idx = underI;
-          if (underI !== drag.curIdx) { drag.curIdx = underI; buzz(8); }
+      /* A afinação vigente DE UM instrumento qualquer (a do
+         cartão marcado no modo de escolha): a salva na sessão
+         pra ele, validada contra as afinações dele — ou a
+         primeira da lista (a padrão) se nenhuma valer. */
+      function tuningKeyFor(instKey) {
+        var inst = INSTRUMENTS[instKey];
+        if (!inst || !inst.tunings || !inst.tunings.length) return "std";
+        var k = currentTunings[instKey];
+        for (var i = 0; i < inst.tunings.length; i++) {
+          if (inst.tunings[i].key === k) return k;
         }
-        function autoTick() {
-          rafId = 0;
-          if (!drag || !drag.moved) return;
-          var rect = track.getBoundingClientRect();
-          var max = track.scrollWidth - track.clientWidth;
-          if (max > 0) {
-            var before = track.scrollLeft;
-            var penR = drag.lastX - (rect.right - EDGE);
-            var penL = (rect.left + EDGE) - drag.lastX;
-            if (penR > 0 && track.scrollLeft < max) track.scrollLeft = Math.min(max, track.scrollLeft + Math.min(14, 3 + penR * 0.3));
-            else if (penL > 0 && track.scrollLeft > 0) track.scrollLeft = Math.max(0, track.scrollLeft - Math.min(14, 3 + penL * 0.3));
-            if (track.scrollLeft !== before) paintLens(drag.lastX);
-          }
-          rafId = requestAnimationFrame(autoTick);
-        }
-        track.addEventListener("pointerdown", function (e) {
-          if (!e.isPrimary) return;
-          if (e.pointerType === "mouse" && e.button !== 0) return;
-          var btns = Array.prototype.slice.call(track.querySelectorAll("button[data-tun]"));
-          if (btns.length < 2) return;
-          var mets = btns.map(function (b) {
-            return { left: b.offsetLeft, width: b.offsetWidth, center: b.offsetLeft + b.offsetWidth / 2 };
-          });
-          var cur = 0;
-          btns.forEach(function (b, i) { if (b.classList.contains("active")) cur = i; });
-          drag = { id: e.pointerId, startX: e.clientX, lastX: e.clientX, moved: false, mets: mets, btns: btns, idx: cur, curIdx: cur };
-          // SEM captura no pointerdown (a mesma correção das
-          // barras irmãs): ela é tomada ao confirmar o arrasto,
-          // pra o clique simples cair no botão e selecionar.
+        return inst.tunings[0].key;
+      }
+      /* MODO DE ESCOLHA DE AFINAÇÃO: os cartões de corda são
+         substituídos por um cartão por afinação do instrumento
+         (a padrão primeiro, com o nome de T[nameKey]), na
+         mesma caixa e no mesmo estilo dos cartões de corda
+         (.tuning-card), com a afinação VIGENTE marcada pelo
+         contorno azul — a linguagem de seleção dos cartões.
+         A lista rola na vertical dentro da caixa quando excede
+         (o violino tem a padrão + 14 do Rosário = 15 cartões).
+         Fora do modo, NENHUM selo ou indicador novo: a afinação
+         vigente se reconhece pelas notas dos próprios cartões
+         de corda. */
+      function openTuningChooser(instKey) {
+        var inst = INSTRUMENTS[instKey];
+        if (!inst || !inst.tunings || inst.tunings.length < 2) return;
+        tuningChooserInst = instKey;
+        renderTuningChooser();
+      }
+      function closeTuningChooser() {
+        if (!tuningChooserInst) return;
+        tuningChooserInst = null;
+        renderStrings(0);
+      }
+      function renderTuningChooser() {
+        var inst = INSTRUMENTS[tuningChooserInst];
+        if (!inst || !inst.tunings) { tuningChooserInst = null; return; }
+        stringsGrid.className = "strings tuning-chooser";
+        stringsGrid.innerHTML = "";
+        var activeKey = tuningKeyFor(tuningChooserInst);
+        inst.tunings.forEach(function (d) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "tuning-card" + (d.key === activeKey ? " selected" : "");
+          b.setAttribute("aria-label", (T.tuningWord || "") + ": " + (T[d.nameKey] || d.key));
+          b.innerHTML = '<span class="t-name">' + (T[d.nameKey] || d.key) + "</span>";
+          b.addEventListener("click", function () { applyTuningChoice(d.key); });
+          stringsGrid.appendChild(b);
         });
-        track.addEventListener("pointermove", function (e) {
-          if (!drag || e.pointerId !== drag.id) return;
-          drag.lastX = e.clientX;
-          if (!drag.moved && Math.abs(e.clientX - drag.startX) > 6) {
-            drag.moved = true;
-            try { track.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o arrasto segue enquanto o dedo estiver sobre a tira */ }
-            if (seg) seg.classList.add("dragging");
-            rafId = requestAnimationFrame(autoTick);
-          }
-          if (drag.moved) paintLens(e.clientX);
-        });
-        function endDrag(e, commit) {
-          if (!drag || e.pointerId !== drag.id) return;
-          var wasMoved = drag.moved;
-          var idx = drag.idx;
-          var btns = drag.btns;
-          drag = null;
-          if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-          if (seg) seg.classList.remove("dragging");
-          if (commit && wasMoved) {
-            if (idx < 0) idx = 0;
-            if (idx > btns.length - 1) idx = btns.length - 1;
-            btns[idx].click();
-            buzz([12, 30, 18]);
-            suppressClick = true;
-            setTimeout(function () { suppressClick = false; }, 350);
-          } else if (wasMoved) {
-            syncTunLens(); // cancelado no meio: a lente volta à opção vigente, com a mola
-          }
-        }
-        track.addEventListener("pointerup", function (e) { endDrag(e, true); });
-        track.addEventListener("pointercancel", function (e) { endDrag(e, false); });
-        track.addEventListener("click", function (e) {
-          if (!suppressClick) return;
-          suppressClick = false;
-          e.stopPropagation();
-          e.preventDefault();
-        }, true);
-      })();
+      }
+      /* Tocar num cartão de afinação APLICA: se o instrumento
+         do modo não é o vigente, seleciona ele; aplica a
+         afinação (selectTuning — os cartões de corda voltam
+         mirando nela, tons acompanhando, sessão salva) e sai
+         do modo. O clique segue o sequenciamento de sempre:
+         com um tom soando, ele só soa depois do fade curto,
+         nunca por cima dele. */
+      function applyTuningChoice(key) {
+        var instKey = tuningChooserInst;
+        if (!instKey) return;
+        var wasSounding = !!toneNodes;
+        tuningChooserInst = null;
+        if (instKey !== currentInstrument) selectInstrument(instKey);
+        selectTuning(key);
+        if (wasSounding) setTimeout(playUiClick, 150);
+        else playUiClick();
+      }
+      /* CANCELAMENTO pelo toque fora: um pointerdown fora da
+         caixa de cordas e fora da barra de instrumentos, com o
+         modo aberto, fecha o modo sem mudar nada — o controle
+         tocado segue com o gesto dele normalmente. (Os outros
+         cancelamentos: tocar de novo na barra de instrumentos,
+         pelo handler de clique dos botões dela; trocar de tela,
+         pelos caminhos de navegação, que chamam
+         closeTuningChooser.) */
+      window.addEventListener("pointerdown", function (e) {
+        if (!tuningChooserInst) return;
+        var t = e.target;
+        if (t && t.closest && (t.closest("#stringsViewport") || t.closest("#instSeg"))) return;
+        closeTuningChooser();
+      }, true);
 
       /* Arrasto da lente das barras segmentadas com .seg-lens (o
          gesto do dock do Apple Music): o dedo arrasta por cima da
@@ -9319,6 +9236,7 @@
         // volta ainda pendente — ela não pode religar a escuta por
         // cima da tela de escolha depois desta saída.
         cancelModeReturnRecheck();
+        closeTuningChooser(); // trocar de tela fecha o modo de escolha de afinação (v138, item 5)
         buzz([18, 35, 18]); // troca de modo: pulso de confirmação (v77)
         micPausedByLeave = true;
         if (kommaNativeCapture()) stopNativeListening(); // rota nativa (v132): sair do afinador posta o "parar" da casca
@@ -9707,6 +9625,122 @@
          intenção vertical. O deslize NÃO foi removido — a
          remoção é só reserva se o conserto não resolver no
          aparelho. */
+
+      /* ================= v138 (pedidos do Jonas, 2026-12-13) =================
+         Oito itens sobre a v137 — refinamentos dos Ajustes, das
+         barras, das scordaturas e do deslize, mais os cartões
+         até o limite no topo. Nada além deles muda.
+         (1) FORA O NOME "DESVIO": a linha visível do rótulo do
+         segundo segmentado do cartão Notas SAIU (o HTML da
+         .dev-head, as três regras .dev-head e a escrita em
+         #devLabel); o #devSeg fica sem título, no padrão dos
+         demais controles do cartão. A chave deviationWord segue
+         nos 9 dicionários e como aria-label do grupo — o nome
+         virou só acessibilidade.
+         (2) ALTURAS IGUAIS NO CARTÃO NOTAS: #notesSeg e
+         #devSeg com altura EXPLÍCITA idêntica por formato
+         (48px na base, 40px no retrato baixo, 38px na
+         paisagem — as alturas vigentes da barra de Notas),
+         escritas no bloco v138 do CSS: a igualdade deixa de
+         depender da altura que o conteúdo rende em cada
+         aparelho e passa a valer por construção; botões e
+         lente funcionam como sempre dentro da caixa fixa.
+         (3) IDIOMA "auto" | CÓDIGO: settings.lang passa a ser
+         a string "auto" (automático) ou o código do idioma —
+         nunca mais "". Convertidos: o script do head (padrão
+         "auto"; código válido salvo vira a escolha manual;
+         "" ou ausente vira "auto"; o primeiro quadro usa o
+         código salvo quando ele não é "auto", senão detecta
+         o aparelho), o IIFE dos Ajustes (mesmo critério),
+         setLanguage (grava a escolha; o efetivo é "auto" →
+         deviceLang(), senão o código), o clique da barra
+         (passa data-lang-val direto), o syncSettingsUI
+         (comparação direta), o Redefinir (setLanguage("auto")),
+         o payload kommaAjustesPayload (idioma: settings.lang)
+         e o __kommaAplicarAjustes (aceita "auto", "" da casca
+         antiga — normalizado pra "auto" — ou código válido).
+         Os rótulos do dock e a convenção do Notas em
+         Automático seguem saindo do idioma EFETIVO (LANG).
+         A barra em si NÃO muda: a ordem Automático ·
+         Português · English · Español · Français · Deutsch ·
+         Italiano · 中文 · 日本語 · 한국어 já era a vigente.
+         (4) BARRAS UNIFORMES — auditoria e o que faltava: a
+         família de háptica das barras é buzz(8) ao cruzar de
+         segmento e buzz([12, 30, 18]) ao soltar com seleção
+         (o golpe forte [40, 35, 40] segue exclusivo das
+         travas do Lá). Instrumentos e Idiomas já tinham
+         lente + rolagem por zona de borda de 44px + os dois
+         hápticos — intocados. Tema, Notas e Desvio já tinham
+         os dois hápticos e o conteúdo nunca excede a barra —
+         intocados. As três do METRÔNOMO (subdivisão e as duas
+         da fórmula) tinham os hápticos mas NÃO rolavam: as
+         células ganharam largura mínima (36px na subdivisão
+         — a figura de 27px + respiro, calibrada abaixo dos
+         36,5px por célula do telefone comum; 22px na
+         fórmula — o dígito + respiro, abaixo dos ~23,6px
+         por célula do grupo no mesmo telefone) e os
+         contêineres overflow-x rolável; quando a soma excede
+         a largura, o arrasto ganha a rolagem reveladora pela
+         zona de borda de 44px com autoTick, nos moldes das
+         irmãs (lente sob o dedo com o x compensado pelo
+         scrollLeft, seleção ao soltar, opção revelada ao
+         selecionar). Quando cabe — o caso comum — o desenho
+         é idêntico ao de antes.
+         (5) SCORDATURAS POR TOQUE LONGO (substitui a tira da
+         v137): a tira SAIU por inteiro (HTML, CSS .tuning-row
+         e .seg-tun, áreas "tuning" das grades, regras :has(),
+         a regra choice-mode, renderTuningBar/layoutTunBar/
+         syncTunLens, o arrasto clonado, as chamadas e o
+         seletor .tuning-row do SWIPE_BLOCK) — a geometria do
+         afinador volta à da v136. Os DADOS ficam intactos
+         (INSTRUMENTS[].tunings, currentTunings,
+         currentTuningKey, activeStrings, selectTuning e a
+         sessão por instrumento). No lugar: segurar ~450 ms o
+         botão de um instrumento com mais de uma afinação
+         (limiar de movimento de 6px cancela; soltar antes
+         cancela) abre o MODO DE ESCOLHA na caixa das cordas
+         (openTuningChooser/closeTuningChooser, estado em
+         tuningChooserInst): um .tuning-card por afinação, a
+         padrão primeiro, a vigente com o contorno azul da
+         seleção dos cartões, a lista rolando na vertical
+         dentro da caixa. Tocar num cartão aplica (seleciona
+         o instrumento se preciso + selectTuning) e sai do
+         modo; cancela sem mudar nada tocar de novo na barra,
+         tocar fora da caixa e da barra, ou trocar de tela.
+         Ao abrir: buzz([12, 30, 18]) + playUiClick(), e o
+         clique do soltar é suprimido (o padrão suppressClick
+         da casa). Nenhum selo novo fora do modo.
+         (6) RODAPÉ DOS AJUSTES MENOR: wordmark 17→13px,
+         Instagram 13,5→11,5px (min-height 26→22px, respiros
+         menores; o svg de 13px da v129 intocado), crédito
+         12→10,5px (margin-top −10→−7px), versão 11→10px,
+         gap 6→4px e padding-top 4→2px (retrato baixo: gap
+         4→3px, padding-top 2→1px; paisagem em linha: gap
+         14→10px). Ordem, alinhamento centrado e conteúdo
+         intactos; o corte do Minimalismo segue valendo.
+         (7) DESLIZE PELAS BORDAS: o reconhecedor ganha a
+         ZONA DE BORDA como armação principal — toque que
+         nasce a até 24px da borda esquerda ou direita ARMA
+         mesmo sobre cartão/controle (a checagem de borda vem
+         ANTES da exclusão); o fundo vazio segue armando como
+         na v137 e o SWIPE_BLOCK fica intacto fora das bordas.
+         Todo o resto é o mesmo: 64px mínimos, dominância
+         |dx| > 2×|dy|, cancelamento definitivo por intenção
+         vertical, uma troca por gesto, sem volta nas pontas,
+         e os dois caminhos de troca (casca por "deslize";
+         web por __kommaAbrirDestino).
+         (8) CARTÕES ATÉ O LIMITE NO TOPO: o respiro do
+         padding-top do main além da área segura desce de
+         24px pra 12px (escolhido: +12px, na escala das
+         margens laterais de 14px) — max(14px, inset + 12px)
+         na base e max(24px, inset + 12px) no desktop; as
+         fórmulas do topo da folha de Atalhos acompanham
+         (seguem Δ0 contra o cartão Som). Na paisagem
+         compacta, max(10px, inset) já não tinha folga além
+         da escala (piso de 10px, 0 além do inset) — intocada.
+         Tudo sobe junto e por igual: a âncora do "k" e os
+         Δ0 de cabeçalho entre telas se mantêm, e os Ajustes
+         sem rolagem ganham a folga de volta. */
 
       /* ===== ROTA NATIVA DE SOM (v136 — reprodução delegada à casca) =====
          Contrato com a casca (moldura VM49): quando o app tem
@@ -11736,12 +11770,20 @@
          do Dock, __kommaAbrirDestino); no app, a página posta
          "deslize" e a MOLDURA troca a aba pelo caminho dela.
          Anti-conflito (v137, item 12 — conserto do Jonas: o
-         deslize CHOCAVA com os controles): o gesto só ARMA em
-         toque que nasce em FUNDO VAZIO de verdade — a zona de
-         exclusão cobre TODOS os cartões, barras e controles das
-         quatro telas (SWIPE_BLOCK): quem recebe o toque é dono
-         do gesto até o fim, e arrastar sobre cartão/barra/slider
-         nunca vira troca de página. Gesto deliberado: distância
+         deslize CHOCAVA com os controles): fora das bordas, o
+         gesto só ARMA em toque que nasce em FUNDO VAZIO de
+         verdade — a zona de exclusão cobre TODOS os cartões,
+         barras e controles das quatro telas (SWIPE_BLOCK):
+         quem recebe o toque é dono do gesto até o fim, e
+         arrastar sobre cartão/barra/slider nunca vira troca
+         de página. ZONAS FINAIS (v138, item 7 — retorno do
+         aparelho: as telas são quase só cartão e o fundo vazio
+         ficou pequeno demais pro gesto nascer): a armação é
+         as BORDAS LATERAIS de 24px (o toque que nasce a até
+         24px da borda esquerda ou da direita arma MESMO sobre
+         cartão/controle — a checagem de borda vem ANTES da
+         exclusão) + o fundo vazio; a exclusão é o SWIPE_BLOCK
+         FORA das bordas. Gesto deliberado: distância
          horizontal mínima de 64px com dominância horizontal
          clara (|dx| > 2×|dy|); qualquer intenção vertical
          detectada no pointermove CANCELA o deslize de forma
@@ -11753,14 +11795,19 @@
           return !!(h && typeof h.postMessage === "function");
         } catch (e) { return false; }
       }
-      var SWIPE_BLOCK = 'button, input, select, textarea, a, [role="button"], .seg-bar, .segmented, .lang-bar, .metro-bar, .metro-dial-wrap, .octave-pill, .card, .glass, .display, .meter, .side-col, .controls, .instrument-row, .tuning-row, .strings-viewport, .strings, .quick-a, .brand-row, .settings-group, .settings-item, .settings-footer, .wind-info, .mic-notice, .sc-sheet, .qa-btn, .string-btn, .beat-card, .waiting-btn';
+      var SWIPE_BLOCK = 'button, input, select, textarea, a, [role="button"], .seg-bar, .segmented, .lang-bar, .metro-bar, .metro-dial-wrap, .octave-pill, .card, .glass, .display, .meter, .side-col, .controls, .instrument-row, .strings-viewport, .strings, .quick-a, .brand-row, .settings-group, .settings-item, .settings-footer, .wind-info, .mic-notice, .sc-sheet, .qa-btn, .string-btn, .beat-card, .waiting-btn';
       var swipeStart = null;
       window.addEventListener("pointerdown", function (e) {
         swipeStart = null;
         if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
         if (scSheetOpen) return;
+        // ZONA DE BORDA (v138, item 7): o toque que nasce a
+        // até 24px de uma borda lateral ARMA o deslize mesmo
+        // sobre cartão/controle — a checagem de borda vem
+        // ANTES da exclusão do SWIPE_BLOCK.
+        var onEdge = e.clientX <= 24 || e.clientX >= window.innerWidth - 24;
         var t = e.target;
-        if (t && t.closest && t.closest(SWIPE_BLOCK)) return;
+        if (!onEdge && t && t.closest && t.closest(SWIPE_BLOCK)) return;
         swipeStart = { x: e.clientX, y: e.clientY, id: e.pointerId };
       }, true);
       window.addEventListener("pointermove", function (e) {
@@ -11981,9 +12028,21 @@
          pelo clique dos botões. Depois de um arrasto de
          verdade, o clique que o navegador dispara ao soltar é
          suprimido uma vez (captura no contêiner + trava de
-         350 ms, o padrão da casa). As três barras não
-         transbordam: não há rolagem de borda nelas. Os
-         ouvintes moram nos CONTÊINERES, que nunca são
+         350 ms, o padrão da casa). ROLAGEM (v138, item 4 —
+         a capacidade que faltava pras barras serem uniformes
+         com as irmãs): as células ganharam largura mínima
+         (36px na subdivisão — a figura de 27px + respiro,
+         calibrada abaixo dos 36,5px que a barra tem no
+         telefone comum, pra o caso comum ficar idêntico;
+         22px na fórmula — o dígito + respiro, idem) e os
+         contêineres overflow-x rolável; quando a soma excede a largura
+         (telas muito estreitas), o arrasto ganha a rolagem
+         reveladora pela zona de borda de 44px com autoTick,
+         nos mesmos moldes das barras de instrumento/idioma —
+         a lente segue sob o dedo (o x compensado pelo
+         scrollLeft) e a seleção segue ao soltar. Quando cabe
+         (o caso comum), nada muda: mesmas alturas, relevo e
+         lente. Os ouvintes moram nos CONTÊINERES, que nunca são
          recriados (os renders trocam só o miolo — botões e
          lente são relidos a cada pointerdown), e a captura do
          ponteiro é do contêiner. O touch-action: none das
@@ -11995,7 +12054,7 @@
         function paintLens(clientX) {
           var mets = drag.mets, lens = drag.lens;
           var rect = container.getBoundingClientRect();
-          var x = clientX - rect.left;
+          var x = clientX - rect.left + container.scrollLeft;
           var first = mets[0].center, last = mets[mets.length - 1].center;
           if (x < first) x = first;
           if (x > last) x = last;
@@ -12014,6 +12073,43 @@
           drag.idx = underI;
           if (underI !== drag.curIdx) { drag.curIdx = underI; buzz(8); }
         }
+        var rafId = 0;
+        var EDGE = 44; // zona de borda que dispara a rolagem reveladora (v138, item 4)
+        // Rolagem reveladora enquanto o arrasto dura: com o
+        // dedo parado dentro da zona de borda, o contêiner anda
+        // em ritmo proporcional à penetração na zona e a lente
+        // é repintada a cada quadro — ela continua sob o dedo,
+        // sobre opções cada vez mais distantes (o mesmo
+        // autoTick das barras de instrumento e de idioma).
+        function autoTick() {
+          rafId = 0;
+          if (!drag || !drag.moved) return;
+          var rect = container.getBoundingClientRect();
+          var max = container.scrollWidth - container.clientWidth;
+          if (max > 0) {
+            var before = container.scrollLeft;
+            var penR = drag.lastX - (rect.right - EDGE);
+            var penL = (rect.left + EDGE) - drag.lastX;
+            if (penR > 0 && container.scrollLeft < max) container.scrollLeft = Math.min(max, container.scrollLeft + Math.min(14, 3 + penR * 0.3));
+            else if (penL > 0 && container.scrollLeft > 0) container.scrollLeft = Math.max(0, container.scrollLeft - Math.min(14, 3 + penL * 0.3));
+            if (container.scrollLeft !== before) paintLens(drag.lastX);
+          }
+          rafId = requestAnimationFrame(autoTick);
+        }
+        // Ao selecionar pelo arrasto numa barra rolada, a
+        // opção escolhida é trazida pra dentro da vista (o
+        // render zera o scrollLeft; sem isto, a seleção podia
+        // nascer fora da vista) — a centragem das irmãs.
+        function revealActive() {
+          var active = container.querySelector("button.active");
+          if (!active || !container.clientWidth) return;
+          var max = container.scrollWidth - container.clientWidth;
+          if (max <= 0) return;
+          var target = active.offsetLeft - (container.clientWidth - active.offsetWidth) / 2;
+          if (target < 0) target = 0;
+          if (target > max) target = max;
+          container.scrollLeft = target;
+        }
         container.addEventListener("pointerdown", function (e) {
           if (!e.isPrimary) return;
           if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -12025,17 +12121,19 @@
           });
           var cur = 0;
           btns.forEach(function (b, i) { if (b.classList.contains("active")) cur = i; });
-          drag = { id: e.pointerId, startX: e.clientX, moved: false, btns: btns, mets: mets, lens: lens, idx: cur, curIdx: cur };
+          drag = { id: e.pointerId, startX: e.clientX, lastX: e.clientX, moved: false, btns: btns, mets: mets, lens: lens, idx: cur, curIdx: cur };
           // SEM captura no pointerdown (a mesma correção das
           // barras irmãs): ela é tomada ao confirmar o arrasto,
           // pra o clique simples cair no botão e selecionar.
         });
         container.addEventListener("pointermove", function (e) {
           if (!drag || e.pointerId !== drag.id) return;
+          drag.lastX = e.clientX;
           if (!drag.moved && Math.abs(e.clientX - drag.startX) > 6) {
             drag.moved = true;
             try { container.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o arrasto segue enquanto o dedo estiver sobre a barra */ }
             container.classList.add("dragging");
+            rafId = requestAnimationFrame(autoTick);
           }
           if (drag.moved) paintLens(e.clientX);
         });
@@ -12045,11 +12143,13 @@
           var idx = drag.idx;
           var btns = drag.btns;
           drag = null;
+          if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
           container.classList.remove("dragging");
           if (commit && wasMoved) {
             if (idx < 0) idx = 0;
             if (idx > btns.length - 1) idx = btns.length - 1;
             btns[idx].click();
+            revealActive();
             buzz([12, 30, 18]);
             suppressClick = true;
             setTimeout(function () { suppressClick = false; }, 350);
@@ -12144,6 +12244,7 @@
         // uma transição concorrente — ele é ignorado até a volta
         // se decidir (no máximo ~600 ms).
         if (modeReturnRecheckPending()) return;
+        closeTuningChooser(); // trocar de tela fecha o modo de escolha de afinação (v138, item 5)
         // Vindo dos Ajustes (o dock nativo pode trocar de aba com a
         // página de Ajustes aberta): fecha os Ajustes antes de abrir.
         hideSettingsScreen();
@@ -12476,7 +12577,7 @@
         if (ssw) ssw.setAttribute("aria-checked", settings.sound === false ? "false" : "true");
         document.querySelectorAll("#langGrid button[data-lang-val]").forEach(function (b) {
           var v = b.dataset.langVal;
-          b.classList.toggle("active", v === "auto" ? !settings.lang : v === settings.lang);
+          b.classList.toggle("active", v === settings.lang);
         });
         document.querySelectorAll("#notesSeg button[data-notes-val]").forEach(function (b) {
           b.classList.toggle("active", b.dataset.notesVal === settings.notes);
@@ -12553,7 +12654,6 @@
             b.textContent = b.dataset.notesVal === "solfege" ? T.notesSolfege : b.dataset.notesVal === "letters" ? T.notesLetters : T.themeAuto;
           });
         }
-        t = el("devLabel"); if (t) t.textContent = T.deviationWord;
         var dseg = el("devSeg");
         if (dseg) {
           dseg.setAttribute("aria-label", T.deviationWord);
@@ -12581,6 +12681,7 @@
         // não empilha sobre uma transição ainda se decidindo.
         if (modeReturnRecheckPending()) return;
         cancelModeReturnRecheck();
+        closeTuningChooser(); // trocar de tela fecha o modo de escolha de afinação (v138, item 5)
         buzz([18, 35, 18]); // troca de tela: pulso de confirmação (v77)
         // Vindo do metrônomo (o dock nativo troca de aba direto):
         // o modo fecha antes dos Ajustes abrirem — o clique NÃO
@@ -12908,9 +13009,9 @@
       // os rótulos do dock são reaplicados no idioma novo, sem
       // recarregar nada. Automático volta a seguir o aparelho.
       function setLanguage(choice) {
-        settings.lang = choice || "";
+        settings.lang = (choice === "auto" || I18N[choice]) ? choice : "auto";
         saveSettings();
-        var eff = settings.lang || deviceLang();
+        var eff = settings.lang === "auto" ? deviceLang() : settings.lang;
         if (eff !== LANG) {
           LANG = eff;
           T = I18N[LANG];
@@ -12934,7 +13035,7 @@
       }
       document.querySelectorAll("#langGrid button[data-lang-val]").forEach(function (b) {
         b.addEventListener("click", function () {
-          setLanguage(b.dataset.langVal === "auto" ? "" : b.dataset.langVal);
+          setLanguage(b.dataset.langVal);
           playUiClick();
         });
       });
@@ -13123,7 +13224,6 @@
         a4Value.textContent = a4.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
         sliderFill(a4Slider);
         renderStrings(0);
-        renderTuningBar();
         metro.bpm = 100;
         metro.bpmFloat = 100;
         metro.num = 4;
@@ -13132,7 +13232,7 @@
         metro.accents = [3, 1, 1, 1];
         renderMetroAll();
         applyThemeChoice();
-        setLanguage(""); // salva tudo na hora, já com a sessão limpa
+        setLanguage("auto"); // salva tudo na hora, já com a sessão limpa
         syncSettingsUI();
         playUiClick();
       });
@@ -13421,7 +13521,6 @@
       a4Value.textContent = a4.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
       sliderFill(a4Slider);
       renderStrings(0);
-      renderTuningBar();
       // Neste espaço, a abertura NÃO pede o microfone: o afinador fica
       // em repouso e a escuta só começa no primeiro toque dentro da
       // página (ver o pointerdown acima). Sem botão novo, sem barra nova.
