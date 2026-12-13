@@ -5778,7 +5778,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "139";
+      var kommaPageVersionNum = "140";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -8836,9 +8836,9 @@
       /* ===== REGISTRO DA LIBERAÇÃO COMPLETA + CONTEXTO (v50, mantido na v51) =====
          Cada liberação completa de captura grava o seu instante
          (Date.now()) no sessionStorage E no localStorage — na
-         saída da página (releaseCaptureOnPageExit) e no puxar
-         para atualizar (fullResetApp) — e, na hora de pedir o
-         microfone, o app detecta o contexto pós-atualização por
+         saída da página (releaseCaptureOnPageExit) — e, na hora
+         de pedir o microfone, o app detecta o contexto
+         pós-atualização por
          DUAS vias: o tipo de navegação "reload" (Performance
          Navigation) OU uma liberação registrada nos últimos
          30 s (a da sessão primeiro; sem ela, a do localStorage,
@@ -8962,8 +8962,7 @@
            no diapasão de novo reativa tudo sem getUserMedia. A
            liberação COMPLETA (parar trilhas e fechar o contexto) só
            acontece quando a página sai de verdade: pagehide/
-           fechamento (releaseCaptureOnPageExit) e o puxar para
-           atualizar (fullResetApp), como já existia. */
+           fechamento (releaseCaptureOnPageExit), como já existia. */
       /* ===== Captura mantida viva: desativar/reativar trilhas =====
          A captura é pedida UMA vez por página e mantida viva (ver a
          nova arquitetura no bloco do microfone): pausar a escuta —
@@ -9829,8 +9828,7 @@
          (pauseListeningKeepCapture). Nenhuma trilha é parada e o
          contexto NÃO fecha: a liberação completa só acontece na
          saída de verdade da página (pagehide/fechamento, em
-         releaseCaptureOnPageExit) e no puxar para atualizar
-         (fullResetApp). É esta pausa — e não mais o ciclo
+         releaseCaptureOnPageExit). É esta pausa — e não mais o ciclo
          parar→pedir de novo — que o botão do metrônomo do canto usa
          ao voltar à tela de escolha, via returnToChoice: o toque
          seguinte no diapasão reativa a mesma captura, sem
@@ -11195,10 +11193,10 @@
          da aba depois de uma captura envenena o getUserMedia
          seguinte (InvalidStateError do WebKit, sem cura pela
          página). Por isso o app não navega mais para se atualizar:
-         - o gesto de puxar para atualizar faz uma REINICIALIZAÇÃO
-           COMPLETA no mesmo documento (fullResetApp, abaixo) e só pede,
-           em segundo plano, a verificação de atualização do service
-           worker (registration.update());
+         - a REINICIALIZAÇÃO COMPLETA no mesmo documento
+           (fullResetApp, abaixo) pede, em segundo plano, a
+           verificação de atualização do service worker
+           (registration.update());
          - se um service worker novo assumir (controllerchange), o
            recarregamento automático SÓ acontece com o microfone SEM
            capturar; capturando, a atualização fica para a próxima
@@ -11230,7 +11228,7 @@
       }
 
       /* ================= REINICIALIZAÇÃO COMPLETA (v42) =================
-         O "atualizar" do app SEM navegar: no MESMO documento, volta
+         A reinicialização do app SEM navegar: no MESMO documento, volta
          à tela de escolha MANTENDO o estado de sessão salvo
          (instrumento, oitava, Lá e os ajustes do metrônomo — a
          regra nova do Jonas; padrão de fábrica só depois do
@@ -11345,113 +11343,17 @@
         requestServiceWorkerUpdate();
       }
 
-      /* ================= Puxar para atualizar (invisível) =================
-         Arrastar predominantemente para BAIXO, a partir de qualquer
-         ponto da página, e soltar além de ~72px "atualiza" o app.
-         Durante o gesto NADA se mexe: nenhum elemento é transladado,
-         nenhum indicador aparece, o layout não desloca um pixel —
-         a reinicialização completa ao soltar é o único retorno.
-         ATUALIZAR SEM NAVEGAR (v41): o gesto NÃO usa
-         location.reload() nem location.replace() — ele chama
-         fullResetApp() no mesmo documento (ver o bloco acima):
-         qualquer navegação dentro da aba depois de uma captura
-         envenena o getUserMedia seguinte (InvalidStateError), então
-         o app simplesmente deixou de navegar.
-         O gesto é medido com Pointer Events (vale para toque e mouse).
-         Nos eventos de toque, assim que o arrasto é classificado como
-         pull (vertical dominante para baixo), preventDefault com
-         passive: false mata qualquer rolagem, elástico/rubber-band ou
-         pull nativo do navegador — somado ao overscroll-behavior: none
-         que html/body já têm. Um arrasto predominantemente horizontal
-         ou para cima NUNCA é classificado como pull: o slider do Lá
-         (horizontal) e a troca de oitava nas cordas (horizontal) seguem
-         donos dos seus gestos, e toques simples (cartões, botões) não
-         têm arrasto, então nada muda para eles. */
-      (function enableInvisiblePullToRefresh() {
-        var PULL_THRESHOLD = 72;
-        var ptrId = null, startX = 0, startY = 0, lastDY = 0;
-        var isPull = false, abandoned = false, resetting = false;
-        var touchId = null, tStartX = 0, tStartY = 0;
-        var tPull = false, tAbandoned = false;
-
-        // 1 = pull (vertical dominante, para baixo); -1 = gesto de
-        // outro controle (horizontal ou para cima); 0 = ainda indefinido.
-        function classify(dx, dy) {
-          if (dy > 6 && dy >= Math.abs(dx) * 1.25) return 1;
-          if (dy < -6 || Math.abs(dx) > 6) return -1;
-          return 0;
-        }
-
-        window.addEventListener("pointerdown", function (e) {
-          if (ptrId !== null || e.isPrimary === false) return;
-          ptrId = e.pointerId;
-          startX = e.clientX; startY = e.clientY;
-          lastDY = 0; isPull = false; abandoned = false;
-        }, true);
-        window.addEventListener("pointermove", function (e) {
-          if (ptrId === null || e.pointerId !== ptrId || e.buttons === 0) return;
-          var dx = e.clientX - startX, dy = e.clientY - startY;
-          lastDY = dy;
-          if (!isPull && !abandoned) {
-            var c = classify(dx, dy);
-            if (c === 1) isPull = true;
-            else if (c === -1) abandoned = true;
-          }
-        }, true);
-        window.addEventListener("pointerup", function (e) {
-          if (ptrId === null || e.pointerId !== ptrId) return;
-          // Com o metrônomo aberto, o gesto é do dial (girar/tocar):
-          // o puxar para atualizar não dispara nele.
-          var shouldReset = isPull && lastDY >= PULL_THRESHOLD && !metroOpen && !settingsOpen;
-          ptrId = null; isPull = false; abandoned = false; lastDY = 0;
-          if (shouldReset) {
-            resetting = true;
-            suppressClickUntil = Date.now() + 400;
-            // REINICIALIZAÇÃO COMPLETA (v42): mesmo documento, padrões
-            // de fábrica, captura encerrada por inteiro e a tela de
-            // escolha PERMANECE — NUNCA location.reload()/
-            // location.replace() (ver fullResetApp acima).
-            fullResetApp();
-            setTimeout(function () { resetting = false; }, 400);
-          }
-        }, true);
-        window.addEventListener("pointercancel", function () {
-          ptrId = null; isPull = false; abandoned = false; lastDY = 0;
-        }, true);
-        // O clique que o navegador dispara logo depois do pointerup do
-        // pull não pode acionar o controle sob o dedo no instante da
-        // reinicialização completa.
-        window.addEventListener("click", function (e) {
-          if (resetting) { e.preventDefault(); e.stopPropagation(); }
-        }, true);
-
-        // Braço de toque: acompanha o mesmo gesto só para segurar o
-        // comportamento nativo (rolagem/elástico/pull do navegador)
-        // enquanto o arrasto for um pull — sem mover nada na página.
-        document.addEventListener("touchstart", function (e) {
-          if (touchId !== null) return;
-          var t = e.changedTouches[0];
-          touchId = t.identifier; tStartX = t.clientX; tStartY = t.clientY;
-          tPull = false; tAbandoned = false;
-        }, { passive: true });
-        document.addEventListener("touchmove", function (e) {
-          if (touchId === null) return;
-          for (var i = 0; i < e.changedTouches.length; i++) {
-            var t = e.changedTouches[i];
-            if (t.identifier !== touchId) continue;
-            var dx = t.clientX - tStartX, dy = t.clientY - tStartY;
-            if (!tPull && !tAbandoned) {
-              var c = classify(dx, dy);
-              if (c === 1) tPull = true;
-              else if (c === -1) tAbandoned = true;
-            }
-            if (tPull) e.preventDefault();
-          }
-        }, { passive: false });
-        function endTouch() { touchId = null; tPull = false; tAbandoned = false; }
-        document.addEventListener("touchend", endTouch);
-        document.addEventListener("touchcancel", endTouch);
-      })();
+      /* ================= v140 (pedidos do Jonas, 2026-12-13) =================
+         SAIU o gesto de puxar para baixo para atualizar
+         (pull-to-refresh invisível): decisão do Jonas — o
+         classificador do gesto capturava arrastos para baixo que
+         eram de outros controles (a roda de afinações e os
+         cartões), gerando conflito. A função fullResetApp FICA:
+         o que morreu foi só o gesto que a disparava; ela segue
+         como caminho de reinicialização do documento, sem
+         chamador. A rolagem interna das caixas roláveis (overflow
+         nativo dos elementos) e o deslize lateral entre telas são
+         outros mecanismos e não foram tocados. */
 
       /* ================= Metrônomo =================
          Tela no MESMO esqueleto de cartões do afinador (ver o CSS:
