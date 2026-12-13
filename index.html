@@ -560,7 +560,7 @@
          layout (display: none) E da hit-testing
          (pointer-events: none), pra nenhuma cascata o traga de
          volta tocável-mas-invisível. O canto da escolha fica
-         sem botão nenhum (ver também a zona morta do canto na
+         sem botão nenhum (ver também o recorte do canto na
          camada de espera, junto de .waiting-choice). */
       .display.is-waiting .mode-btn { display: none; pointer-events: none; }
       /* Botão de ENGRENAGEM da tela de escolha — SÓ NA WEB ABERTA
@@ -733,28 +733,38 @@
         color: var(--text);
       }
       .display.is-waiting .waiting-choice { display: flex; }
-      /* CANTO SUPERIOR DIREITO MORTO NA ESCOLHA (correção do
-         Jonas): na tela inicial, esse canto — a caixa de 44×44
+      /* CANTO SUPERIOR DIREITO SEM ALVO DE TOQUE NA ESCOLHA
+         (correção do Jonas, 2026-12-13 — substitui a zona morta
+         da v115): na tela inicial, esse canto — a caixa de 44×44
          dos botões-gêmeos (topo 10px, 12px da direita) — NÃO tem
-         botão nenhum. Sem esta zona morta, o toque no canto vazio
-         caía no botão da metade direita da camada de espera
-         (cuja área cobre o cartão inteiro, embora o ícone dele
-         more no centro da metade) e abria o metrônomo como um
-         botão invisível de canto. A zona morta é um pseudo-
-         elemento da própria camada de espera: cobre exatamente
-         a caixa do canto, acima dos botões das metades DENTRO
-         da camada (z-index local), e engole o toque sem fazer
-         nada — não é botão, não tem handler, não foca. Ela vive
-         ABAIXO dos botões de canto de verdade do visor (z-index
-         2, irmãos da camada no .display): na web aberta, a
-         engrenagem visível segue recebendo o toque do canto,
-         como hoje; no app, onde ela e o botão de modo estão
-         fora da hit-testing (ver .gear-btn e .mode-btn acima),
-         o canto fica simplesmente morto. Vale em qualquer
-         contexto e orientação: a caixa do canto é a mesma. */
-      .waiting-choice::after {
-        content: ""; position: absolute; top: 10px; right: 12px; z-index: 1;
-        width: 44px; height: 44px; pointer-events: auto; cursor: default;
+         botão nenhum no app: a engrenagem só existe na web
+         aberta (fora do layout e da hit-testing sem a classe
+         web-open, ver .gear-btn) e o botão de modo some na
+         espera (display: none, ver .mode-btn). A v115 cobria o
+         canto com um pseudo-elemento invisível que ENGOLIA o
+         toque (a "zona morta") — mas ele era, ele mesmo, uma
+         área tocável invisível sobre o canto (o "botão
+         fantasma"): capturava o toque sem existir visualmente.
+         Agora NÃO há camada nenhuma sobre o canto: quem perde
+         o canto é o PRÓPRIO botão da metade, cuja área de
+         toque é RECORTADA por clip-path (a hit-testing segue
+         o clip-path: o pedaço recortado não recebe toque, e o
+         botão é transparente com o ícone no centro da metade,
+         então o recorte não muda nada do que se vê). O recorte
+         cobre a caixa do canto com folga (56px a partir da
+         direita, 54px a partir do topo, até as bordas do
+         botão). No celular (metades lado a lado), o canto é do
+         botão da DIREITA (o metrônomo, último da camada); no
+         desktop (metades empilhadas), é do botão de CIMA (o
+         diapasão, primeiro da camada) — a troca mora na media
+         query de desktop, junto da direção da camada. O toque
+         que cai no recorte atravessa o botão e pousa na
+         própria camada de espera — e o handler global de
+         pointerdown POUPA a camada (ver o script): o toque no
+         canto não arma o microfone, não retoma áudio, não
+         abre nada. Canto vazio de verdade, sem fantasma. */
+      .waiting-btn:last-child {
+        clip-path: polygon(0 0, calc(100% - 56px) 0, calc(100% - 56px) 54px, 100% 54px, 100% 100%, 0 100%);
       }
       /* Cada botão ocupa exatamente a SUA metade do cartão (flex: 1)
          e centra o ícone dentro dela: no celular, metade esquerda e
@@ -1057,16 +1067,17 @@
            relatado pelo Jonas). A trava do metrônomo abaixo é a
            rede extra: no modo metrônomo a caixa de batidas tem
            sempre a altura dela, venha o main de onde vier —
-           205px, e não os 208px das cordas: a caixa das batidas
-           é parte do miolo que COMPRIME no metrônomo (pedido do
-           Jonas) — com o visor e o cartão inferior travados nos
-           tamanhos do afinador e a faixa de BPM/tocar também
-           comprimida (ver button.metro-play), são esses 3px +
-           os 3px da faixa que compensam o cartão inferior igual
-           ao do Lá, e o visor fica com EXATAMENTE a mesma altura
+           208px, EXATAMENTE os mesmos da caixa das cordas: desde
+           que a faixa intermediária do metrônomo passou a medir
+           os mesmos 48px da faixa do afinador (cartão do play e
+           cartão do BPM na mesma altura única — pedido do
+           Jonas, ver a regra junto de button.metro-play), a
+           compressão antiga da caixa (205px) e da faixa (51px)
+           não compensa mais nada: faixa e caixa idênticas às do
+           afinador, e o visor fica com EXATAMENTE a mesma altura
            nas três telas. */
         main.choice-mode .strings-viewport.tuner-zone { flex: 0 0 auto; height: var(--choice-block-h, 208px); }
-        main.metro-mode .strings-viewport { flex: 0 1 auto; height: 205px; }
+        main.metro-mode .strings-viewport { flex: 0 1 auto; height: 208px; }
       }
       .quick-a-grid { display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 11px; flex: 1 1 auto; min-height: 0; }
       .qa-btn {
@@ -1459,22 +1470,25 @@
          ícone de parar na cor do fundo). */
       button.metro-play {
         flex: 1 1 auto; min-width: 0;
-        /* Altura COMPRIMIDA de propósito (pedido do Jonas): a
-           faixa de BPM/tocar é parte do miolo flexível do
-           metrônomo — com o visor e o cartão inferior travados
-           nos tamanhos do afinador, é ela (com a caixa das
-           batidas) quem absorve a diferença. O botão desce de
-           48px pra 45px e a barra que o contém vai a 51px. */
-        height: 45px; min-height: 45px; border-radius: 999px;
+        /* Altura da pílula: 42px — ela mora dentro do cartão
+           do tocar/parar (a barra .segmented de 48px, ver a
+           regra da altura única da faixa logo abaixo): 42 +
+           os 3px de respiro de cada lado da barra = os 48px
+           do cartão, a MESMA altura do cartão do stepper de
+           BPM ao lado (pedido do Jonas). */
+        height: 42px; min-height: 42px; border-radius: 999px;
         border: none; background: var(--blue); color: #fff; cursor: pointer; font-family: inherit;
         font-size: 15.5px; font-weight: 700; letter-spacing: 0.01em;
         display: flex; align-items: center; justify-content: center; gap: 0;
         padding: 0 16px;
-        /* CHAPADA, SEM SOMBRA (correção do Jonas): a pílula é um
-           elemento de dentro de cartão — sem relevo, sem sombra
-           escura em cima nem em volta; só o azul sólido (e a
-           inversão ao tocar). Declarado explicitamente pra
-           nenhuma regra de relevo pintar sobre ela. */
+        /* A PÍLULA segue CHAPADA, SEM SOMBRA (correção do
+           Jonas): ela é o botão de DENTRO do cartão do
+           tocar/parar — o relevo opaco mora no cartão (a
+           barra que a contém, ver o bloco do alto relevo),
+           nunca na pílula: sem sombra escura em cima nem em
+           volta dela, só o azul sólido (e a inversão ao
+           tocar). Declarado explicitamente pra nenhuma
+           regra de relevo pintar sobre ela. */
         box-shadow: none; filter: none; text-shadow: none;
         transition: transform .12s ease, background .18s ease, color .18s ease;
       }
@@ -1496,6 +1510,21 @@
       button.metro-play.playing { background: var(--text); color: var(--bg); }
       button.metro-play.playing .ic-play { display: none; }
       button.metro-play.playing .ic-stop { display: block; }
+      /* ALTURA ÚNICA DA FAIXA INTERMEDIÁRIA (pedido do Jonas,
+         2026-12-13): o cartão do stepper de BPM e o cartão do
+         tocar/parar têm EXATAMENTE a mesma altura — 48px,
+         declarada nas duas peças (não derivada do conteúdo,
+         pra valer igual em qualquer largura de tela). 48px é
+         também a altura da barra de instrumento do afinador:
+         a faixa mede o mesmo nas duas telas, o esqueleto não
+         se move ao trocar de modo e a caixa das batidas fica
+         nos mesmos 208px da caixa das cordas (ver a trava do
+         metrônomo na media query do retrato). Na paisagem de
+         telefone as duas descem JUNTAS pra 40px (ver a media
+         query da paisagem). As duas peças têm o relevo opaco
+         dos cartões — ver o bloco do alto relevo. */
+      #metroScreen .octave-pill { height: 48px; }
+      #metroScreen .segmented { height: 48px; }
       /* ---------- Batidas na caixa das cordas ----------
          A visualização das batidas/acentos mora na caixa das
          cordas (a .strings-viewport de 208px, a mesma do
@@ -1730,6 +1759,13 @@
            ícones de espera empilham na VERTICAL — diapasão (afinador)
            em cima, metrônomo embaixo, na ordem do DOM. */
         .waiting-choice { flex-direction: column; }
+        /* Com as metades empilhadas, o canto superior direito do
+           visor passa a ser do botão de CIMA (o diapasão, primeiro
+           da camada): o recorte de hit-testing do canto (ver a
+           regra base dos .waiting-btn) migra pra ele, e o botão
+           de baixo volta a receber toque na metade inteira. */
+        .waiting-btn:last-child { clip-path: none; }
+        .waiting-btn:first-child { clip-path: polygon(0 0, calc(100% - 56px) 0, calc(100% - 56px) 54px, 100% 54px, 100% 100%, 0 100%); }
         .waiting-btn svg { width: 116px; height: 116px; }
         /* Glifos maiores no desktop (116px): o padrão dos símbolos
            acompanha a escala — espessura 8/64 × 116 e quebra-canto
@@ -1874,8 +1910,14 @@
            escala interna do trio e das barras se compacta pra
            altura curta. */
         .metro-dial { width: min(184px, 48vh); }
-        button.metro-play { height: 38px; min-height: 38px; font-size: 13.5px; gap: 7px; }
+        button.metro-play { height: 34px; min-height: 34px; font-size: 13.5px; gap: 7px; }
         button.metro-play svg { width: 20px; height: 20px; }
+        /* Faixa do metrônomo na paisagem: os cartões do stepper
+           de BPM e do tocar/parar descem JUNTOS pra 40px — a
+           mesma altura única dos dois, como no retrato (48px;
+           ver a regra da altura única junto de button.metro-play). */
+        #metroScreen .octave-pill { height: 40px; }
+        #metroScreen .segmented { height: 40px; }
         .metro-beats { gap: 8px; }
         .beat-card { padding: 6px 5px 5px; gap: 5px; border-radius: 24px; }
         .beat-num { font-size: 11px; }
@@ -2541,7 +2583,12 @@
          cartões (o visor e o cartão do Lá/de opções, .glass; os
          grupos dos Ajustes, .settings-group; os cartões de
          corda, .string-btn; os do Lá rápido, .qa-btn; os de
-         batida, .beat-card) e em TRÊS exceções nomeadas: os
+         batida, .beat-card), nas BARRAS-CARTÃO (extensão do
+         Jonas, 2026-12-13: a barra de instrumento do afinador,
+         .segmented.seg-inst; a pílula-stepper, .octave-pill —
+         a de oitava no afinador e a de BPM no metrônomo, a
+         mesma peça; e o cartão do tocar/parar do metrônomo,
+         a barra .segmented que contém a pílula azul) e em TRÊS exceções nomeadas: os
          SÍMBOLOS da tela inicial (o diapasão e o metrônomo da
          camada de espera, via drop-shadow no contorno do glifo),
          os NÚMEROS dos cartões de Lá (text-shadow discreto nos
@@ -2561,23 +2608,30 @@
          caminho automático (:root / @media) e no forçado
          (html[data-theme]). Ao mexer num valor, mexa no par.
          O APERTO continua físico: em repouso o cartão está ALTO;
-         ao tocar (:active), a sombra projetada encolhe e a sombra
-         interna cresce — o cartão AFUNDA e o relevo achata,
-         junto do encolher que ele já fazia. */
+         ao tocar (:active), a sombra projetada encolhe — o
+         cartão AFUNDA e o relevo achata, junto do encolher que
+         ele já fazia.
+         SEM SOMBRA PRA DENTRO (regra consolidada do Jonas,
+         2026-12-13): nenhuma sombra interna em nenhum cartão
+         nem barra-cartão, em nenhum estado — saíram das
+         variáveis a sombra interna da base (o inset 0 -1px)
+         e a sombra interna funda do aperto (o inset 0 3px
+         8px), que no controle do Lá lia como uma sombra
+         esquisita pra dentro. O relevo é SÓ de borda: a linha
+         de luz de 1px no topo (o inset 0 1px 0, sem blur —
+         uma linha, não uma sombra espalhada) e a sombra
+         fosca PROJETADA pra fora. */
       :root {
         --relief-lg:
           inset 0 1px 0 rgba(255, 255, 255, 0.13),
-          inset 0 -1px 1px rgba(0, 0, 0, 0.55),
           0 14px 28px rgba(0, 0, 0, 0.55),
           0 4px 10px rgba(0, 0, 0, 0.45);
         --relief-sm:
           inset 0 1px 0 rgba(255, 255, 255, 0.12),
-          inset 0 -1px 1px rgba(0, 0, 0, 0.50),
           0 9px 18px rgba(0, 0, 0, 0.50),
           0 3px 7px rgba(0, 0, 0, 0.42);
         --relief-pressed:
           inset 0 1px 0 rgba(255, 255, 255, 0.05),
-          inset 0 3px 8px rgba(0, 0, 0, 0.55),
           0 3px 8px rgba(0, 0, 0, 0.40);
         /* Cartão COLORIDO (o Lá soando): só a sombra de fora,
            SEM a linha de luz interna — com o preenchimento azul
@@ -2609,17 +2663,14 @@
         :root {
           --relief-lg:
             inset 0 1px 0 rgba(255, 255, 255, 0.95),
-            inset 0 -1px 1px rgba(31, 41, 55, 0.07),
             0 16px 30px rgba(31, 41, 55, 0.13),
             0 4px 12px rgba(31, 41, 55, 0.09);
           --relief-sm:
             inset 0 1px 0 rgba(255, 255, 255, 0.95),
-            inset 0 -1px 1px rgba(31, 41, 55, 0.06),
             0 10px 20px rgba(31, 41, 55, 0.11),
             0 3px 8px rgba(31, 41, 55, 0.08);
           --relief-pressed:
             inset 0 1px 0 rgba(255, 255, 255, 0.55),
-            inset 0 3px 8px rgba(31, 41, 55, 0.14),
             0 3px 8px rgba(31, 41, 55, 0.08);
           --relief-playing:
             0 10px 20px rgba(31, 41, 55, 0.11),
@@ -2643,17 +2694,14 @@
       html[data-theme="light"] {
         --relief-lg:
           inset 0 1px 0 rgba(255, 255, 255, 0.95),
-          inset 0 -1px 1px rgba(31, 41, 55, 0.07),
           0 16px 30px rgba(31, 41, 55, 0.13),
           0 4px 12px rgba(31, 41, 55, 0.09);
         --relief-sm:
           inset 0 1px 0 rgba(255, 255, 255, 0.95),
-          inset 0 -1px 1px rgba(31, 41, 55, 0.06),
           0 10px 20px rgba(31, 41, 55, 0.11),
           0 3px 8px rgba(31, 41, 55, 0.08);
         --relief-pressed:
           inset 0 1px 0 rgba(255, 255, 255, 0.55),
-          inset 0 3px 8px rgba(31, 41, 55, 0.14),
           0 3px 8px rgba(31, 41, 55, 0.08);
         --relief-playing:
           0 10px 20px rgba(31, 41, 55, 0.11),
@@ -2671,17 +2719,14 @@
       html[data-theme="dark"] {
         --relief-lg:
           inset 0 1px 0 rgba(255, 255, 255, 0.13),
-          inset 0 -1px 1px rgba(0, 0, 0, 0.55),
           0 14px 28px rgba(0, 0, 0, 0.55),
           0 4px 10px rgba(0, 0, 0, 0.45);
         --relief-sm:
           inset 0 1px 0 rgba(255, 255, 255, 0.12),
-          inset 0 -1px 1px rgba(0, 0, 0, 0.50),
           0 9px 18px rgba(0, 0, 0, 0.50),
           0 3px 7px rgba(0, 0, 0, 0.42);
         --relief-pressed:
           inset 0 1px 0 rgba(255, 255, 255, 0.05),
-          inset 0 3px 8px rgba(0, 0, 0, 0.55),
           0 3px 8px rgba(0, 0, 0, 0.40);
         --relief-playing:
           0 9px 18px rgba(0, 0, 0, 0.50),
@@ -2732,6 +2777,19 @@
       .beat-card {
         box-shadow: var(--relief-sm);
         transition: transform .12s ease, box-shadow .18s ease;
+      }
+      /* Barras-cartão (extensão do Jonas, 2026-12-13): a barra
+         de instrumento do afinador, a pílula-stepper (oitava
+         no afinador, BPM no metrônomo — a mesma peça nos dois)
+         e o cartão do tocar/parar do metrônomo (a barra que
+         contém a pílula azul do play) ganham o MESMO relevo
+         dos cartões pequenos: linha de luz na borda superior
+         + sombra fosca projetada, face chapada — e, pela regra
+         consolidada acima, SEM sombra pra dentro. Os botões
+         de dentro das barras seguem chapados, como já eram:
+         o relevo é da barra-cartão, não do conteúdo. */
+      .segmented.seg-inst, .octave-pill, #metroScreen .segmented {
+        box-shadow: var(--relief-sm);
       }
       /* O aperto AFUNDA: sombra projetada curta e sombra
          interna funda — o cartão encosta na superfície. */
@@ -3750,7 +3808,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "119";
+      var kommaPageVersionNum = "120";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -7104,6 +7162,15 @@
         // direto do próprio botão, com o getUserMedia como primeira
         // e única operação inicial (ver waitTunerBtn no fim).
         if (t && t.closest && t.closest("#waitTunerBtn")) return;
+        // CANTO SEM ALVO DA ESCOLHA (correção do Jonas): o toque
+        // que cai no recorte do canto superior direito (ver o
+        // clip-path dos .waiting-btn no CSS) atravessa o botão da
+        // metade e pousa na PRÓPRIA camada de espera — alvo é a
+        // .waiting-choice, não um botão. Esse toque é NULO por
+        // decisão: não arma a escuta, não retoma áudio, não abre
+        // nada — o canto da tela inicial no app não tem alvo de
+        // toque nenhum, nem invisível.
+        if (t && t.classList && t.classList.contains("waiting-choice")) return;
         if (micPausedByLeave && document.visibilityState === "visible") resumeListeningAfterLeave();
         // Primeiro toque na página (e qualquer toque com a escuta caída
         // ou bloqueada): é este gesto que liga o microfone — na abertura
