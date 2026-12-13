@@ -905,7 +905,16 @@
          grade — a linha 1fr das cordas cobre a coluna inteira —
          e esta regra não se aplica. */
       @media (max-width: 899px) and (orientation: portrait) {
-        main.choice-mode .strings-viewport { flex: 0 0 auto; height: var(--choice-block-h, 208px); }
+        /* SÓ a caixa do afinador (.tuner-zone): a altura somada da
+           escolha NUNCA vale pra caixa de batidas do metrônomo —
+           sem o escopo, abrir o metrônomo direto da tela inicial
+           (onde o main segue em choice-mode) esticava os cartões
+           de batida pra ~398px e espremia o visor (o desajuste
+           relatado pelo Jonas). A trava do metrônomo abaixo é a
+           rede extra: no modo metrônomo a caixa é sempre a de
+           208px do esqueleto, venha o main de onde vier. */
+        main.choice-mode .strings-viewport.tuner-zone { flex: 0 0 auto; height: var(--choice-block-h, 208px); }
+        main.metro-mode .strings-viewport { flex: 0 1 auto; height: 208px; }
       }
       .quick-a-grid { display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 11px; flex: 1 1 auto; min-height: 0; }
       .qa-btn {
@@ -1450,6 +1459,15 @@
         /* Sem a altura fixa de 208px do celular: no desktop a área das cordas
            ocupa a linha flexível inteira, alinhada ao visor. */
         .strings-viewport { grid-area: strings; max-height: none; height: auto; }
+        /* Tela de escolha na grade (desktop): o bloco dos quatro
+           cartões do Lá ocupa a coluna da direita INTEIRA — as
+           três linhas da grade, de cima a baixo, na largura toda
+           da coluna — centrado e distribuído no espaço livre ao
+           lado do visor, em vez de ficar só na linha do meio ou
+           colado numa borda. Escopo .tuner-zone: a caixa de
+           batidas do metrônomo nunca é afetada. */
+        main.choice-mode .strings-viewport.tuner-zone { grid-area: 1 / 2 / -1 / 3; justify-self: stretch; align-self: stretch; width: 100%; }
+        main.choice-mode .quick-a, main.choice-mode .quick-a-grid { width: 100%; }
         .controls { grid-area: controls; }
         /* Área das cordas com a MESMA caixa nos três modos, pra trocar
            de instrumento não empurrar os cartões de baixo: a caixa é a
@@ -1507,6 +1525,15 @@
         .side-col { grid-area: side; align-self: stretch; }
         .instrument-row { grid-area: topcontrols; gap: 8px; }
         .strings-viewport { grid-area: strings; height: auto; max-height: none; }
+        /* Tela de escolha na paisagem: o bloco dos quatro cartões
+           do Lá ocupa a coluna da direita INTEIRA — as três
+           linhas da grade, na largura toda da coluna — centrado
+           e distribuído no espaço livre ao lado do visor, em vez
+           de colado na margem esquerda (correção do Jonas).
+           Escopo .tuner-zone: a caixa de batidas do metrônomo
+           nunca é afetada. */
+        main.choice-mode .strings-viewport.tuner-zone { grid-area: 1 / 2 / -1 / 3; justify-self: stretch; align-self: stretch; width: 100%; }
+        main.choice-mode .quick-a, main.choice-mode .quick-a-grid { width: 100%; }
         .controls { grid-area: controls; }
 
         /* Visor compacto: mesma linguagem, escala menor pra caber
@@ -1725,14 +1752,16 @@
          dentro de cartão do resto do app. */
       .settings-panel {
         position: relative; flex: 1 1 auto; min-height: 0;
-        display: flex; flex-direction: column; gap: 11px;
-        padding: 12px 0 2px;
+        display: flex; flex-direction: column; gap: 8px;
+        padding: 8px 0 0;
       }
-      /* Vão entre os cartões dos Ajustes = o vão PADRÃO do
-         esqueleto (11px, o mesmo do main, da .side-col, dos
-         controles e das cordas nas outras telas) — pedido do
-         Jonas: nem maior nem menor, em todos os layouts (os
-         blocos compactos abaixo repetem os mesmos 11px).
+      /* Vão entre os cartões dos Ajustes = 8px, MAIS COMPACTO
+         que o vão padrão do esqueleto (11px) — pedido novo do
+         Jonas: a página de Ajustes inteira mais enxuta, com
+         vãos e respiros menores entre os cartões e dentro
+         deles, em todos os layouts (os blocos compactos abaixo
+         acompanham os mesmos 8px). Ordem e conteúdo das seções
+         não mudam.
          O alinhamento do "k" e do título "Ajustes" com as
          colunas das seções está no bloco do cabeçalho, logo
          abaixo (junto de #settingsHomeBtn e .settings-title).
@@ -1749,7 +1778,7 @@
          52px — o cabeçalho se lê como a primeira linha das
          seções. Nos layouts compactos as duas medidas acompanham
          o padding menor das seções (ver as media queries). */
-      #settingsHomeBtn { left: 6px; top: 12px; }
+      #settingsHomeBtn { left: 6px; top: 8px; }
       .settings-title {
         font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1;
         text-align: left; padding-left: 52px; min-height: 44px;
@@ -1775,7 +1804,7 @@
          currentColor, então a cor dela segue a do botão em cada
          tema sem tocar no SVG. */
       .settings-back-btn {
-        position: absolute; top: 12px; right: 0; z-index: 2;
+        position: absolute; top: 8px; right: 0; z-index: 2;
         width: 44px; height: 44px; min-height: 44px; border-radius: 50%;
         border: none; background: #2c2c2e; color: #ffffff; padding: 0;
         cursor: pointer; font-family: inherit;
@@ -1812,7 +1841,7 @@
         background: var(--surface); border-radius: var(--radius);
         overflow: hidden; flex: 0 0 auto;
       }
-      .settings-item { padding: 13px 16px; }
+      .settings-item { padding: 10px 16px; }
       .settings-divider { height: 1px; background: var(--track-idle); margin-left: 52px; }
       .settings-line { display: flex; align-items: center; gap: 12px; }
       .settings-icon {
@@ -1832,7 +1861,12 @@
       .settings-line .switch-btn { margin-left: auto; }
       /* As barras de controle (tema e idioma) sentam logo abaixo
          do rótulo da sua linha, na largura inteira do grupo. */
-      .settings-item .segmented, .settings-item .lang-bar { margin-top: 11px; }
+      .settings-item .segmented, .settings-item .lang-bar { margin-top: 8px; }
+      /* Página de Ajustes MAIS COMPACTA (pedido do Jonas): as
+         barras dentro dos cartões ficam um degrau mais baixas
+         que as do afinador (42px em vez de 48px) — só dentro dos
+         Ajustes; a barra de instrumentos não muda. */
+      .settings-item .segmented button { min-height: 42px; }
       /* Barra de tema: a MESMA barra segmentada com lente de vidro
          da barra de instrumento — a lente marca a opção ativa e
          desliza entre as três (Claro / Escuro / Automático) pela
@@ -1949,7 +1983,7 @@
         }
       }
       .lang-bar button {
-        flex: 0 0 auto; min-height: 48px; border: none; border-radius: 999px;
+        flex: 0 0 auto; min-height: 42px; border: none; border-radius: 999px;
         background: transparent; color: var(--text-dim);
         font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
         padding: 0 12px; white-space: nowrap; position: relative; z-index: 1;
@@ -1965,7 +1999,7 @@
          (ligada) e idioma (automático) ao padrão. */
       .settings-reset {
         border: none; background: transparent; color: var(--blue);
-        height: 50px; min-height: 50px; width: 100%;
+        height: 44px; min-height: 44px; width: 100%;
         font-size: 16px; font-weight: 500; cursor: pointer; font-family: inherit;
         text-align: center;
         transition: transform .12s ease, opacity .15s ease;
@@ -1976,12 +2010,12 @@
          @komma.tuner e o crédito com a versão. O vão entre o
          KOMMA e o Instagram é o gap de 9px abaixo e NÃO muda;
          o KOMMA fica exatamente onde está. Só o vão entre o
-         Instagram e o crédito é MENOR: o crédito sobe 6px por
+         Instagram e o crédito é MENOR: o crédito sobe 10px por
          margin-top negativo (ver .settings-credit), então as
          duas linhas de baixo ficam mais próximas uma da outra
          sem mover nenhuma das duas linhas de cima. */
       .settings-footer {
-        margin-top: auto; padding-top: 10px;
+        margin-top: auto; padding-top: 6px;
         display: flex; flex-direction: column; align-items: center; gap: 9px;
       }
       /* Assinatura KOMMA do rodapé: a palavra como na capa do PDF
@@ -2014,7 +2048,7 @@
       }
       .settings-ig svg { width: 17px; height: 17px; display: block; flex: 0 0 auto; }
       .settings-ig:active { opacity: 0.6; }
-      .settings-credit { font-size: 12px; color: var(--text-faint); line-height: 1.2; display: flex; align-items: baseline; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: -6px; }
+      .settings-credit { font-size: 12px; color: var(--text-faint); line-height: 1.2; display: flex; align-items: baseline; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: -10px; }
       /* Selo da versão da página (Fase 1): ao lado do crédito, no
          mesmo cinza discreto; nasce escondido e só aparece se o
          marcador KOMMA_VERSION do sw.js for lido (ver
@@ -2025,24 +2059,25 @@
         /* Desktop: no modo ajustes a coluna lateral ocupa a grade
            inteira (as duas colunas viram uma só pro painel). */
         main.settings-mode { grid-template-areas: "side side" "side side" "side side"; }
-        .settings-panel { padding-top: 18px; }
-        #settingsHomeBtn { top: 18px; }
-        .settings-back-btn { top: 18px; }
+        .settings-panel { padding-top: 14px; }
+        #settingsHomeBtn { top: 14px; }
+        .settings-back-btn { top: 14px; }
       }
       @media (max-height: 660px) and (orientation: portrait) {
         /* Retrato baixo: o painel compacta os respiros pra caber
            inteiro — grupos, barras e rodapé — sem cortar nada. */
-        .settings-panel { gap: 11px; padding-top: 10px; padding-bottom: 2px; }
+        .settings-panel { gap: 8px; padding-top: 8px; padding-bottom: 0; }
         /* Ícones começam a 14px neste layout (padding menor das
            seções): o centro da coluna dos ícones vai a 26px e o
            "k" acompanha (left:4px — ver a nota do cabeçalho). */
-        #settingsHomeBtn { left: 4px; top: 10px; }
-        .settings-back-btn { top: 10px; }
+        #settingsHomeBtn { left: 4px; top: 8px; }
+        .settings-back-btn { top: 8px; }
         .settings-title { font-size: 19px; padding-left: 50px; }
-        .settings-item { padding: 10px 14px; }
-        .lang-bar button { min-height: 42px; }
-        .settings-reset { height: 46px; min-height: 46px; }
-        .settings-footer { padding-top: 8px; }
+        .settings-item { padding: 8px 14px; }
+        .lang-bar button { min-height: 38px; }
+        .settings-item .segmented button { min-height: 38px; }
+        .settings-reset { height: 42px; min-height: 42px; }
+        .settings-footer { padding-top: 6px; }
       }
       @media (orientation: landscape) and (max-height: 540px) {
         /* Paisagem de telefone: DUAS COLUNAS de cartões (pedido do
@@ -2059,7 +2094,7 @@
            — nenhuma outra tela do app ganha rolagem. */
         main.settings-mode { grid-template-areas: "side side" "side side" "side side"; }
         .settings-panel {
-          gap: 11px; padding: 6px 0 4px;
+          gap: 8px; padding: 5px 0 3px;
           flex-direction: row; flex-wrap: wrap; align-content: space-between;
           overflow-y: auto;
         }
@@ -2070,15 +2105,15 @@
         .settings-title { font-size: 18px; min-height: 38px; padding-left: 46px; flex: 0 0 100%; }
         .settings-group { flex: 1 1 calc(50% - 6px); min-width: 0; }
         .settings-group:has(> .settings-reset) { flex-basis: 100%; }
-        .settings-item { padding: 6px 12px; }
+        .settings-item { padding: 5px 12px; }
         .settings-icon { width: 22px; height: 22px; border-radius: 5px; }
         .settings-icon svg { width: 15px; height: 15px; }
-        .settings-item .segmented, .settings-item .lang-bar { margin-top: 6px; }
+        .settings-item .segmented, .settings-item .lang-bar { margin-top: 5px; }
         .segmented.seg-theme button, .segmented.seg-notes button { min-height: 34px; font-size: 13.5px; }
         .lang-bar button { min-height: 34px; }
-        .settings-reset { height: 36px; min-height: 36px; }
-        .settings-footer { flex: 0 0 100%; padding-top: 4px; gap: 7px; }
-        .settings-credit { margin-top: -4px; }
+        .settings-reset { height: 34px; min-height: 34px; }
+        .settings-footer { flex: 0 0 100%; padding-top: 3px; gap: 6px; }
+        .settings-credit { margin-top: -8px; }
       }
     </style>
   </head>
