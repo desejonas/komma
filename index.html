@@ -651,7 +651,27 @@
            não mudam. */
         width: 27px; height: 27px; display: block; pointer-events: none;
       }
-      html.web-open .display.is-waiting .gear-btn { display: flex; pointer-events: auto; }
+      html.web-open .display.is-waiting .gear-btn:not(.gear-btn-head) { display: flex; pointer-events: auto; }
+      /* ENGRENAGEM NO LUGAR DO "K" NAS TELAS DE AFINAÇÃO E
+         METRÔNOMO — SÓ NA WEB (v141, item 21): no navegador,
+         nessas duas telas o botão do canto esquerdo deixa de
+         ser o "k" e passa a ser o botão de Ajustes (a mesma
+         engrenagem da inicial web, abrindo os Ajustes pelo
+         mesmo caminho, __kommaOpenSettings). A engrenagem
+         ocupa a MESMA âncora do "k" (top: 10px, left: 12px,
+         caixa de 44×44 — a geometria do cabeçalho não pula) e
+         o símbolo do canto direito fica como está. No APP
+         (sem web-open) nada muda: o "k" fica nas duas telas
+         e estas engrenagens nunca aparecem. Na tela de
+         ESCOLHA (visor em espera) também nada muda: lá a web
+         já tem a engrenagem do canto direito e o "k" fica. */
+      .gear-btn-head { right: auto; left: 12px; }
+      html.web-open .display:not(.is-waiting) .gear-btn-head { display: flex; pointer-events: auto; }
+      html.web-open .display:not(.is-waiting) .brand-k-btn { display: none; }
+      /* A regra da engrenagem da ESCOLHA (html.web-open
+         .display.is-waiting .gear-btn) exclui as .gear-btn-head
+         pelo :not() — sem isso elas vazavam pra tela de
+         espera, sobre o "k". */
       .note-row { display: flex; align-items: baseline; justify-content: center; gap: 6px; }
       .note-letter {
         font-size: 68px; font-weight: 700; letter-spacing: -0.03em; line-height: 1;
@@ -661,6 +681,29 @@
       .note-letter small { font-size: 0.44em; font-weight: 600; color: var(--text-dim); }
       .note-letter.idle { color: var(--text-faint); }
       .note-letter.tuned { color: var(--green); }
+      /* BARRA DE REPOUSO ARREDONDADA (v141, item 16): o
+         placeholder do repouso era o caractere "–" — um
+         retângulo de cantos secos, cuja forma era a da fonte.
+         Agora a barra é um elemento desenhado (.idle-bar, um
+         span dentro do #noteLetter no estado idle): as medidas
+         são as da tinta do travessão em em (0,5em × 0,1em,
+         pousada na mesma altura da tinta dele sobre a linha
+         de base, via vertical-align), a cor é a do estado
+         (currentColor = --text-faint do .idle) e as pontas são
+         PLENAMENTE arredondadas (border-radius: 999px — o raio
+         efetivo é metade da altura, semicírculos nas pontas),
+         a mesma linguagem de pílula da barrinha verde da régua
+         (.meter-zone, o --symbol-round). Como as medidas são
+         em em, o raio acompanha a proporção da barra em cada
+         formato (68px no retrato, 104px no desktop, 54px na
+         paisagem compacta) sem deformar. Tamanho, cor, posição
+         e o comportamento do repouso (quando aparece/some)
+         NÃO mudam — só o arredondamento. */
+      .note-letter .idle-bar {
+        display: inline-block; width: 0.5em; height: 0.1em;
+        border-radius: 999px; background: currentColor;
+        vertical-align: 0.2em; pointer-events: none;
+      }
       /* VISOR SEM TEXTOS DE ESTADO (pedido do Jonas): saíram a
          linha da nota alvo (nome completo + frequência alvo, sob o
          nome grande) e o veredito ("um pouco alto/baixo", "aperte/
@@ -993,7 +1036,13 @@
       /* Pílula da oitava: mesma linguagem visual da barra de instrumentos */
       .octave-pill {
         display: flex; align-items: center; gap: 6px; flex: 0 0 auto;
-        padding: 3px 6px 3px 12px; border-radius: 999px;
+        /* v141, item 11 (auditoria de simetria): o padding
+           direito sobe de 6px pra 12px, igual ao esquerdo — o
+           último componente (−/+ no afinador; o termo/+ no
+           metrônomo) termina à mesma distância da borda a que
+           o primeiro começa. No formato ≤560px a regra própria
+           já era simétrica (5px dos dois lados) e não muda. */
+        padding: 3px 12px; border-radius: 999px;
         background: var(--surface);
         border: none;
       }
@@ -1014,7 +1063,7 @@
         .segmented button { font-size: 14px; padding: 0 4px; min-height: 44px; }
         /* Barra de Idioma no mesmo passo compacto das segmentadas
            (o componente é um só): mesmo texto e mesmo respiro. */
-        .lang-bar button { font-size: 14px; padding: 0 10px; }
+        .lang-bar button { font-size: 14px; padding: 0 4px; } /* v141, item 12: respiro do terço fixo */
         .octave-pill { padding: 3px 5px 3px 5px; gap: 4px; }
         .oct-label { display: none; }
         .oct-btn { width: 36px; height: 36px; min-height: 36px; font-size: 17px; }
@@ -1524,19 +1573,32 @@
          especificidade) — disco branco sobre cartão branco se
          separa do cartão por esta sombra suave. */
       @media (prefers-color-scheme: light) {
+        /* v141, item 18 (3): a sombra do dial no claro volta à
+           leitura SUAVE da v76 (0 12px 16px a 0.20 + 0 3px 5px
+           a 0.16) — a leitura "um degrau mais presente" que
+           vivia aqui (0.33/0.26) deixava uma sobra ESCURA
+           embaixo do disco no tema claro, herança do peso do
+           escuro. Só o claro muda; o escuro fica como está. */
         .metro-dial {
           filter:
-            drop-shadow(0 20px 26px rgba(51, 51, 51, 0.33))
-            drop-shadow(0 6px 10px rgba(51, 51, 51, 0.26))
-            drop-shadow(0 1px 3px rgba(51, 51, 51, 0.20));
+            drop-shadow(0 12px 16px rgba(51, 51, 51, 0.20))
+            drop-shadow(0 3px 5px rgba(51, 51, 51, 0.16));
         }
-        /* Clarão da lanterna AZUL no tema claro (pedido do
-           Jonas): sobre o disco claro o clarão branco some; o
-           pulso vira o azul Komma #1877F2, com a mesma curva e
-           intensidade — só a COR dos stops muda, os stop-opacity
-           do gradiente ficam. O halo acompanha no script
-           (metroVisualPulse). No escuro, branco como sempre. */
-        #dialGlowGrad stop { stop-color: #1877f2; }
+        /* Clarão da lanterna no tema claro — v141, item 20
+           (repensada pelo Jonas): a face NÃO inunda de azul
+           sólido. O gradiente vira LUZ CONTIDA: centro em
+           azul-pálido luminoso (#D8EBFE), meio em azul claro
+           (#7FB5F8) e a borda (o stop de 100%, que desvanecia
+           pra transparente) em azul saturado #1877F2 — a
+           leitura é "lâmpada acesa de dia": face pálida, anel
+           da borda aceso em azul cheio. Mesma curva, mesmo
+           platô, mesmos stop-opacity — só a COR por stop muda.
+           O halo acompanha no script (metroVisualPulse e
+           dialTouchLight, com alcance contido no claro).
+           No escuro, branco como sempre. */
+        #dialGlowGrad stop:nth-child(1) { stop-color: #d8ebfe; }
+        #dialGlowGrad stop:nth-child(2) { stop-color: #7fb5f8; }
+        #dialGlowGrad stop:nth-child(3) { stop-color: #1877f2; }
       }
       /* Halo da lanterna: círculo do tamanho exato do disco
          (252/340 × a largura do dial = min(181px, 48.9vw,
@@ -2083,9 +2145,8 @@
       }
       html[data-theme="light"] .metro-dial {
         filter:
-          drop-shadow(0 20px 26px rgba(51, 51, 51, 0.33))
-          drop-shadow(0 6px 10px rgba(51, 51, 51, 0.26))
-          drop-shadow(0 1px 3px rgba(51, 51, 51, 0.20));
+          drop-shadow(0 12px 16px rgba(51, 51, 51, 0.20))
+          drop-shadow(0 3px 5px rgba(51, 51, 51, 0.16));
       }
       html[data-theme="dark"] .metro-dial {
         filter:
@@ -2093,10 +2154,14 @@
           drop-shadow(0 7px 11px rgba(0, 0, 0, 0.48))
           drop-shadow(0 1px 3px rgba(0, 0, 0, 0.40));
       }
-      /* Lanterna do dial conforme o tema FORÇADO: azul Komma no
-         claro, branca no escuro (sobrepõe o @media acima nos dois
-         sentidos, como o resto deste bloco). */
-      html[data-theme="light"] #dialGlowGrad stop { stop-color: #1877f2; }
+      /* Lanterna do dial conforme o tema FORÇADO (sobrepõe o
+         @media acima nos dois sentidos, como o resto deste
+         bloco): no claro, a luz contida do item 20 da v141 —
+         face em azul-pálido luminoso, anel da borda em azul
+         saturado; no escuro, branca como sempre. */
+      html[data-theme="light"] #dialGlowGrad stop:nth-child(1) { stop-color: #d8ebfe; }
+      html[data-theme="light"] #dialGlowGrad stop:nth-child(2) { stop-color: #7fb5f8; }
+      html[data-theme="light"] #dialGlowGrad stop:nth-child(3) { stop-color: #1877f2; }
       html[data-theme="dark"] #dialGlowGrad stop { stop-color: #ffffff; }
       html[data-theme="light"] .seg-lens {
         background: rgba(51, 51, 51, 0.10);
@@ -2200,26 +2265,38 @@
          deixam de mandar no "k" — quem manda é a âncora da
          fileira, e o conteúdo do cabeçalho não o empurra
          (ele é absoluto, como nos visores). O título
-         "Ajustes" entra na fileira pelo CENTRO: a caixa dele
+         "Ajustes" entra na fileira pela CAIXA: a caixa dele
          é a faixa de 44px da fileira (topo a 10px do topo do
          painel, centro a 32px) em todos os formatos — o
-         margin-top por formato (2px na base e no retrato
+         margin-top por formato (4px na base e no retrato
          baixo, −4px no desktop, 5px na paisagem, junto das
          media queries) só compensa o padding-top próprio do
          painel em cada formato, sem mover a faixa. O
          font-size de 25px (v135, item 11 — a tinta da palavra
-         casa com a do "k") NÃO muda: o que se alinha é o
-         centro da fileira. O começo do texto do título segue
-         na coluna dos títulos das seções (padding-left por
-         formato, junto das media queries); na paisagem ele
-         sobe de 44 pra 50px porque a âncora única trouxe o
-         "k" 12px pra direita e a tinta dele (que termina a
-         ~42px do topo esquerdo do painel) ficaria a 2px da
-         palavra — os 50px devolvem o respiro de ~8px do
-         retrato. */
+         casa com a do "k") NÃO muda.
+         ALINHAMENTO DO TÍTULO REDEFINIDO (v141, item 9 —
+         supersede a parte horizontal do item 4 da v139, que
+         encostava a palavra no fim do "k", e a parte vertical
+         do item 7 da v137, que casava topo E base da tinta):
+         NA LARGURA, o título SAI de junto do "k" e a borda
+         esquerda da TINTA dele alinha com o COMEÇO da palavra
+         "Som" — o x da tinta da coluna de textos das seções
+         (borda do cartão + padding do .settings-item + ícone
+         de 22px + o gap da .settings-line; os .settings-row-title
+         e os .settings-label começam todos nesse mesmo x). O
+         padding-left por formato (junto das media queries e
+         da regra base) é calibrado por TINTA no render pra
+         tinta do título pousar nesse x. NA ALTURA, o título
+         alinha pelo FIM do "k": a BASE da tinta do título (o
+         fundo das letras) pousa sobre a BASE da tinta do
+         glifo "k" do #settingsHomeBtn — os dois na mesma
+         linha de baixo, pelo translateY da regra da v137
+         (item 7, logo abaixo no bloco v137); o topo da tinta
+         fica onde a fonte o puser, sem casamento exigido. O
+         "k" NÃO se move: a âncora .brand-k-btn é a de sempre. */
       .settings-title {
         font-size: 25px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1;
-        text-align: left; padding-left: 50px; min-height: 44px; margin-top: 4px;
+        text-align: left; padding-left: 57px; min-height: 44px; margin-top: 4px;
         display: flex; align-items: center;
       }
       /* BOTÃO DE VOLTAR AO INÍCIO (pedido do Jonas, com a imagem
@@ -2315,7 +2392,20 @@
         background: var(--surface); border-radius: var(--radius);
         overflow: hidden; flex: 0 0 auto;
       }
-      .settings-item { padding: 8px 16px; }
+      /* SIMETRIA DAS MARGENS INTERNAS (v141, item 11): o
+         padding DIREITO do item iguala a margem interna da
+         ESQUERDA — padding-left (16px) + a margin-left do
+         ícone (7px, item 5 da v139) = 23px, onde os ícones das
+         seções COMEÇAM. Assim os interruptores e as barras
+         segmentadas TERMINAM a 23px da borda direita do
+         cartão, a mesma distância a que os ícones começam da
+         borda esquerda (Δ 0). A coluna da esquerda NÃO se
+         move: padding-left e a margin do ícone são os de
+         sempre (são a referência do item 9 desta versão).
+         Nos formatos compactos a mesma conta vale com os
+         valores deles (retrato baixo: 14 + 9 = 23px; paisagem:
+         12 + 12 = 24px — ver as media queries). */
+      .settings-item { padding: 8px 23px 8px 16px; }
       .settings-divider { height: 1px; background: var(--track-idle); margin-left: 50px; }
       .settings-line { display: flex; align-items: center; gap: 12px; }
       .settings-icon {
@@ -2427,19 +2517,25 @@
         position: relative; padding: 0;
         border-radius: 999px; background: var(--bg);
         overflow: hidden;
-        /* Sangria discreta de 4px de cada lado: as opções
-           ganham um fôlego a mais de largura sem desalinhar o
-           resto do cartão (os rótulos das seções seguem na
-           margem de sempre). */
-        margin: 0 -4px;
+        /* A sangria de 4px de cada lado SAIU (v141, item 11):
+           ela fazia a barra de Idiomas terminar a 19px da
+           borda direita do cartão, contra os 23px a que os
+           ícones começam da esquerda (e a que as outras três
+           barras terminam) — era a assimetria deste cartão.
+           Sem a sangria, a barra de Idiomas ocupa a MESMA
+           caixa das irmãs (começa e termina onde elas), o que
+           também fecha a uniformidade dos terços do item 12. */
+        margin: 0;
       }
       /* TIRA ROLÁVEL DE IDIOMAS (correção do Jonas, que revoga o
          encolhimento de fonte por cqw da v119): a barra continua
          na mesma caixa, mas o conteúdo ROLA na horizontal —
          rótulos em tamanho bom e legível, IGUAL ao das barras
-         de Notas e de Tema (15px, sem encolher), cada segmento
-         com a largura proporcional à sua palavra e o respiro
-         dela. Quem comanda o ARRASTO é a LENTE, como nas
+         de Notas e de Tema (15px, sem encolher). (v141, item
+         12: os segmentos NÃO são mais proporcionais à palavra —
+         são TERÇOS FIXOS da barra, ver .lang-bar button; a
+         faixa mede 10 terços e a vista inicial mostra as três
+         primeiras opções.) Quem comanda o ARRASTO é a LENTE, como nas
          barras de Tema e de Notas (refino do Jonas, que revoga
          o rolador livre): segurar e arrastar move a lente sobre
          as opções até soltá-la na desejada; a tira só rola
@@ -2491,15 +2587,28 @@
         }
       }
       .lang-bar button {
-        flex: 0 0 auto; min-height: 42px; border: none; border-radius: 999px;
+        /* TERÇOS FIXOS (v141, item 12 — supersede a largura
+           natural da palavra): cada segmento mede exatamente
+           1/3 da largura útil da tira (a largura de conteúdo
+           da .lang-track menos os dois gaps de 2px), igual aos
+           terços das barras de Notas, Desvio e Tema — o
+           "Automático" do Idiomas tem o MESMO tamanho dos
+           "Automático" de cima. A vista inicial mostra
+           Automático · Português · English; a faixa mede 10
+           terços (10 opções) e rola sob a janela de 3, com a
+           mecânica de sempre (a lente, medida do botão ativo
+           pelo syncSegLens, ganha a largura do terço sozinha).
+           O respiro lateral vira 4px: dentro do terço fixo, o
+           que manda é a palavra caber centrada sem encostar
+           nas bordas do segmento. */
+        flex: 0 0 calc((100% - 4px) / 3); min-height: 42px; border: none; border-radius: 999px;
         background: transparent; color: var(--text-dim);
-        /* Tamanho das barras de Notas e de Tema (15px/600), sem
-           encolher: cada botão tem a largura natural da sua
-           palavra mais o respiro lateral dela — palavra longa
-           com seu respiro, palavra curta com o dela — e a tira
-           rola dentro da caixa pra todos os rótulos caberem. */
+        /* Tamanho das barras de Notas e de Tema (15px/600),
+           sem encolher: a tira rola dentro da caixa pras
+           opções além da terceira aparecerem ao arrastar. */
         font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit;
-        padding: 0 12px; white-space: nowrap; position: relative; z-index: 1;
+        padding: 0 4px; white-space: nowrap; position: relative; z-index: 1;
+        overflow: hidden; text-overflow: ellipsis;
         transition: background .25s var(--spring), color .2s ease, transform .45s var(--spring);
       }
       .lang-bar button:active { transform: scale(0.95); }
@@ -2677,8 +2786,10 @@
            compensa o padding-top maior do painel (14px) com
            margin-top: −4px, pra caixa dele pousar na mesma
            faixa de 44px da fileira (topo a 10px, centro a 32px
-           do topo do painel). */
-        .settings-title { margin-top: -4px; }
+           do topo do painel). O padding-left é o da coluna dos
+           títulos das seções (v141, item 9), declarado aqui
+           também pra o formato ter o seu valor explícito. */
+        .settings-title { margin-top: -4px; padding-left: 57px; }
       }
       @media (max-height: 660px) and (orientation: portrait) {
         /* Retrato baixo (v137, item 11): compressão forte dos
@@ -2692,8 +2803,8 @@
            título usa o margin-top da regra base (4px), porque o
            padding-top do painel aqui é o mesmo 6px da base —
            a faixa da fileira é a mesma. */
-        .settings-title { font-size: 25px; padding-left: 48px; }
-        .settings-item { padding: 3px 14px; }
+        .settings-title { font-size: 25px; padding-left: 57px; }
+        .settings-item { padding: 3px 23px 3px 14px; } /* v141, item 11: direita = 14 + 9 (margin do ícone) = 23px, igual à esquerda */
         .settings-label { line-height: 1.1; }
         .settings-sub { line-height: 1.1; margin-top: 0; }
         .settings-item .segmented, .settings-item .lang-bar { margin-top: 4px; }
@@ -2731,14 +2842,16 @@
            de 44px (eram 38px) e margin-top de 5px compensando
            o padding-top de 5px do painel: caixa de 44px com o
            topo a 10px e o centro a 32px do topo do painel,
-           como nas outras telas. O padding-left sobe de 44 pra
-           50px pelo respiro da tinta do "k" (ver a nota do
-           cabeçalho junto de .settings-title). */
-        .settings-title { font-size: 25px; min-height: 44px; margin-top: 5px; padding-left: 50px; flex: 0 0 100%; }
+           como nas outras telas. O padding-left é o da coluna
+           dos títulos das seções NESTE formato (v141, item 9:
+           padding do item 12px + margin do ícone 12px + ícone
+           de 20px + gap 12px = 56px de caixa, menos o ajuste
+           de tinta) — não mais o respiro da tinta do "k". */
+        .settings-title { font-size: 25px; min-height: 44px; margin-top: 5px; padding-left: 56px; flex: 0 0 100%; }
         .settings-group { flex: 1 1 calc(50% - 6px); min-width: 0; }
         .settings-actions-row { flex: 0 0 100%; }
         .settings-actions-row .settings-group { flex: 1 1 0; }
-        .settings-item { padding: 2px 12px; }
+        .settings-item { padding: 2px 24px 2px 12px; } /* v141, item 11: direita = 12 + 12 (margin do ícone) = 24px, igual à esquerda */
         .settings-icon { width: 20px; height: 20px; border-radius: 7px; }
         .settings-icon svg { width: 13px; height: 13px; }
         .settings-label { line-height: 1.1; }
@@ -2746,7 +2859,7 @@
         .settings-item .segmented, .settings-item .lang-bar { margin-top: 3px; }
         .settings-item .segmented { padding: 2px; }
         .segmented.seg-theme button, .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-inst button { min-height: 34px; font-size: 13.5px; }
-        .lang-bar button { min-height: 34px; font-size: 13.5px; padding: 0 10px; }
+        .lang-bar button { min-height: 34px; font-size: 13.5px; padding: 0 4px; } /* v141, item 12: respiro do terço fixo */
         .settings-reset, .settings-action { height: 34px; min-height: 34px; }
         /* Rodapé em LINHA ÚNICA na paisagem (v137, item 11):
            os mesmos quatro itens (marca, Instagram, crédito,
@@ -3426,6 +3539,22 @@
           -1px -1px 0 rgba(255, 255, 255, 0.06),
           1px 1px 0 rgba(0, 0, 0, 0.30),
           0 2px 4px rgba(0, 0, 0, 0.32);
+        /* v141, item 19: variante SEM PROJEÇÃO do relevo das
+           células — só o anel + os fios dos cantos (nada que
+           passe de 1px da caixa). É a que as células das barras
+           ROLÁVEIS usam (subdivisão e fórmula): dentro dos
+           contêineres com overflow, as camadas projetadas do
+           --relief-cell eram CORTADAS pelo recorte e viravam
+           borrão sobre as bordas, sobretudo na célula
+           selecionada durante o arrasto. */
+        --relief-cell-flat:
+          0 0 0 1px rgba(0, 0, 0, 0.42),
+          -1px -1px 0 rgba(255, 255, 255, 0.12),
+          1px 1px 0 rgba(0, 0, 0, 0.38);
+        --relief-cell-flat-pressed:
+          0 0 0 1px rgba(0, 0, 0, 0.36),
+          -1px -1px 0 rgba(255, 255, 255, 0.06),
+          1px 1px 0 rgba(0, 0, 0, 0.30);
       }
       @media (prefers-color-scheme: light) {
         :root {
@@ -3440,6 +3569,15 @@
             -1px -1px 0 rgba(255, 255, 255, 0.55),
             1px 1px 0 rgba(31, 41, 55, 0.10),
             0 2px 4px rgba(31, 41, 55, 0.08);
+          /* v141, item 19: variante sem projeção (ver :root). */
+          --relief-cell-flat:
+            0 0 0 1px rgba(31, 41, 55, 0.16),
+            -1px -1px 0 rgba(255, 255, 255, 0.90),
+            1px 1px 0 rgba(31, 41, 55, 0.14);
+          --relief-cell-flat-pressed:
+            0 0 0 1px rgba(31, 41, 55, 0.12),
+            -1px -1px 0 rgba(255, 255, 255, 0.55),
+            1px 1px 0 rgba(31, 41, 55, 0.10);
         }
       }
       html[data-theme="light"] {
@@ -3454,6 +3592,15 @@
           -1px -1px 0 rgba(255, 255, 255, 0.55),
           1px 1px 0 rgba(31, 41, 55, 0.10),
           0 2px 4px rgba(31, 41, 55, 0.08);
+        /* v141, item 19: variante sem projeção (ver :root). */
+        --relief-cell-flat:
+          0 0 0 1px rgba(31, 41, 55, 0.16),
+          -1px -1px 0 rgba(255, 255, 255, 0.90),
+          1px 1px 0 rgba(31, 41, 55, 0.14);
+        --relief-cell-flat-pressed:
+          0 0 0 1px rgba(31, 41, 55, 0.12),
+          -1px -1px 0 rgba(255, 255, 255, 0.55),
+          1px 1px 0 rgba(31, 41, 55, 0.10);
       }
       html[data-theme="dark"] {
         --relief-cell:
@@ -3467,9 +3614,22 @@
           -1px -1px 0 rgba(255, 255, 255, 0.06),
           1px 1px 0 rgba(0, 0, 0, 0.30),
           0 2px 4px rgba(0, 0, 0, 0.32);
+        /* v141, item 19: variante sem projeção (ver :root). */
+        --relief-cell-flat:
+          0 0 0 1px rgba(0, 0, 0, 0.42),
+          -1px -1px 0 rgba(255, 255, 255, 0.12),
+          1px 1px 0 rgba(0, 0, 0, 0.38);
+        --relief-cell-flat-pressed:
+          0 0 0 1px rgba(0, 0, 0, 0.36),
+          -1px -1px 0 rgba(255, 255, 255, 0.06),
+          1px 1px 0 rgba(0, 0, 0, 0.30);
       }
-      .sub-bar-cell, .sig-bar-opt { box-shadow: var(--relief-cell); }
-      .sub-bar-cell:active, .sig-bar-opt:active { box-shadow: var(--relief-cell-pressed); }
+      /* v141, item 19: dentro das barras roláveis, as células
+         usam a variante SEM PROJEÇÃO — seleção e vizinhas sem
+         borrão cortado pelo overflow, nos dois temas. O
+         perímetro (anel + fios) fica, como no --relief-cell. */
+      .sub-bar-cell, .sig-bar-opt { box-shadow: var(--relief-cell-flat); }
+      .sub-bar-cell:active, .sig-bar-opt:active { box-shadow: var(--relief-cell-flat-pressed); }
       /* (4) SEM SOMBREMENTO ESCURO SOBRE A FACE DOS BOTÕES
          (correção do Jonas — play e BPM, auditado em tudo): o
          relevo da casa é SÓ linha de borda + sombra projetada
@@ -3549,6 +3709,23 @@
             1px 1px 0 rgba(31, 41, 55, 0.14),
             0 5px 11px rgba(31, 41, 55, 0.10),
             0 2px 5px rgba(31, 41, 55, 0.07);
+          /* v141, item 18 (1): no CLARO, o relevo do play ganha
+             leitura própria do tema — os valores de base (fio
+             azul-marinho a 0.55, projeção azul a 0.30) são os
+             MESMOS nos dois temas e pesavam como herança do
+             escuro sobre o cartão claro. Aqui os fios seguem
+             nos tons do próprio azul, mas nas forças do claro:
+             luz azul clara quase cheia, fio de sombra em azul
+             a 0.30 e projeção azul curta a 0.20. O escuro NÃO
+             muda (segue com os valores de base). */
+          --relief-play:
+            -1px -1px 0 rgba(147, 197, 253, 0.95),
+            1px 1px 0 rgba(24, 119, 242, 0.30),
+            0 4px 10px rgba(24, 119, 242, 0.20);
+          --relief-play-pressed:
+            -1px -1px 0 rgba(147, 197, 253, 0.55),
+            1px 1px 0 rgba(24, 119, 242, 0.22),
+            0 2px 5px rgba(24, 119, 242, 0.16);
           --relief-play-gray:
             -1px -1px 0 rgba(175, 175, 185, 0.90),
             1px 1px 0 rgba(40, 40, 48, 0.35),
@@ -3579,6 +3756,16 @@
           1px 1px 0 rgba(31, 41, 55, 0.14),
           0 5px 11px rgba(31, 41, 55, 0.10),
           0 2px 5px rgba(31, 41, 55, 0.07);
+        /* v141, item 18 (1): leitura clara do relevo do play
+           (ver o @media acima) — o escuro não muda. */
+        --relief-play:
+          -1px -1px 0 rgba(147, 197, 253, 0.95),
+          1px 1px 0 rgba(24, 119, 242, 0.30),
+          0 4px 10px rgba(24, 119, 242, 0.20);
+        --relief-play-pressed:
+          -1px -1px 0 rgba(147, 197, 253, 0.55),
+          1px 1px 0 rgba(24, 119, 242, 0.22),
+          0 2px 5px rgba(24, 119, 242, 0.16);
         --relief-play-gray:
           -1px -1px 0 rgba(175, 175, 185, 0.90),
           1px 1px 0 rgba(40, 40, 48, 0.35),
@@ -3683,6 +3870,43 @@
         padding-left: 6px;
         padding-right: 6px;
       }
+      /* FILEIRA DO MEIO MEIO A MEIO (v141, item 17 —
+         supersede o crescimento por conteúdo da v139, item
+         11): a pílula do BPM e o cartão do tocar/parar dividem
+         a fileira em 50/50 como GEOMETRIA ÚNICA e estável,
+         com e sem a marcação italiana visível: ligar/desligar
+         o Minimalismo (que esconde o termo, item 4) NÃO move
+         a fileira. O termo continua dentro da pílula, na
+         posição e no tipo de sempre; em largura extrema ele
+         encolhe com reticências (min-width: 0 + ellipsis na
+         regra dele) em vez de empurrar a geometria — quem
+         manda é a pílula. As alturas iguais dos dois cartões
+         (48px; 40px na paisagem) não mudam. Escopo SÓ
+         metrônomo (a âncora é o main.metro-mode, que só
+         existe com o metrônomo aberto; a fileira do afinador
+         fica como está).
+         MECANISMO (medido na própria v141): a divisão é por
+         GRADE de duas trilhas 1fr/1fr na .instrument-row —
+         trilha de grade não cede ao conteúdo. A tentativa
+         por flex (1 1 0 nos dois filhos) NÃO segurou no
+         render: a pílula continuou medindo pela largura do
+         conteúdo (182px × 171px do play no retrato) mesmo
+         com o seletor casando (provado por contorno de
+         diagnóstico), então a geometria migrou pra grade,
+         que é imune a essa cascata. O gap vigente da fileira
+         (10px) vira o gap da grade, sem mudar. */
+      main.metro-mode .instrument-row {
+        display: grid; grid-template-columns: 1fr 1fr; min-width: 0;
+      }
+      main.metro-mode .instrument-row > .octave-pill,
+      main.metro-mode .instrument-row > .segmented { min-width: 0; }
+      /* O trio −/número/+ (e o termo) CENTRADO na pílula
+         alargada (o centrado da v127, ancorado aqui no
+         main.metro-mode): sem ele, com o termo escondido
+         (Minimalismo), o trio encostaria na esquerda da
+         pílula meio a meio. No cartão do play o justify não
+         tem efeito (o botão ocupa o cartão inteiro). */
+      main.metro-mode .instrument-row > .octave-pill { justify-content: center; }
       #metroScreen .oct-val {
         align-self: stretch;
         display: flex; align-items: center; justify-content: center;
@@ -4012,26 +4236,70 @@
          de 22px no cinza iOS #8e8e93, glifo de contorno vazio
          (um quadrado arredondado sem preenchimento: o mínimo). */
       .settings-icon-minimal { background: #8e8e93; }
-      /* CORTES DO MINIMALISMO — só CSS sob html.minimal, nada
-         sai do DOM e o que fica não muda de tamanho nem de
-         posição (o espaço é absorvido pelos flexíveis de
-         sempre): (a) o rodapé inteiro dos Ajustes; (b) o número
-         em Hz do visor (o primeiro span da .freq-row); (c) a
-         LINHA de transposição dos sopros (v139, item 10 —
-         atualiza o corte da v137, que escondia o cartão
-         informativo inteiro: os CARTÕES DE TOM dos sopros são
-         função, não enfeite, e FICAM no Minimalismo). */
+      /* CORTES DO MINIMALISMO v2 (v141 — pedidos do Jonas,
+         2026-12-13, a partir das capturas circuladas por ele):
+         os cortes são CSS sob html.minimal + o ramo do handler
+         das batidas no script (ver renderBeats); NADA sai do
+         DOM — os elementos cortados só ganham display: none —
+         e os componentes que ficam se REAJUSTAM de verdade,
+         por absorção real dos flexíveis (nada de buraco onde o
+         elemento estava): (a) o rodapé inteiro dos Ajustes
+         (v137, mantido); (b) a LINHA de transposição dos
+         sopros (v139, item 10 — os CARTÕES DE TOM dos sopros
+         são função, não enfeite, e FICAM; a linha .s-sub deles,
+         "soa X", é conteúdo e também FICA intocada); (c) a
+         linha de leitura INTEIRA do visor (.freq-row: o Hz
+         medido E o desvio — a v137 escondia só o primeiro
+         span): o visor é flex em coluna centrado, então sem a
+         linha o nome grande e a régua se recentram; (d) os
+         rótulos das pontas da régua (.meter-labels, o "−50" e
+         o "+50"): régua, agulha, zona verde e o traço da nota
+         ficam, e o bloco do medidor encolhe o que a fileira
+         ocupava; (e) os subtítulos dos cartões de CORDA
+         (.s-sub e .s-hz) — a regra é escopada nos filhos
+         diretos da grade .strings, porque os cartões de sopro
+         (dentro de .wind-cards) reusam .string-btn e NÃO são
+         tocados: como o .string-btn já é flex em coluna com
+         justify-content: center, sem as duas linhas o nome da
+         nota fica CENTRALIZADO no cartão; vale pra todos os
+         instrumentos de cordas, cromático incluso; (f) a
+         marcação italiana da pílula do BPM (.bpm-term): a
+         pílula fica só −/número/+ (o trio já é centrado pela
+         regra da v127); (g) a fileira de números das batidas
+         (.beat-num): como o .beat-segs é flex: 1 1 auto dentro
+         do .beat-card, os segmentos SOBEM e ocupam a coluna até
+         a margem superior interna do cartão — e o handler de
+         clique acompanha (no minimal, a faixa do toque se mede
+         no retângulo do cartão inteiro; ver renderBeats);
+         (h) as linhas de descrição das seções dos Ajustes
+         (.settings-sub, pela classe, pra valer pra qualquer
+         descrição de seção): as linhas .settings-line já são
+         flex com align-items: center, então sem a descrição o
+         título, o ícone e o interruptor ficam centrados na
+         altura menor resultante — as linhas compactam. */
       html.minimal .settings-footer { display: none; }
-      html.minimal .freq-row > span:first-child { display: none; }
+      html.minimal .freq-row { display: none; }
+      html.minimal .meter-labels { display: none; }
+      html.minimal .strings > .string-btn .s-sub,
+      html.minimal .strings > .string-btn .s-hz { display: none; }
+      html.minimal .bpm-term { display: none; }
+      html.minimal .beat-num { display: none; }
+      html.minimal .settings-sub { display: none; }
       html.minimal .wind-line { display: none; }
       /* (7) TÍTULO "Ajustes" ALINHADO PELA TINTA: a caixa da
          fileira (44px, centro a 32px) NÃO muda, nem a âncora do
          "k" — só a apresentação da palavra: line-height 1 (a
          linha deixa de empurrar a tinta pra baixo dentro da
-         caixa) e um deslocamento fino da própria palavra pra
-         cima, calibrado na medição de tinta do render (ver o
-         relatório da build): a tinta da palavra (cap height +
-         descendente do "j") centra sobre a tinta do "k". */
+         caixa) e um deslocamento fino da própria palavra,
+         calibrado na medição de tinta do render (ver o
+         relatório da build). REDEFINIDO NA v141 (item 9): a
+         vertical NÃO casa mais topo E base — o alinhamento é
+         SÓ PELA BASE: a base da tinta do título (o fundo das
+         letras) pousa sobre a base da tinta do glifo "k", e o
+         topo fica onde a fonte o puser. O translateY abaixo é
+         o valor dessa calibragem nova (a centragem de tinta
+         desta versão, que punha o centro da palavra sobre o
+         centro do "k", saiu de cena). */
       .settings-title { line-height: 1; transform: translateY(-2px); }
       /* (9) BOTÃO DE VOLTAR DOS AJUSTES (só web) — EXCEÇÃO
          CONSCIENTE à unificação da v136, só pra este botão:
@@ -4041,10 +4309,12 @@
          próprio, então a borda do painel É a borda dos cartões)
          e o centro vertical na linha do "k" (topo a 15px:
          15 + 17 = 32px, o centro da fileira). A seta desce pra
-         18px de caixa e o traço foi redesenhado com a TINTA
-         centrada na caixa (ver o item 9 no bloco de comentários
-         do script). Os símbolos direitos das telas de visor
-         seguem 44×44 espelhando o "k". */
+         18px de caixa; o centrado da tinta é o ÓPTICO
+         documentado junto do SVG no HTML (caixa de tinta com
+         centro em x = 11,0 na grade — a compensação do peso
+         visual do chevron; restaurado na v141, item 21). Os
+         símbolos direitos das telas de visor seguem 44×44
+         espelhando o "k". */
       .settings-back-btn {
         width: 34px; height: 34px; min-height: 34px;
         top: 15px; right: 0;
@@ -4080,9 +4350,7 @@
          casa — a grade .strings vira o palco da roda
          (position: relative, a caixa de sempre: 208px no
          retrato, a altura da fileira nos outros formatos); a
-         FAIXA CENTRAL (.tw-band) é um cartão da casa
-         (--surface + relevo --relief-sm, raio de 12px) atrás
-         da linha do centro; a coluna (.tw-scroll) rola na
+         coluna (.tw-scroll) rola na
          vertical com a inércia nativa da rolagem e ENCAIXA
          por linha (scroll-snap-type: y mandatory +
          scroll-snap-align: center em cada linha), com os
@@ -4099,12 +4367,13 @@
          a selecionada (negrito, opacidade cheia). Paridade
          de temas pela variável --surface, como em tudo. */
       .strings.tuning-wheel { display: block; position: relative; }
-      .tw-band {
-        position: absolute; left: 0; right: 0; top: 50%; z-index: 0;
-        height: 40px; transform: translateY(-50%);
-        background: var(--surface); border-radius: 12px;
-        box-shadow: var(--relief-sm); pointer-events: none;
-      }
+      /* (v141, item 14: a FAIXA CENTRAL .tw-band SAIU por
+         completo — regra e elemento. O destaque da linha do
+         centro é SÓ tipográfico: o nome em branco cheio e
+         forte (.tw-row.is-center, font-weight 700) e os demais
+         esmaecendo com a distância, pelo degradê de opacidade
+         que o script pinta — exatamente como já era, só sem o
+         fundo atrás.) */
       .tw-scroll {
         position: absolute; inset: 0; z-index: 1;
         overflow-y: auto; overflow-x: hidden;
@@ -4148,7 +4417,18 @@
          sem animação, e com pointer-events: none pra nunca
          disputar o toque com as cordas. */
       .segmented.seg-inst button.has-tunings::after {
-        content: ""; position: absolute; right: 8px; top: 50%;
+        /* RESPIRO DA BOLINHA (v141, item 13): o right sobe de
+           8px pra 22px — a bolinha TERMINA a 22px da borda
+           direita do botão, a MESMA distância a que o nome do
+           instrumento COMEÇA da borda esquerda (o padding de
+           22px da regra .seg-track button): respiro igual dos
+           dois lados, Δ 0, medido nos dois estados (o scale do
+           botão ativo escala os dois lados juntos, então a
+           igualdade vale selecionado ou não). O tamanho (5px),
+           a cor (currentColor a 55%) e a regra de existência
+           (.has-tunings, pelos dados) NÃO mudam; o nome não se
+           move — a borda esquerda é a referência. */
+        content: ""; position: absolute; right: 22px; top: 50%;
         width: 5px; height: 5px; border-radius: 50%;
         transform: translateY(-50%);
         background: currentColor; opacity: 0.55; pointer-events: none;
@@ -4191,40 +4471,59 @@
          pras três segmentadas; a de idiomas é medida pelo
          script sobre o botão, que agora tem a altura certa).
          Escopo SÓ Ajustes: barra de instrumentos, barras do
-         metrônomo e pílulas não são tocadas. */
-      .segmented.seg-notes, .segmented.seg-dev, .segmented.seg-theme, .lang-bar { height: 44px; }
-      .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-theme button { height: 38px; min-height: 38px; }
+         metrônomo e pílulas não são tocadas.
+         ALTURAS SUPERSEDIDAS NA v141 (item 10): os valores
+         travados aqui (44px base/desktop, 36px retrato baixo,
+         34px paisagem) SAÍRAM — as quatro barras ficaram MAIS
+         BAIXAS: a altura de cada barra agora nasce da TINTA
+         dos rótulos + um respiro curto e IGUAL em cima e
+         embaixo (ver o item 10 no bloco v141 do script, com a
+         medição da tinta). O MECANISMO continua o deste item:
+         altura explícita COMPARTILHADA por formato (o Δ0 entre
+         as quatro barras segue valendo), botões com altura
+         explícita derivada (barra − padding vertical) e a
+         lente acompanhando. Os valores novos moram nas
+         mesmas regras abaixo. */
+      .segmented.seg-notes, .segmented.seg-dev, .segmented.seg-theme, .lang-bar { height: 24px; }
+      .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-theme button { height: 18px; min-height: 18px; }
       .lang-track { height: 100%; }
-      .lang-bar button { height: 38px; min-height: 38px; }
-      .lang-bar .bar-lens { height: 38px; }
+      .lang-bar button { height: 18px; min-height: 18px; }
+      .lang-bar .bar-lens { height: 18px; }
       @media (max-height: 660px) and (orientation: portrait) {
-        .segmented.seg-notes, .segmented.seg-dev, .segmented.seg-theme, .lang-bar { height: 36px; }
-        .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-theme button { height: 30px; min-height: 30px; }
-        .lang-bar button { height: 30px; min-height: 30px; }
-        .lang-bar .bar-lens { height: 30px; }
+        .segmented.seg-notes, .segmented.seg-dev, .segmented.seg-theme, .lang-bar { height: 24px; }
+        .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-theme button { height: 18px; min-height: 18px; }
+        .lang-bar button { height: 18px; min-height: 18px; }
+        .lang-bar .bar-lens { height: 18px; }
       }
       @media (orientation: landscape) and (max-height: 540px) {
-        .segmented.seg-notes, .segmented.seg-dev, .segmented.seg-theme, .lang-bar { height: 34px; }
-        .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-theme button { height: 30px; min-height: 30px; }
+        .segmented.seg-notes, .segmented.seg-dev, .segmented.seg-theme, .lang-bar { height: 24px; }
+        .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-theme button { height: 18px; min-height: 18px; }
         .segmented.seg-notes .seg-lens, .segmented.seg-dev .seg-lens, .segmented.seg-theme .seg-lens { top: 2px; bottom: 2px; }
         .lang-track { padding: 2px; }
-        .lang-bar button { height: 30px; min-height: 30px; }
-        .lang-bar .bar-lens { height: 30px; }
+        .lang-bar button { height: 18px; min-height: 18px; }
+        .lang-bar .bar-lens { height: 18px; }
       }
       /* (4) TÍTULO "Ajustes" ENCOSTADO NO FIM DO "k": a tinta
          do "k" termina a 42px da borda esquerda do painel — o
          botão mora em left: 12px e, na caixa de 44px, a tinta
          da máscara (komma-k.png, 238×348, tinta em x 10→228)
          exibida a 17,44px de largura e centrada vai até
-         ~30px da caixa. O padding-left de 41px põe a tinta do
-         "A" (bearing de ~1px na fonte vigente) sobre esses
-         42px: vão de tinta ≈ 0, e "kAjustes" lê como uma
-         assinatura só. A regra é ÚNICA pra todos os formatos
-         (posterior aos padding-left por formato de 50/48/50px,
-         que saem de cena); o line-height 1 e o translateY(−2px)
-         da v137 — o alinhamento vertical por tinta — NÃO
-         mudam, nem a âncora do "k", nem o botão de voltar. */
-      .settings-title { padding-left: 41px; }
+         ~30px da caixa. O padding-left de 41px punha a tinta
+         do "A" (bearing de ~1px na fonte vigente) sobre esses
+         42px: vão de tinta ≈ 0, e "kAjustes" lia como uma
+         assinatura só. SUPERSEDED NA v141 (item 9): a parte
+         HORIZONTAL deste item SAIU — a regra única de
+         padding-left: 41px não existe mais; o padding-left
+         voltou às regras por formato (base, retrato baixo,
+         desktop e paisagem, junto das media queries) e a tinta
+         do título agora alinha com o COMEÇO da palavra "Som"
+         (a coluna dos títulos das seções), não com o fim do
+         "k". A parte VERTICAL também foi redefinida pelo
+         item 9 da v141: o line-height 1 fica, mas o
+         translateY da v137 passa a calibrar SÓ a base da
+         tinta (base do título sobre a base do "k"), sem o
+         casamento de topo que a v137 pedia. A âncora do "k"
+         e o botão de voltar NÃO mudam. */
       /* (5) ÍCONES DAS SEÇÕES NA COLUNA DO CENTRO DO "k": o
          centro do botão "k" fica a 34px da borda do painel
          (left 12 + metade de 44). Antes: ícone de 22px com o
@@ -4300,12 +4599,17 @@
          intacto): tipo menor (11px), peso 600, cor --text-faint,
          centrado na vertical pela MESMA linha-mestra do trio
          (align-self: stretch + align-items: center, como o
-         .oct-val). A pílula cresce o termo; a barra do
-         tocar/parar ao lado encolhe o mesmo tanto (flex) —
-         nenhum cartão se move. */
+         .oct-val). (O crescimento da pílula pelo termo, com a
+         barra do tocar/parar encolhendo o mesmo tanto, foi
+         SUPERSEDIDO na v141, item 17: a fileira agora é meio
+         a meio por geometria única, com e sem o termo.) */
       .bpm-term {
         display: flex; align-items: center; align-self: stretch;
         margin-left: 3px; white-space: nowrap;
+        /* v141, item 17: em largura extrema o termo encolhe
+           com reticências — ele nunca empurra a geometria
+           meio a meio da fileira. */
+        min-width: 0; overflow: hidden; text-overflow: ellipsis;
         font-size: 11px; font-weight: 600; letter-spacing: 0.02em;
         color: var(--text-faint);
       }
@@ -4427,25 +4731,90 @@
          Acende e apaga com transição suave de .3s (seca com
          movimento reduzido). A classe .on-detent é escrita
          pelo syncA4DetentGlow a cada setA4 — a mesma condição
-         do golpe forte das travas, um pouso = luz + golpe. */
-      #a4Slider { --a4-glow: rgba(255, 255, 255, 0.95); }
+         do golpe forte das travas, um pouso = luz + golpe.
+         CORREÇÃO (v141, item 15 — evidência do aparelho: o
+         brilho NÃO aparecia): a causa raiz era a declaração
+         "box-shadow: var(--thumb-shadow), 0 0 14px 6px
+         var(--a4-glow)" — no tema ESCURO (o do aparelho do
+         Jonas), --thumb-shadow vale "none", e "none" NÃO pode
+         ser um item de uma lista de sombras: depois da
+         substituição da variável, a declaração inteira fica
+         INVÁLIDA no valor computado e o box-shadow cai pra
+         "none" — o halo nunca pintava no escuro (no claro a
+         variável guarda uma sombra de verdade e a declaração
+         valia). A correção tem duas camadas: (1) a sombra da
+         bola usa --a4-thumb-ring, uma variável NOVA que é
+         SEMPRE uma lista de sombras válida (um anel
+         transparente no escuro; o anel do tema no claro, o
+         mesmo valor que --thumb-shadow tem lá); (2) um HALO
+         DE VERDADE atrás da bola: o elemento .a4-halo (um
+         disco em gradiente radial na cor da lanterna, 58px,
+         centrado na bola pelo sliderFill no script), que
+         renderiza em qualquer motor — some e aparece com a
+         classe .on-detent do slider irmão, com a mesma
+         transição de .3s. O tamanho e a física do slider não
+         mudam; fora das travas, nada aparece. */
+      #a4Slider { --a4-glow: rgba(255, 255, 255, 0.95); --a4-thumb-ring: 0 0 0 0 rgba(0, 0, 0, 0); }
       @media (prefers-color-scheme: light) {
-        #a4Slider { --a4-glow: rgba(24, 119, 242, 0.9); }
+        #a4Slider { --a4-glow: rgba(24, 119, 242, 0.9); --a4-thumb-ring: 0 0 0 1px rgba(51, 51, 51, 0.16), 0 1px 4px rgba(51, 51, 51, 0.22); }
       }
-      html[data-theme="light"] #a4Slider { --a4-glow: rgba(24, 119, 242, 0.9); }
-      html[data-theme="dark"] #a4Slider { --a4-glow: rgba(255, 255, 255, 0.95); }
+      html[data-theme="light"] #a4Slider { --a4-glow: rgba(24, 119, 242, 0.9); --a4-thumb-ring: 0 0 0 1px rgba(51, 51, 51, 0.16), 0 1px 4px rgba(51, 51, 51, 0.22); }
+      html[data-theme="dark"] #a4Slider { --a4-glow: rgba(255, 255, 255, 0.95); --a4-thumb-ring: 0 0 0 0 rgba(0, 0, 0, 0); }
       #a4Slider::-webkit-slider-thumb { transition: box-shadow .3s ease; }
       #a4Slider::-moz-range-thumb { transition: box-shadow .3s ease; }
       #a4Slider.on-detent::-webkit-slider-thumb {
-        box-shadow: var(--thumb-shadow), 0 0 14px 6px var(--a4-glow);
+        box-shadow: var(--a4-thumb-ring), 0 0 14px 6px var(--a4-glow);
       }
       #a4Slider.on-detent::-moz-range-thumb {
-        box-shadow: var(--thumb-shadow), 0 0 14px 6px var(--a4-glow);
+        box-shadow: var(--a4-thumb-ring), 0 0 14px 6px var(--a4-glow);
       }
       @media (prefers-reduced-motion: reduce) {
         #a4Slider::-webkit-slider-thumb { transition: none; }
         #a4Slider::-moz-range-thumb { transition: none; }
       }
+      /* HALO DA BOLA (v141, item 15): o disco luminoso atrás
+         da bola, na linguagem do platô do #dialHalo — gradiente
+         radial da cor da lanterna do tema dissolvendo pra
+         transparente. Quem o centra na bola é o sliderFill
+         (script), a cada mudança de valor; quem o acende é a
+         classe .on-detent do slider irmão. A fileira vira o
+         contexto posicionado e os controles ficam ACIMA dele
+         (z-index 1); o halo nunca recebe toque. */
+      .slider-row { position: relative; }
+      .slider-row .round-btn, .slider-row input[type="range"] { position: relative; z-index: 1; }
+      .a4-halo {
+        --a4-halo-c: rgba(255, 255, 255, 0.95);
+        position: absolute; top: 50%; left: 0; z-index: 0;
+        width: 58px; height: 58px; margin-left: -29px;
+        transform: translateY(-50%);
+        border-radius: 50%; pointer-events: none;
+        background: radial-gradient(circle, var(--a4-halo-c) 0%, transparent 68%);
+        opacity: 0; transition: opacity .3s ease;
+      }
+      @media (prefers-color-scheme: light) { .a4-halo { --a4-halo-c: rgba(24, 119, 242, 0.9); } }
+      html[data-theme="light"] .a4-halo { --a4-halo-c: rgba(24, 119, 242, 0.9); }
+      html[data-theme="dark"] .a4-halo { --a4-halo-c: rgba(255, 255, 255, 0.95); }
+      #a4Slider.on-detent ~ .a4-halo { opacity: 1; }
+      @media (prefers-reduced-motion: reduce) {
+        .a4-halo { transition: none; }
+      }
+
+      /* ================= v141, item 18 (1) — SEGMENTOS DE
+         ACENTO COM RELEVO NO TEMA CLARO (correção do Jonas):
+         no escuro os segmentos são chapados (v125) e lá ficam;
+         no CLARO, chapados eles saíam da linguagem do tema —
+         toda superfície clara da página carrega o relevo opaco
+         de perímetro (--relief-sm na leitura clara: fio de luz
+         branco, fio de sombra ardósia a 0.14, projeção curta e
+         suave). Os segmentos ganham ESSE relevo, só no claro —
+         nos dois cruzamentos (sistema e tema forçado). A
+         piscada (item 20) anima só a cor no claro, então o
+         relevo não pisca junto. */
+      @media (prefers-color-scheme: light) {
+        .beat-card .beat-seg, .beat-card .beat-seg.on { box-shadow: var(--relief-sm); }
+      }
+      html[data-theme="light"] .beat-seg,
+      html[data-theme="light"] .beat-seg.on { box-shadow: var(--relief-sm); }
     </style>
   </head>
   <body>
@@ -4460,6 +4829,16 @@
       <section class="glass display is-waiting" aria-label="Nota detectada">
         <button type="button" class="brand-k-btn" id="brandKBtn" aria-label="Voltar à tela de escolha">
           <span class="brand-k" aria-hidden="true"></span>
+        </button>
+        <!-- Engrenagem do cabeçalho do AFINADOR — SÓ NA WEB
+             (v141, item 21): com a tela de afinação aberta no
+             navegador, ela ocupa a âncora do "k" (que some
+             neste contexto) e abre os Ajustes pelo mesmo
+             caminho da engrenagem da escolha. No app, nunca
+             aparece. Ver a regra .gear-btn-head no CSS e a
+             fiação junto da engrenagem da escolha. -->
+        <button type="button" class="gear-btn gear-btn-head" id="tunerSettingsBtn" aria-label="Ajustes">
+          <svg class="gear-icon" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M 85.6 35.3 A 38.5 38.5 0 0 1 87.5 41.3 L 97.3 42.1 A 48.0 48.0 0 0 1 97.3 57.9 L 87.5 58.7 A 38.5 38.5 0 0 1 85.6 64.7 A 38.5 38.5 0 0 1 82.6 70.4 L 89.1 77.9 A 48.0 48.0 0 0 1 77.9 89.1 L 70.4 82.6 A 38.5 38.5 0 0 1 64.7 85.6 A 38.5 38.5 0 0 1 58.7 87.5 L 57.9 97.3 A 48.0 48.0 0 0 1 42.1 97.3 L 41.3 87.5 A 38.5 38.5 0 0 1 35.3 85.6 A 38.5 38.5 0 0 1 29.6 82.6 L 22.1 89.1 A 48.0 48.0 0 0 1 10.9 77.9 L 17.4 70.4 A 38.5 38.5 0 0 1 14.4 64.7 A 38.5 38.5 0 0 1 12.5 58.7 L 2.7 57.9 A 48.0 48.0 0 0 1 2.7 42.1 L 12.5 41.3 A 38.5 38.5 0 0 1 14.4 35.3 A 38.5 38.5 0 0 1 17.4 29.6 L 10.9 22.1 A 48.0 48.0 0 0 1 22.1 10.9 L 29.6 17.4 A 38.5 38.5 0 0 1 35.3 14.4 A 38.5 38.5 0 0 1 41.3 12.5 L 42.1 2.7 A 48.0 48.0 0 0 1 57.9 2.7 L 58.7 12.5 A 38.5 38.5 0 0 1 64.7 14.4 A 38.5 38.5 0 0 1 70.4 17.4 L 77.9 10.9 A 48.0 48.0 0 0 1 89.1 22.1 L 82.6 29.6 A 38.5 38.5 0 0 1 85.6 35.3 Z M 32.5 50.0 A 17.5 17.5 0 1 0 67.5 50.0 A 17.5 17.5 0 1 0 32.5 50.0 Z"/></svg>
         </button>
         <button type="button" class="mode-btn" id="modeMetroBtn" aria-label="Metrônomo">
           <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M29.48 11 L34.52 11 Q37.02 11 37.7 13.4 L48.32 50.6 Q49 53 46.5 53 L17.5 53 Q15 53 15.68 50.6 L26.3 13.4 Q26.98 11 29.48 11 Z M31.9 19 L32.1 19 Q33.02 19 33.52 21.45 L37.89 42.55 Q38.4 45 35.9 45 L28.1 45 Q25.6 45 26.11 42.55 L30.48 21.45 Q30.98 19 31.9 19 Z"/></svg>
@@ -4485,7 +4864,7 @@
           </div>
         </div>
         <div class="note-row">
-          <div class="note-letter idle" id="noteLetter">–</div>
+          <div class="note-letter idle" id="noteLetter"><span class="idle-bar" aria-hidden="true"></span></div>
         </div>
         <div class="freq-row">
           <span><b id="freqReadout">0,0</b> Hz</span>
@@ -4588,6 +4967,11 @@
         <div class="slider-row">
           <button type="button" class="round-btn" id="a4Minus" aria-label="Diminuir 1 Hz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 H20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
           <input type="range" id="a4Slider" min="392" max="466" step="0.5" value="440" aria-label="Frequência do Lá 4 (392 a 466 Hz)" />
+          <!-- Halo da bola nas travas (v141, item 15): o disco
+               luminoso atrás da bola; posicionado pelo
+               sliderFill e aceso pela classe .on-detent do
+               slider (ver .a4-halo no CSS). -->
+          <div class="a4-halo" id="a4Halo" aria-hidden="true"></div>
           <button type="button" class="round-btn" id="a4Plus" aria-label="Aumentar 1 Hz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 H20 M12 4 V20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
         </div>
       </section>
@@ -4619,6 +5003,13 @@
         <section class="glass display metro-display" aria-label="Metrônomo">
           <button type="button" class="brand-k-btn" id="metroHomeBtn" aria-label="Voltar à tela de escolha">
             <span class="brand-k" aria-hidden="true"></span>
+          </button>
+          <!-- Engrenagem do cabeçalho do METRÔNOMO — SÓ NA WEB
+               (v141, item 21): mesma troca do afinador — no
+               navegador ela ocupa a âncora do "k" e abre os
+               Ajustes; no app, nunca aparece. -->
+          <button type="button" class="gear-btn gear-btn-head" id="metroSettingsBtn" aria-label="Ajustes">
+            <svg class="gear-icon" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M 85.6 35.3 A 38.5 38.5 0 0 1 87.5 41.3 L 97.3 42.1 A 48.0 48.0 0 0 1 97.3 57.9 L 87.5 58.7 A 38.5 38.5 0 0 1 85.6 64.7 A 38.5 38.5 0 0 1 82.6 70.4 L 89.1 77.9 A 48.0 48.0 0 0 1 77.9 89.1 L 70.4 82.6 A 38.5 38.5 0 0 1 64.7 85.6 A 38.5 38.5 0 0 1 58.7 87.5 L 57.9 97.3 A 48.0 48.0 0 0 1 42.1 97.3 L 41.3 87.5 A 38.5 38.5 0 0 1 35.3 85.6 A 38.5 38.5 0 0 1 29.6 82.6 L 22.1 89.1 A 48.0 48.0 0 0 1 10.9 77.9 L 17.4 70.4 A 38.5 38.5 0 0 1 14.4 64.7 A 38.5 38.5 0 0 1 12.5 58.7 L 2.7 57.9 A 48.0 48.0 0 0 1 2.7 42.1 L 12.5 41.3 A 38.5 38.5 0 0 1 14.4 35.3 A 38.5 38.5 0 0 1 17.4 29.6 L 10.9 22.1 A 48.0 48.0 0 0 1 22.1 10.9 L 29.6 17.4 A 38.5 38.5 0 0 1 35.3 14.4 A 38.5 38.5 0 0 1 41.3 12.5 L 42.1 2.7 A 48.0 48.0 0 0 1 57.9 2.7 L 58.7 12.5 A 38.5 38.5 0 0 1 64.7 14.4 A 38.5 38.5 0 0 1 70.4 17.4 L 77.9 10.9 A 48.0 48.0 0 0 1 89.1 22.1 L 82.6 29.6 A 38.5 38.5 0 0 1 85.6 35.3 Z M 32.5 50.0 A 17.5 17.5 0 1 0 67.5 50.0 A 17.5 17.5 0 1 0 32.5 50.0 Z"/></svg>
           </button>
           <button type="button" class="mode-btn" id="metroForkBtn" aria-label="Afinador">
             <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 12.5 L20 41.5 Q20 44 22.5 44 L25.5 44 Q28 44 28 46.5 L28 50.5 Q28 53 30.5 53 L33.5 53 Q36 53 36 50.5 L36 46.5 Q36 44 38.5 44 L41.5 44 Q44 44 44 41.5 L44 12.5 Q44 10 41.5 10 L38.5 10 Q36 10 36 12.5 L36 33.5 Q36 36 33.5 36 L30.5 36 Q28 36 28 33.5 L28 12.5 Q28 10 25.5 10 L22.5 10 Q20 10 20 12.5 Z" fill="currentColor"/></svg>
@@ -4898,13 +5289,18 @@
                centro da tinta não é o centro percebido. O glifo
                foi deslocado 1 unidade de grade pra ESQUERDA
                (a caixa de tinta vai de 6,30 a 15,70, centro em
-               x = 11,0 — na caixa exibida de 20px, ~0,8px à
-               esquerda do centro geométrico), mantido o centro
-               vertical exato (12). O critério é a PERCEPÇÃO no
-               aparelho, não a geometria: na dúvida entre os
-               dois, vence a percepção. -->
+               x = 11,0 — nas caixas exibidas de hoje, ~0,9px à
+               esquerda do centro geométrico na de 22px e
+               ~0,75px na de 18px do formato de painel), mantido
+               o centro vertical exato (12). O critério é a
+               PERCEPÇÃO no aparelho, não a geometria: na
+               dúvida entre os dois, vence a percepção.
+               (v141, item 21: o traço havia voltado à centragem
+               só geométrica num redesenho posterior — a
+               correção óptica documentada aqui é restaurada no
+               path, e o centrado volta a ser o percebido.) -->
           <button type="button" class="settings-back-btn" id="settingsBackBtn" aria-label="Voltar à tela de escolha">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.35 4.8 L8.65 12 L15.35 19.2" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.35 4.8 L7.65 12 L14.35 19.2" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <!-- BLOCO DE CARTÕES dos Ajustes (título + grupos +
                ações): o TOPO do primeiro cartão dele (o de Som)
@@ -4943,12 +5339,18 @@
               </div>
             </div>
           </div>
-          <!-- Grupo: Minimalismo (v137, item 6 — primeira versão,
-               ajustável): TERCEIRO cartão, junto dos interruptores.
-               Ligado, o <html> ganha a classe "minimal" e os
-               cortes vivem só no CSS (rodapé dos Ajustes, o Hz
-               do visor e o cartão dos sopros somem; nada sai do
-               DOM). É neste cartão que ele se desliga. -->
+          <!-- Grupo: Minimalismo (v137, item 6; v2 na v141):
+               TERCEIRO cartão, junto dos interruptores. Ligado,
+               o <html> ganha a classe "minimal" e os cortes são
+               CSS sob html.minimal + o ramo do handler das
+               batidas (ver o bloco "CORTES DO MINIMALISMO v2" no
+               CSS e renderBeats no script): rodapé dos Ajustes,
+               a linha de leitura inteira do visor, os rótulos da
+               régua, os subtítulos dos cartões de corda, a
+               marcação italiana da pílula, a fileira de números
+               das batidas e as descrições das seções somem; nada
+               sai do DOM e o que fica se reajusta por absorção
+               dos flexíveis. É neste cartão que ele se desliga. -->
           <div class="settings-group">
             <div class="settings-item">
               <div class="settings-line">
@@ -5778,7 +6180,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "140";
+      var kommaPageVersionNum = "141";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -6336,6 +6738,8 @@
         el("waitTunerBtn").setAttribute("aria-label", T.tunerName);
         el("waitMetroBtn").setAttribute("aria-label", T.metronome);
         var gearBtnLbl = el("choiceSettingsBtn"); if (gearBtnLbl) gearBtnLbl.setAttribute("aria-label", T.dockSettings);
+        var gearBtnLbl2 = el("tunerSettingsBtn"); if (gearBtnLbl2) gearBtnLbl2.setAttribute("aria-label", T.dockSettings);
+        var gearBtnLbl3 = el("metroSettingsBtn"); if (gearBtnLbl3) gearBtnLbl3.setAttribute("aria-label", T.dockSettings);
         el("metroForkBtn").setAttribute("aria-label", T.tunerName);
         var metroDisp = document.querySelector(".metro-display"); if (metroDisp) metroDisp.setAttribute("aria-label", T.metronome);
         var a4Card = document.querySelector(".a4-card"); if (a4Card) a4Card.setAttribute("aria-label", T.a4Card);
@@ -7494,8 +7898,10 @@
                 drag.longFired = true;
                 /* ABRIR A RODA (v139, item 8 — reforço háptico):
                    no instante em que o toque longo dispara, um
-                   golpe FORTE — o padrão das travas do Lá,
-                   buzz([40, 35, 40]) — sob o interruptor
+                   golpe FORTE — buzz([40, 35, 40]), o padrão
+                   forte da casa (o pouso nas travas do Lá ganhou
+                   um padrão próprio mais forte na v141, item 15;
+                   este da roda NÃO muda) — sob o interruptor
                    Vibração, como toda a háptica da página. */
                 buzz([40, 35, 40]);
                 playUiClick();
@@ -7650,7 +8056,7 @@
          Fora do modo, NENHUM selo ou indicador novo: a
          afinação vigente se reconhece pelas notas dos
          próprios cartões de corda. */
-      var TW_LINE_H = 40;            // altura da linha da roda (casa com o CSS .tw-row/.tw-band)
+      var TW_LINE_H = 40;            // altura da linha da roda (casa com o CSS .tw-row)
       var tuningWheelIdx = 0;        // linha centrada na roda neste instante
       var tuningWheelTickIdx = -1;   // última linha centrada que já deu o tique tátil
       var tuningWheelDownScroll = 0; // scrollTop no pointerdown (distingue toque de rolagem no clique)
@@ -7727,10 +8133,9 @@
         if (!inst || !inst.tunings) { tuningChooserInst = null; return; }
         stringsGrid.className = "strings tuning-wheel";
         stringsGrid.innerHTML = "";
-        var band = document.createElement("div");
-        band.className = "tw-band";
-        band.setAttribute("aria-hidden", "true");
-        stringsGrid.appendChild(band);
+        /* v141, item 14: a faixa central (.tw-band) não é mais
+           criada — a linha do centro se destaca só pela
+           tipografia (nome forte e cheio, vizinhos esmaecendo). */
         var scroller = document.createElement("div");
         scroller.className = "tw-scroll";
         /* Espaçadores de (caixa − linha)/2 nas duas pontas:
@@ -8022,10 +8427,19 @@
          janela de retenção. Fora das janelas, o deslize segue
          livre e contínuo, como sempre: nenhum bloqueio — passou
          da janela de retenção, o valor acompanha o dedo de novo.
-         Ao travar, um padrão tátil DUPLO E FORTE ([40, 35, 40] —
-         dois golpes firmes, bem acima do pulso único de 10 ms
-         anterior) marca o encaixe onde a plataforma oferece
-         vibração.
+         Ao travar, um padrão tátil forte marca o encaixe onde
+         a plataforma oferece vibração — REFORÇADO na v141
+         (item 15): o Jonas não sentia o [40, 35, 40] com força
+         no aparelho, então o pouso nas travas ganhou o padrão
+         próprio A4_DETENT_BUZZ (ver a constante junto de
+         A4_DETENTS): [65, 40, 65, 40, 130] — dois golpes de
+         65 ms com pausas curtas de 40 ms e um fechamento longo
+         de 130 ms, bem acima do padrão antigo. Os demais
+         golpes da página (abertura da roda e da folha de
+         Treino, tiques, confirmações) NÃO mudam: o reforço é
+         só do pouso nas travas, uma vez por pouso, pela mesma
+         guarda de sempre (o snappedDetent no arrasto; a
+         chamada única por clique nos botões/cartões).
          A trava só existe durante o arrasto com ponteiro (dedo ou
          mouse): as setas do teclado e os botões +/−/padrão passam
          pelas frequências livremente, sem grudar. Como 440 e 442
@@ -8039,7 +8453,8 @@
          Jonas): "chegou numa referência (as de A4_DETENTS),
          vibra forte" — por qualquer caminho. O ÍMÃ (grudar o
          valor) segue existindo só no arrasto com ponteiro,
-         como acima; o GOLPE [40, 35, 40] é que vale pra todos:
+         como acima; o GOLPE (A4_DETENT_BUZZ, o reforçado da
+         v141) é que vale pra todos:
          no arrasto, dispara dentro de applyA4Detents, no
          encaixe, uma vez por trava; nos botões + e − ao lado do
          slider e no botão de padrão (que pousa em 440), dispara
@@ -8052,6 +8467,16 @@
          (na web vale o que a plataforma der); o clique da
          interface dos botões continua como está. */
       var A4_DETENTS = [392, 415, 430, 435, 440, 442, 466];
+      /* PADRÃO TÁTIL DO POUSO NAS TRAVAS (v141, item 15 —
+         reforço pedido pelo Jonas, que não sentia o antigo
+         [40, 35, 40] com força): dois golpes de 65 ms separados
+         por pausas curtas de 40 ms e um fechamento longo de
+         130 ms — a sequência exata passada ao buzz() (o funil
+         que respeita o interruptor Vibração e chama o
+         navigator.vibrate que a casca atende). Sincronizado
+         com o acender do brilho: um pouso = este padrão, uma
+         vez + o brilho aceso. */
+      var A4_DETENT_BUZZ = [65, 40, 65, 40, 130];
       var DETENT_CAPTURE = 2.5;  // janela que captura o valor (Hz)
       var DETENT_RELEASE = 4.0;  // janela que segura o valor já travado (Hz)
       var a4PointerDown = false; // o slider está sendo arrastado com ponteiro
@@ -8069,7 +8494,7 @@
         }
         if (best !== null) {
           snappedDetent = best;
-          buzz([40, 35, 40]); // o encaixe firme, também no tato: dois golpes fortes
+          buzz(A4_DETENT_BUZZ); // v141, item 15: o pouso reforçado (ver A4_DETENT_BUZZ) — uma vez por encaixe, guardado pelo snappedDetent
           return best;
         }
         return raw;
@@ -8079,7 +8504,25 @@
       function sliderFill(input) {
         var pct = (input.value - input.min) / (input.max - input.min) * 100;
         input.style.setProperty("--fill", pct + "%");
+        /* HALO DA BOLA (v141, item 15): o disco .a4-halo é
+           centrado no centro da bola a cada repintura do
+           preenchimento — centro = borda do input + metade da
+           bola (13px) + a fração do curso útil (largura −
+           bola). A bola compacta da paisagem mede 22px (raio
+           11): o erro máximo nas pontas é de 2px, invisível
+           num disco difuso de 58px. Quem acende/apaga é a
+           classe .on-detent (syncA4DetentGlow), via CSS. */
+        if (input === a4Slider) {
+          var halo = el("a4Halo");
+          if (halo) {
+            var frac = (input.value - input.min) / (input.max - input.min);
+            halo.style.left = (input.offsetLeft + 13 + frac * (input.offsetWidth - 26)) + "px";
+          }
+        }
       }
+      /* A geometria da fileira muda com a orientação/janela:
+         o halo acompanha sem precisar de um setA4 novo. */
+      window.addEventListener("resize", function () { sliderFill(a4Slider); });
       /* BRILHO DA BOLA NA TRAVA (v139, item 15 — pedido do
          Jonas): com o a4 EXATAMENTE sobre uma referência de
          A4_DETENTS, a bola do slider BRILHA como o dial do
@@ -8158,10 +8601,11 @@
       });
       /* v135: o golpe forte de referência também nos botões —
          depois do passo, se o a4 resultante (já arredondado por
-         setA4) é exatamente uma referência, o mesmo
-         buzz([40, 35, 40]) do encaixe no arrasto dispara. */
+         setA4) é exatamente uma referência, o mesmo padrão do
+         encaixe no arrasto dispara — desde a v141 (item 15),
+         o A4_DETENT_BUZZ reforçado. */
       function buzzDetentIfReference() {
-        if (A4_DETENTS.indexOf(a4) !== -1) buzz([40, 35, 40]);
+        if (A4_DETENTS.indexOf(a4) !== -1) buzz(A4_DETENT_BUZZ);
       }
       el("a4Minus").addEventListener("click", function () { playUiClick(); setA4(a4 - 1); buzzDetentIfReference(); });
       el("a4Plus").addEventListener("click", function () { playUiClick(); setA4(a4 + 1); buzzDetentIfReference(); });
@@ -8465,7 +8909,7 @@
         noteShown = false;
         lastDisplayMidi = -1;
         resetHaptics();
-        noteLetter.textContent = "–";
+        noteLetter.innerHTML = '<span class="idle-bar" aria-hidden="true"></span>'; // v141, item 16: a barra de repouso desenhada (pílula), no lugar do caractere "–"
         noteLetter.className = "note-letter idle";
         freqReadout.textContent = fmtHz(0);
         centsReadout.textContent = deviationText(0);
@@ -10360,8 +10804,13 @@
          primeiro span da .freq-row) e o cartão .wind-info.
          (7) TÍTULO PELA TINTA: .settings-title com line-height
          1 e translateY fino — a caixa da fileira e a âncora do
-         "k" NÃO se movem; a tinta da palavra centra sobre a
-         tinta do "k" (medição no relatório da build).
+         "k" NÃO se movem. (REDEFINIDO na v141, item 9: a
+         tinta NÃO centra mais sobre a tinta do "k" — na
+         vertical, só a BASE da tinta do título alinha com a
+         base da tinta do "k"; na horizontal, a tinta do
+         título alinha com o começo da palavra "Som", a
+         coluna dos títulos das seções — ver o item 9 no
+         bloco v141.)
          (8) LINHA-MESTRE DO "K": o ritmo-base da grade é o vão
          dominante do sistema de cartões — 11px (o gap do main
          e das grades); linhas a centro-do-k + n × 11px. A
@@ -11121,7 +11570,7 @@
         // Os cartões do Lá da tela inicial (.qa-btn) também são
         // poupados: o toque neles só toca/para o tom daquela
         // frequência, sem armar a escuta e sem sair da escolha.
-        if (t && t.closest && t.closest("#waitMetroBtn, #modeMetroBtn, #brandKBtn, #choiceSettingsBtn, .qa-btn")) return;
+        if (t && t.closest && t.closest("#waitMetroBtn, #modeMetroBtn, #brandKBtn, #choiceSettingsBtn, #tunerSettingsBtn, #metroSettingsBtn, .qa-btn")) return;
         // EXPERIMENTO DIAGNÓSTICO (2026-12-11): o DIAPASÃO também é
         // poupado aqui — o toque nele NÃO arma a escuta por este
         // handler global. Quem pede o microfone é o handler de clique
@@ -11354,6 +11803,314 @@
          chamador. A rolagem interna das caixas roláveis (overflow
          nativo dos elementos) e o deslize lateral entre telas são
          outros mecanismos e não foram tocados. */
+
+      /* ================= v141 (pedidos do Jonas, 2026-12-13) =================
+         MINIMALISMO v2 (itens 1–6, das capturas circuladas
+         pelo Jonas) + os refinamentos e a correção dos itens
+         9–17 (título, alturas e terços das barras, simetria
+         das margens, respiro da bolinha, roda sem faixa, o
+         brilho e o golpe das travas do Lá, a barra de repouso
+         arredondada e a fileira do metrônomo meio a meio).
+         Fora do modo minimalista, NADA muda.
+         (1) AFINADOR: sai a linha de leitura INTEIRA do visor
+         (html.minimal .freq-row { display: none } — a v137
+         escondia só o primeiro span; a regra antiga saiu). O
+         visor é flex em coluna centrado: sem a linha, o nome
+         grande e a régua se recentram, sem buraco.
+         (2) AFINADOR: saem os rótulos das pontas da régua
+         (html.minimal .meter-labels { display: none }); régua,
+         agulha, zona verde e o traço da nota ficam, e o bloco
+         do medidor encolhe o que a fileira ocupava.
+         (3) AFINADOR: os cartões de CORDA perdem os subtítulos
+         (.s-sub e .s-hz, escopado nos filhos diretos da grade:
+         html.minimal .strings > .string-btn ...). Os cartões
+         de SOPRO reusam .string-btn dentro de .wind-cards e a
+         linha .s-sub deles ("soa X") é conteúdo — FICA
+         intocada. Sem as duas linhas, o nome da nota fica
+         CENTRALIZADO no cartão (o .string-btn já é flex em
+         coluna com justify-content: center). Vale pra todos
+         os instrumentos de cordas, cromático incluso.
+         (4) METRÔNOMO: sai a marcação italiana da pílula do
+         BPM (html.minimal .bpm-term { display: none }); a
+         pílula fica só −/número/+.
+         (5) METRÔNOMO: sai a fileira de números das batidas
+         (html.minimal .beat-num { display: none }); os
+         segmentos (.beat-segs, flex: 1 1 auto) SOBEM até a
+         margem superior interna do cartão. E no handler de
+         clique de renderBeats: com a classe "minimal" no
+         <html>, a faixa do toque se mede no retângulo do
+         CARTÃO INTEIRO — o ciclo pelo número não existe neste
+         modo; todo toque posicionado cai numa faixa e cliques
+         sem posição (teclado) seguem no ciclo antigo. Fora do
+         minimalismo, o handler não muda em nada.
+         (6) AJUSTES: saem as linhas de descrição das seções
+         (html.minimal .settings-sub { display: none }, pela
+         classe); as linhas .settings-line compactam com
+         título, ícone e interruptor centrados na altura menor.
+         O rodapé dos Ajustes e a linha dos sopros seguem fora
+         neste modo (regras da v137/v139 mantidas).
+         (7) COMENTÁRIOS: os textos que descrevem os cortes
+         (bloco "CORTES DO MINIMALISMO v2" no CSS, o comentário
+         do cartão Minimalismo e o do applyMinimal) descrevem
+         a v2: cortes = CSS sob html.minimal + o ramo do
+         handler das batidas; nada sai do DOM; os reajustes são
+         absorção real dos flexíveis.
+         (8) MEDIÇÃO no relatório da build: desligado × ligado,
+         retrato e paisagem — alturas da .freq-row e da
+         .meter-labels e o recentro do visor; o centro do nome
+         × o centro do cartão de corda; a largura do .bpm-term
+         e a subida dos segmentos; as alturas das linhas de Som
+         e Vibração e os Ajustes sem rolagem nos dois estados.
+         (9) TÍTULO "Ajustes" REDEFINIDO (supersede a parte
+         horizontal do item 4 da v139 e a parte vertical do
+         item 7 da v137): NA LARGURA, a borda esquerda da TINTA
+         do título alinha com o COMEÇO da palavra "Som" — o x
+         da tinta da coluna de textos das seções (padding-left
+         por formato calibrado por tinta no render; o título
+         SAIU de junto do "k"). CALIBRAÇÃO (retrato, por
+         tinta no render): em português, a tinta do título
+         começava 2px à esquerda da tinta do "Som" (bearing
+         do "A" ≈1px × o do "S" ≈2px sobre a mesma coluna);
+         em inglês ("Settings" × "Sound", os dois com "S"),
+         o sinal inverte pelo tamanho da fonte. O valor que
+         deixa os DOIS idiomas dentro da tolerância de 1px é
+         padding-left 57px (base/desktop/retrato baixo; era
+         56px) e 56px na paisagem (era 55px; a coluna dela é
+         1px mais estreita): Δ −1px em português, +1px em
+         inglês. NA ALTURA, o
+         título alinha pelo FIM do "k": a BASE da tinta do
+         título (o fundo das letras, com o descendente do
+         "j") pousa sobre a BASE da tinta do glifo "k" do
+         #settingsHomeBtn — medido no render, os dois fundos
+         já coincidiam (y = 57 nos dois, Δ 0) com o
+         translateY(−2px) vigente, que fica; o topo fica onde
+         a fonte o puser. O "k" não se move.
+         (10) BARRAS DOS AJUSTES MAIS BAIXAS (supersede as
+         alturas travadas da v139 — 44/36/34px): as QUATRO
+         barras (Notas, Desvio, Tema, Idiomas) nascem agora da
+         TINTA dos rótulos + um respiro curto e IGUAL em cima e
+         embaixo; o mecanismo da altura explícita compartilhada
+         por formato (Δ0 entre as quatro) continua, só os
+         valores mudaram (ver o bloco da v139, itens 2+3).
+         MEDIÇÃO da tinta no render (retrato): o rótulo mais
+         alto ("Automático", com o acento do Á) tem 11px de
+         tinta; com respiro de 6,5px por lado, a barra final é
+         24px em TODOS os formatos (base/desktop/retrato baixo
+         eram 30px na primeira passada desta versão; a
+         paisagem era 28px) e os botões/lente descem pra 18px
+         (barra − o padding vertical de 3+3 ou 2+2). Nos
+         rótulos com tinta maior (o "ç" de "Português", os
+         glifos CJK, ~13px), o respiro fica em ~5,5px — sem
+         encostar em idioma nenhum. Barras do afinador/
+         metrônomo e as barras-ação NÃO mudam. O espaço ganho
+         (4 barras × 6px no retrato/desktop/retrato baixo;
+         × 4px na paisagem) entra na folga dos Ajustes (sem
+         rolagem reauditada nos dois estados do Minimalismo).
+         (11) SIMETRIA DAS MARGENS INTERNAS: nos cartões dos
+         Ajustes, o fim dos componentes da DIREITA (interruptores
+         e barras) ganha a MESMA margem interna que o começo
+         dos ícones na ESQUERDA — a causa era o padding direito
+         do .settings-item (16/14/12px) menor que a soma
+         padding-esquerdo + margin do ícone (23/23/24px); o
+         padding direito virou 23/23/24px por formato, SEM
+         mover a coluna da esquerda (a referência do item 9).
+         E a barra de Idiomas perdeu a sangria de −4px que a
+         fazia terminar a 19px da borda: sem ela, as quatro
+         barras ocupam a mesma caixa e terminam aos mesmos
+         23px (medido por cartão no relatório).
+         No mesmo passe, a auditoria de simetria nas outras
+         telas achou e corrigiu a pílula de oitava/BPM (padding
+         direito 6px → 12px na regra base, >560px; no ≤560px já
+         era 5px × 5px) e confirmou simétricos o visor (18px),
+         os cartões de corda (10px, conteúdo centrado), o cartão
+         do Lá (.card 16px; card-head 13px), os cartões de
+         batida (8px) e o cartão de opções (14px); o divisor
+         dos Ajustes (margin-left de 50px, alinhado à coluna
+         dos rótulos) é desenho deliberado e não foi tocado.
+         (12) BARRAS DOS AJUSTES COM TRÊS OPÇÕES VISÍVEIS:
+         Notas, Desvio e Tema já mostravam três segmentos de
+         larguras iguais e NÃO mudam; quem muda é a barra de
+         IDIOMAS — os segmentos deixam de ser pela largura do
+         conteúdo e viram TERÇOS FIXOS da barra (flex: 0 0
+         calc((100% − 4px)/3) na .lang-bar button, respiro
+         lateral de 4px): o "Automático" do Idiomas fica do
+         mesmo tamanho dos "Automático" de Notas/Tema. A vista
+         inicial é Automático · Português · English; Español
+         em diante só aparece ao arrastar; a faixa mede 10
+         terços (10 opções) e rola sob a janela de 3. A
+         MECÂNICA não muda: arrastar move a lente (que ganha a
+         largura do terço pelo syncSegLens), a faixa rola nas
+         zonas de borda, a seleção é ao soltar (ou no clique
+         simples), e abrir os Ajustes com um idioma além do
+         terceiro selecionado abre a barra rolada com a ativa
+         visível (scrollLangBarToActive, como sempre).
+         (13) RESPIRO DA BOLINHA DAS AFINAÇÕES: o pontinho
+         (.has-tunings::after, v139 item 9) termina agora a
+         22px da borda direita do botão (right: 8px → 22px) —
+         a MESMA distância a que o nome do instrumento começa
+         da borda esquerda (o padding de 22px da .seg-track
+         button): Δ 0 nos dois estados (o scale do ativo escala
+         os dois lados juntos). Tamanho (5px), cor
+         (currentColor a 55%) e a regra de existência pelos
+         dados NÃO mudam; o nome não se move.
+         (14) RODA SEM CARTÃO DE SELEÇÃO: a faixa central da
+         roda de afinações (.tw-band — o retângulo arredondado
+         atrás da linha do centro) SAIU por completo, regra no
+         CSS e elemento no renderTuningWheel, sem resíduo. O
+         destaque da linha do centro é SÓ tipográfico: o nome
+         em branco cheio e forte no centro e os demais
+         esmaecendo com a distância (o degradê de opacidade do
+         script, intacto). Todo o resto da roda NÃO muda:
+         linha de 40px, 5 visíveis, scroll-snap, abertura
+         centrada na vigente, a háptica e os toques de aplicar
+         e cancelar.
+         (15) CORREÇÃO DO BRILHO DA BOLA DO LÁ + GOLPE DO POUSO
+         BEM FORTE (evidência do aparelho na VP140·VM60: o
+         brilho do item 15 da v139 não aparecia e o golpe
+         [40, 35, 40] não se sentia com força). CAUSA RAIZ do
+         brilho: a suspeita (a) — a declaração "box-shadow:
+         var(--thumb-shadow), 0 0 14px 6px var(--a4-glow)" é
+         INVÁLIDA no tema escuro, porque lá --thumb-shadow
+         vale "none" e "none" não pode ser item de uma lista
+         de sombras: substituída a variável, a declaração
+         inteira cai pra "none" no valor computado e o halo
+         nunca pintava (no claro a variável é uma sombra de
+         verdade e valia). A classe e a condição estavam
+         certas (suspeitas b/c descartadas: .on-detent é
+         escrita no próprio input a cada setA4, e os caminhos
+         reais pousam no valor exato da trava). CORREÇÃO em
+         duas camadas (ver o bloco do item 15 no CSS): a sombra
+         da bola usa --a4-thumb-ring (sempre uma lista válida:
+         anel transparente no escuro, o anel do tema no claro)
+         e um HALO DE VERDADE entra atrás da bola — o elemento
+         .a4-halo, disco em gradiente radial na cor da
+         lanterna (a linguagem do platô do #dialHalo), centrado
+         na bola pelo sliderFill, aceso pela classe .on-detent
+         do slider irmão. Tamanho e física do slider (ímã,
+         CAPTURE/RELEASE) intactos; fora das travas, nada
+         aparece. GOLPE: o pouso nas travas ganha o padrão
+         próprio A4_DETENT_BUZZ = [65, 40, 65, 40, 130] (dois
+         golpes de 65 ms, pausas de 40 ms, fechamento de
+         130 ms), passado ao buzz() nos MESMOS pontos de
+         sempre (applyA4Detents no encaixe e
+         buzzDetentIfReference nos botões/padrão/cartões) —
+         um disparo por pouso, pelas guardas de sempre,
+         sincronizado com o acender do brilho, sob o
+         interruptor Vibração. Os demais golpes (roda, folha
+         de Treino, tiques, confirmações) NÃO mudam.
+         (16) BARRA DE REPOUSO ARREDONDADA: o placeholder do
+         visor em repouso era o caractere "–" (retângulo de
+         cantos secos, forma da fonte); virou um elemento
+         desenhado (.idle-bar dentro do #noteLetter no estado
+         idle): 0,5em × 0,1em na cor do estado (currentColor),
+         pousado na altura da tinta do travessão, com
+         border-radius: 999px — pontas em semicírculo, a
+         linguagem de pílula da barrinha verde (.meter-zone).
+         Em em, o raio acompanha a proporção em cada formato
+         (68/104/54px). Tamanho, cor, posição e o comportamento
+         do repouso NÃO mudam — só o arredondamento.
+         (17) FILEIRA DO MEIO DO METRÔNOMO MEIO A MEIO
+         (supersede o crescimento por conteúdo da v139, item
+         11): a pílula do BPM e o cartão do tocar/parar têm a
+         MESMA largura, como geometria única e estável, com e
+         sem a marcação italiana: o Minimalismo (item 4) não
+         faz mais a fileira pular ao ligar/desligar. A divisão
+         é por GRADE (1fr/1fr) na .instrument-row sob
+         main.metro-mode — a tentativa por flex (1 1 0) não
+         segurou no render (a pílula seguia pelo conteúdo:
+         182×171px), e a trilha de grade é imune a isso;
+         medido depois: 175×177px no retrato (Δ≈1px de
+         arredondamento) e 351×351px no desktop (Δ 0), nos
+         dois estados do Minimalismo. O gap de 10px não muda.
+         O termo fica dentro da pílula, posição e tipo os
+         mesmos, e em largura extrema encolhe com
+         reticências sem empurrar a geometria. As alturas
+         (48px/40px) não mudam; a fileira do afinador não é
+         tocada.
+         (18) ERROS DO MODO CLARO (o escuro NÃO muda): (1) o
+         relevo do play ganha leitura clara própria
+         (--relief-play/--relief-play-pressed redefinidos só
+         nos contextos claros: fios nos tons do azul nas forças
+         do tema claro) e os segmentos de acento ganham no
+         claro o relevo de perímetro da casa (--relief-sm na
+         leitura clara; no escuro seguem chapados, v125); o
+         "cartão do play" não tem relevo próprio desde a v125
+         — quem o carrega é a pílula. (2) O vazamento/corte
+         das células do cartão inferior era a projeção do
+         --relief-cell cortada pelos recortes — resolvido pelo
+         item 19 (a causa era compartilhada; no escuro o mesmo
+         corte existia e a correção é neutra lá: o perímetro
+         fica, a projeção sai só dentro das barras roláveis).
+         (3) A sobra escura embaixo do dial no claro: as
+         regras claras posteriores à v76 haviam subido a
+         sombra do dial pra 0.33/0.26 — voltam os valores
+         suaves da v76 (0 12px 16px a 0.20 + 0 3px 5px a
+         0.16) nos dois contextos claros; o dial do escuro
+         não é tocado.
+         (19) SOMBRA DE SELEÇÃO NAS BARRAS ROLÁVEIS (os DOIS
+         temas): as camadas PROJETADAS do --relief-cell
+         (0 4px 9px / 0 1px 3px) eram cortadas pelo overflow
+         dos contêineres de rolagem (.sub-bar e .sig-group —
+         overflow-x: auto força o recorte vertical também) e
+         viravam borrão de borda cortada sobre as células,
+         sobretudo a selecionada (azul, com scale(1.05) na
+         subdivisão) durante o arrasto. Correção: dentro das
+         barras roláveis as células usam --relief-cell-flat /
+         --relief-cell-flat-pressed — só o ANEL (0 0 0 1px) e
+         os fios dos cantos do mesmo --relief-cell, sem
+         nenhuma camada projetada: seleção = azul cheio +
+         glifo branco, bordas limpas em repouso e no arrasto,
+         nos dois temas. Auditoria das demais barras roláveis:
+         barras dos Ajustes e de instrumento usam LENTE sem
+         box-shadow e botões sem sombra — sem o defeito; a
+         roda de afinações não tem sombras — sem o defeito.
+         Só a subdivisão e a fórmula tinham.
+         (20) PISCADA REPENSADA NO MODO CLARO (o escuro NÃO
+         muda): a lanterna cheia azul inundava a face do dial
+         e o halo das faixas vazava pra fora da coluna.
+         Agora, no claro: (a) a face do dial NÃO inunda — os
+         stops claros do #dialGlowGrad viram luz contida:
+         centro #D8EBFE (azul-pálido luminoso), meio #7FB5F8
+         e borda #1877F2 saturado (o anel acende em azul
+         cheio ao redor da face pálida); (b) o halo do dial
+         fica curto e contido (0 0 8px 2px a 0.55, alcance de
+         ~10px) no flash e na luz ao toque (dialTouchLight);
+         (c) a piscada das faixas fica DENTRO do segmento:
+         keyframes só de backgroundColor, clareando pra
+         rgb(96, 165, 250), sem box-shadow — nada vaza pra
+         fora do cartão e o relevo claro do segmento (item
+         18) não pisca junto. Durações, platô (10%–48%),
+         curvas, sons, a respiração da batida muda e TODO o
+         comportamento do escuro ficam exatamente como
+         estavam.
+         (21) NAVEGADOR — só a rota web (html.web-open); o
+         app não muda: (1) nas telas de AFINAÇÃO e METRÔNOMO
+         abertas no navegador, o botão "k" do cabeçalho é
+         substituído pelo botão de Ajustes — duas
+         .gear-btn-head (#tunerSettingsBtn e
+         #metroSettingsBtn, o mesmo SVG da engrenagem da
+         escolha) ocupam a âncora do "k" (top: 10px, left:
+         12px, 44×44) sob html.web-open, com o "k"
+         correspondente escondido só neste contexto; a
+         fiação abre os Ajustes pela mesma entrada
+         (__kommaOpenSettings) e os botões entram na lista
+         de poupados do handler global e no rótulo i18n da
+         engrenagem. Na tela de escolha nada muda (lá a web
+         já tem a engrenagem do canto direito e o "k" fica);
+         no app, as duas engrenagens nunca aparecem e os
+         "k" ficam como sempre. (2) SETA DE VOLTAR CENTRADA
+         (web): o traço do #settingsBackBtn havia voltado à
+         centragem só geométrica (tinta 7,30–16,70, centro
+         12,0) num redesenho posterior, perdendo a CORREÇÃO
+         ÓPTICA documentada junto do SVG — restaurado o
+         deslocamento de 1 unidade de grade pra esquerda
+         (path M14.35 4.8 L7.65 12 L14.35 19.2; tinta
+         6,30–15,70, centro em x = 11,0; centro vertical
+         exato em 12): o centro PERCEBIDO da seta volta a
+         coincidir com o centro do círculo nos dois formatos
+         do botão (44px com SVG de 22px; 34px com SVG de
+         18px no painel). Tamanho, posição e comportamento
+         do botão não mudam. */
 
       /* ================= Metrônomo =================
          Tela no MESMO esqueleto de cartões do afinador (ver o CSS:
@@ -11824,7 +12581,13 @@
             glow.style.opacity = "1";
             if (halo) {
               halo.style.transition = "box-shadow .12s ease-out";
-              halo.style.boxShadow = "0 0 14px 6px rgba(" + tRGB + ", 1)";
+              // v141, item 20: a luz ao toque segue a mesma
+              // linguagem da piscada — no claro, halo curto e
+              // contido (8px/2px, alfa 0.55); no escuro, o
+              // cheio de sempre.
+              halo.style.boxShadow = tLight
+                ? "0 0 8px 2px rgba(24, 119, 242, 0.55)"
+                : "0 0 14px 6px rgba(255, 255, 255, 1)";
             }
           } else {
             glow.style.transition = "opacity .46s ease-out";
@@ -12101,10 +12864,20 @@
                 var haloLight = dtHalo === "light" ? true : dtHalo === "dark" ? false :
                   !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
                 var haloRGB = haloLight ? "24, 119, 242" : "255, 255, 255";
+                // v141, item 20: no CLARO o halo é CURTO E
+                // CONTIDO (desfoque de 8px, espalhamento de 2px,
+                // alfa 0.55 — alcance de ~10px além do disco),
+                // combinando com a face em azul-pálido dos stops
+                // claros do #dialGlowGrad; no escuro, o halo
+                // cheio de sempre (14px/6px, alfa 1). Mesmos
+                // offsets, duração e curva nos dois temas.
+                var haloPeak = haloLight
+                  ? "0 0 8px 2px rgba(24, 119, 242, 0.55)"
+                  : "0 0 14px 6px rgba(255, 255, 255, 1)";
                 halo.animate([
                   { boxShadow: "0 0 0 0 rgba(" + haloRGB + ", 0)" },
-                  { boxShadow: "0 0 14px 6px rgba(" + haloRGB + ", 1)", offset: 0.10 },
-                  { boxShadow: "0 0 14px 6px rgba(" + haloRGB + ", 1)", offset: 0.48 },
+                  { boxShadow: haloPeak, offset: 0.10 },
+                  { boxShadow: haloPeak, offset: 0.48 },
                   { boxShadow: "0 0 0 0 rgba(" + haloRGB + ", 0)" }
                 ], { duration: 460, easing: "ease-out" });
               }
@@ -12145,17 +12918,35 @@
               var fTarget = "rgb(" + fRGB + ")";
               var fHalo = "0 0 18px 4px rgba(" + fRGB + ", 0.9)";
               var fOff = "0 0 0 0 rgba(" + fRGB + ", 0)";
+              // v141, item 20: no CLARO a piscada da faixa fica
+              // CONTIDA no segmento — o preenchimento clareia
+              // pra um azul luminoso (rgb(96, 165, 250)) e os
+              // keyframes NÃO carregam box-shadow nenhum: nada
+              // vaza pra fora do segmento nem do cartão, e o
+              // relevo claro do segmento (item 18) não pisca
+              // junto. No escuro, a lanterna cheia de sempre
+              // (cor cheia + halo), sem mudar nada.
+              var fTargetLight = "rgb(96, 165, 250)";
               for (var fI = 0; fI < level && fI < fSegs.length; fI++) {
                 var fSeg = fSegs[fI];
                 if (!fSeg || !fSeg.animate) continue;
                 var fBase = getComputedStyle(fSeg).backgroundColor;
                 (function (seg, base) {
-                  seg.animate([
-                    { backgroundColor: base, boxShadow: fOff },
-                    { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.10 },
-                    { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.48 },
-                    { backgroundColor: base, boxShadow: fOff }
-                  ], { duration: 460, easing: "ease-out" });
+                  if (fLight) {
+                    seg.animate([
+                      { backgroundColor: base },
+                      { backgroundColor: fTargetLight, offset: 0.10 },
+                      { backgroundColor: fTargetLight, offset: 0.48 },
+                      { backgroundColor: base }
+                    ], { duration: 460, easing: "ease-out" });
+                  } else {
+                    seg.animate([
+                      { backgroundColor: base, boxShadow: fOff },
+                      { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.10 },
+                      { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.48 },
+                      { backgroundColor: base, boxShadow: fOff }
+                    ], { duration: 460, easing: "ease-out" });
+                  }
                 })(fSeg, fBase);
               }
             }
@@ -12468,10 +13259,11 @@
       wireTrainSeg("trainMuteSeg", "tmute", function (v) { settings.training.silentBars = Number(v) || 2; });
       syncTrainingUI();
       /* TOQUE LONGO NA PÍLULA DE TOCAR/PARAR: segura ~450 ms
-         → golpe forte (o padrão das travas do Lá) + a folha de
-         Treino abre; mover o dedo cancela; a soltura não
-         alterna o tocar/parar (suppressPlayClick). O toque
-         curto segue o clique de sempre. */
+         → golpe forte (buzz([40, 35, 40]) — o da folha NÃO
+         muda com o reforço do pouso nas travas, v141 item 15)
+         + a folha de Treino abre; mover o dedo cancela; a
+         soltura não alterna o tocar/parar (suppressPlayClick).
+         O toque curto segue o clique de sempre. */
       (function () {
         var lpTimer = null, lpStart = null;
         function lpCancel() { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } lpStart = null; }
@@ -12883,9 +13675,27 @@
                  a seleção não seguia o toque, e era isso que o
                  Jonas relatava como "não funciona". */
               var segsEl = b.querySelector(".beat-segs");
-              if (segsEl && ev && typeof ev.clientY === "number" && ev.clientY > 0) {
-                var r = segsEl.getBoundingClientRect();
-                if (r.height > 0 && ev.clientY >= r.top && ev.clientY <= r.bottom) {
+              if (ev && typeof ev.clientY === "number" && ev.clientY > 0) {
+                /* v141 (Minimalismo v2): com a classe "minimal"
+                   no <html>, a fileira de números some (CSS) e os
+                   segmentos sobem até o topo do cartão — o ciclo
+                   pelo número não existe neste modo: a faixa do
+                   toque se mede no retângulo do CARTÃO INTEIRO
+                   (b.getBoundingClientRect()) em vez do retângulo
+                   dos segmentos, então todo toque posicionado cai
+                   numa faixa (de baixo pra cima: fraca, média,
+                   forte; tocar na faixa do nível vigente desce um
+                   degrau, como sempre). Cliques sem posição
+                   (teclado) seguem no ciclo antigo, abaixo. Fora
+                   do minimalismo, o handler não muda em nada: a
+                   faixa se mede nos segmentos, como sempre. */
+                var r = null;
+                if (document.documentElement.classList.contains("minimal")) {
+                  r = b.getBoundingClientRect();
+                } else if (segsEl) {
+                  r = segsEl.getBoundingClientRect();
+                }
+                if (r && r.height > 0 && ev.clientY >= r.top && ev.clientY <= r.bottom) {
                   var band = Math.floor((r.bottom - ev.clientY) / (r.height / 3)) + 1;
                   if (band < 1) band = 1;
                   if (band > 3) band = 3;
@@ -12994,8 +13804,8 @@
         for (var i = 0; i < btns.length; i++) if (btns[i].classList.contains("active")) idx = i;
         // A largura é a da opção ATIVA: nas barras de opções
         // iguais é a mesma de sempre; na barra de idioma, onde
-        // cada opção tem a largura natural do seu nome, a
-        // lente abraça exatamente a opção selecionada.
+        // cada opção é um TERÇO FIXO da barra (v141, item 12),
+        // a lente abraça exatamente o terço selecionado.
         lens.style.width = btns[idx].offsetWidth + "px";
         lens.style.transform = "translateX(" + btns[idx].offsetLeft + "px)";
         // Barra de idioma em FILEIRAS (correção do Jonas): a
@@ -14008,8 +14818,13 @@
           playUiClick();
         });
       });
-      // Minimalismo (v137, item 6): o interruptor liga/desliga a
-      // classe "minimal" no <html> — os cortes são só CSS.
+      // Minimalismo (v137, item 6; v2 na v141): o interruptor
+      // liga/desliga a classe "minimal" no <html> — os cortes
+      // são CSS sob html.minimal + o ramo do handler das batidas
+      // em renderBeats; nada sai do DOM e os reajustes são
+      // absorção real dos flexíveis (o visor recentra, o nome
+      // centra no cartão de corda, os segmentos das batidas
+      // sobem e as linhas dos Ajustes compactam).
       function applyMinimal() {
         document.documentElement.classList.toggle("minimal", !!settings.minimal);
       }
@@ -14519,6 +15334,19 @@
           // v135: SEM playUiClick aqui — o clique vem da entrada
           // compartilhada (__kommaOpenSettings), senão dobraria.
           window.__kommaOpenSettings();
+        });
+        // v141, item 21: as engrenagens de cabeçalho do afinador
+        // e do metrônomo (que na web ocupam a âncora do "k")
+        // abrem os Ajustes pela MESMA entrada e com o mesmo
+        // comportamento da engrenagem da escolha.
+        ["tunerSettingsBtn", "metroSettingsBtn"].forEach(function (gid) {
+          var gb = el(gid);
+          if (!gb) return;
+          gb.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+          gb.addEventListener("click", function (e) {
+            e.stopPropagation(); e.preventDefault();
+            window.__kommaOpenSettings();
+          });
         });
       })();
       /* (O mecanismo de altura standalone da v39 — classe "standalone"
