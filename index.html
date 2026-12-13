@@ -143,6 +143,21 @@
         window.__kommaAbrirDestino = function (destino, freq) {
           window.__kommaAbrirDestinoPending = { destino: destino, freq: freq };
         };
+        /* VERSÃO DA MOLDURA PEDIDA ANTES DA MONTAGEM: o gancho de
+           verdade, window.__kommaVersaoMoldura (o rodapé dos
+           Ajustes mostra "VP <página> · VM <moldura>"), só nasce
+           no script principal — e a moldura chama UMA vez, ao
+           carregar. Uma chamada durante a carga da página cairia
+           no vazio e a versão da moldura se perderia. Este
+           gancho provisório nasce AQUI, no head: ele só ANOTA o
+           número recebido, e o script principal, ao montar,
+           aplica a anotação no rodapé. Quando o script principal
+           monta, ele troca este gancho pela versão de verdade,
+           que atualiza o rodapé na hora a cada chamada. */
+        window.__kommaVersaoMolduraPending = null;
+        window.__kommaVersaoMoldura = function (numero) {
+          window.__kommaVersaoMolduraPending = numero;
+        };
         /* Sinal 2: fontes carregadas (sem a API, o sinal já nasce dado). */
         if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === "function") {
           document.fonts.ready.then(function () {
@@ -236,6 +251,21 @@
         --dial-ink: rgba(18, 18, 22, 0.55);
         --thumb-shadow: none;
         --radius: 28px;
+        /* ALTURA TRAVADA DO CARTÃO INFERIOR (pedido do Jonas): o
+           cartão do Lá de referência (afinador) e o cartão das
+           barras de subdivisão/fórmula (metrônomo) têm EXATAMENTE
+           esta altura nas duas telas — é a altura natural do
+           cartão do Lá no retrato (119px), e o cartão do
+           metrônomo é quem se ajusta a ela (ver .metro-options).
+           Na paisagem de telefone a variável desce pra altura
+           natural do Lá naquele layout (92px — ver a media query
+           da paisagem). Com o cartão inferior igual e o visor
+           travado (ver a nota do esqueleto no bloco do
+           metrônomo), quem absorve a diferença no metrônomo é o
+           miolo: a faixa de BPM/tocar e a caixa das batidas
+           comprimem um pouco — o visor e o cartão inferior NÃO
+           mudam de tamanho entre as telas. */
+        --bottom-card-h: 119px;
         --spring: cubic-bezier(0.32, 1.35, 0.44, 1);
         /* PADRÃO DOS SÍMBOLOS (salvo por Jonas, 2026-12-11): o
            quebra-canto leve e IGUAL de todos os glifos do app é o
@@ -748,29 +778,35 @@
       .segmented.seg-inst:has(> button[data-inst="guitar"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
       .segmented.seg-inst:has(> button[data-inst="chromatic"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
       .segmented.seg-inst.dragging .seg-lens { transition: none; }
-      .segmented.seg-inst button {
+      /* UM COMPONENTE SÓ (pedido do Jonas): a barra de
+         instrumento do afinador (Violino | Violão | Cromático) e
+         as barras segmentadas dos Ajustes (Tema e Notas) são a
+         MESMA peça, com as medidas escritas UMA vez nesta regra
+         compartilhada — mesma altura (botões de 42px), mesmo
+         raio de cápsula (999px da base .segmented), mesmos
+         respiros (padding 3px e gap 2px da base), mesmo texto
+         (15px/600 da base), a MESMA lente chapada e fosca
+         (.seg-lens, o mesmo elemento nas três) com o mesmo
+         arrasto (attachSegStyleDrag) e a mesma transição, e o
+         mesmo comportamento do botão ativo (fundo transparente,
+         texto cheio, scale 1.05 na mola). O que segue próprio
+         de cada barra: os segmentos proporcionais à largura da
+         palavra na de instrumento (layoutInstBar — por isso a
+         lente dela anima também a largura) e a cor do trilho,
+         contextual como sempre (nos Ajustes, o encaixe --bg
+         sobre o cartão --surface; no afinador, a peça --surface
+         sobre o fundo --bg da página). Nos layouts compactos as
+         três alturas descem JUNTAS (38px no retrato baixo, 34px
+         na paisagem — ver as media queries junto das regras dos
+         Ajustes). A barra de Idioma usa as mesmas medidas de
+         texto e respiro (ver .lang-bar button). */
+      .segmented.seg-inst button, .segmented.seg-theme button, .segmented.seg-notes button {
         position: relative; z-index: 1;
-        /* MESMA PEÇA DAS BARRAS DOS AJUSTES (adendo do Jonas): a
-           barra de instrumento tem exatamente a altura das barras
-           segmentadas dos Ajustes (Tema e Notas: botões de 42px —
-           ver .settings-item .segmented button), o mesmo texto
-           (15px/600 da base .segmented, compartilhada), os mesmos
-           raios de cápsula (999px da base), os mesmos respiros
-           (padding 3px e gap 2px da base) e a MESMA lente chapada
-           e fosca (.seg-lens, compartilhada). O que NÃO muda: os
-           segmentos proporcionais à largura da palavra
-           (layoutInstBar) e o arrasto da lente. A cor do trilho
-           segue contextual, como nas dos Ajustes: lá a barra é o
-           encaixe --bg sobre o cartão --surface; aqui a barra é a
-           peça --surface sobre o fundo --bg da página. Nos
-           layouts compactos a altura acompanha a das barras dos
-           Ajustes (38px no retrato baixo e 34px na paisagem —
-           ver as media queries junto das regras delas). */
         min-height: 42px;
         transition: background .25s var(--spring), color .2s ease, transform .45s var(--spring);
       }
-      .segmented.seg-inst button.active { background: transparent; color: var(--text); transform: scale(1.05); }
-      .segmented.seg-inst button.active:active { transform: scale(1.0); }
+      .segmented.seg-inst button.active, .segmented.seg-theme button.active, .segmented.seg-notes button.active { background: transparent; color: var(--text); transform: scale(1.05); }
+      .segmented.seg-inst button.active:active, .segmented.seg-theme button.active:active, .segmented.seg-notes button.active:active { transform: scale(1.0); }
       @media (prefers-color-scheme: light) {
         .seg-lens {
           /* Tema claro, chapado e fosco: só o preenchimento
@@ -815,6 +851,9 @@
       @media (max-width: 560px) {
         .instrument-row { gap: 8px; }
         .segmented button { font-size: 14px; padding: 0 4px; min-height: 44px; }
+        /* Barra de Idioma no mesmo passo compacto das segmentadas
+           (o componente é um só): mesmo texto e mesmo respiro. */
+        .lang-bar button { font-size: 14px; padding: 0 4px; }
         .octave-pill { padding: 3px 5px 3px 5px; gap: 4px; }
         .oct-label { display: none; }
         .oct-btn { width: 36px; height: 36px; min-height: 36px; font-size: 17px; }
@@ -936,10 +975,18 @@
            (onde o main segue em choice-mode) esticava os cartões
            de batida pra ~398px e espremia o visor (o desajuste
            relatado pelo Jonas). A trava do metrônomo abaixo é a
-           rede extra: no modo metrônomo a caixa é sempre a de
-           208px do esqueleto, venha o main de onde vier. */
+           rede extra: no modo metrônomo a caixa de batidas tem
+           sempre a altura dela, venha o main de onde vier —
+           205px, e não os 208px das cordas: a caixa das batidas
+           é parte do miolo que COMPRIME no metrônomo (pedido do
+           Jonas) — com o visor e o cartão inferior travados nos
+           tamanhos do afinador e a faixa de BPM/tocar também
+           comprimida (ver button.metro-play), são esses 3px +
+           os 3px da faixa que compensam o cartão inferior igual
+           ao do Lá, e o visor fica com EXATAMENTE a mesma altura
+           nas três telas. */
         main.choice-mode .strings-viewport.tuner-zone { flex: 0 0 auto; height: var(--choice-block-h, 208px); }
-        main.metro-mode .strings-viewport { flex: 0 1 auto; height: 208px; }
+        main.metro-mode .strings-viewport { flex: 0 1 auto; height: 205px; }
       }
       .quick-a-grid { display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 11px; flex: 1 1 auto; min-height: 0; }
       .qa-btn {
@@ -987,6 +1034,13 @@
          o botão do slider tem 36px, o recuo é 9px ((36−18)/2).
          Escopo: SÓ o cabeçalho do cartão do Lá — o .card-head
          dos outros cartões não muda. */
+      /* Cartão do Lá com a altura TRAVADA do esqueleto
+         (--bottom-card-h): é ele a referência de tamanho do
+         cartão inferior nas duas telas — o conteúdo (cabeçalho
+         + slider) nasce centrado na altura que já ocupava, sem
+         mudança visual; quem se iguala a ele é o cartão de
+         opções do metrônomo (ver .metro-options). */
+      .a4-card { height: var(--bottom-card-h); display: flex; flex-direction: column; justify-content: center; }
       .a4-card .card-head { padding-left: 13px; padding-right: 13px; }
       .slider-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
       .slider-row input[type="range"] { flex: 1; margin: 0; }
@@ -1234,15 +1288,22 @@
       .dial-arc { stroke: var(--blue); stroke-width: 5.5; stroke-linecap: round; }
       /* AÇÃO PRIMÁRIA — tocar/parar na FAIXA INTERMEDIÁRIA, dentro
          da barra segmentada (a mesma caixa da barra de
-         instrumentos do afinador): pílula de altura da faixa
-         (48px), MENOR e bem diagramada — proporcional ao conjunto,
+         instrumentos do afinador): pílula MENOR e bem diagramada
+         (45px — a faixa é parte do miolo que comprime, ver a
+         regra do botão), proporcional ao conjunto,
          sem dominar a tela — e o ÚNICO controle em cor cheia
          (azul chapado, ícone + rótulo brancos). O estado se lê num
          relance: parado = azul "Tocar"; tocando = pílula INVERTIDA
          (fundo na cor do texto, "Parar" na cor do fundo). */
       button.metro-play {
         flex: 1 1 auto; min-width: 0;
-        height: 48px; min-height: 48px; border-radius: 999px;
+        /* Altura COMPRIMIDA de propósito (pedido do Jonas): a
+           faixa de BPM/tocar é parte do miolo flexível do
+           metrônomo — com o visor e o cartão inferior travados
+           nos tamanhos do afinador, é ela (com a caixa das
+           batidas) quem absorve a diferença. O botão desce de
+           48px pra 45px e a barra que o contém vai a 51px. */
+        height: 45px; min-height: 45px; border-radius: 999px;
         border: none; background: var(--blue); color: #fff; cursor: pointer; font-family: inherit;
         font-size: 15.5px; font-weight: 700; letter-spacing: 0.01em;
         display: flex; align-items: center; justify-content: center; gap: 9px;
@@ -1322,8 +1383,17 @@
          conteúdo (figura, número) em branco (pedido do
          Jonas: nenhum preenchimento de seleção na cor do texto,
          que no tema claro virava bloco preto). A altura total do
-         cartão fica na mesma faixa do cartão do Lá (~108px). */
-      .metro-options { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+         cartão é a travada do esqueleto, igual à do cartão do
+         Lá (ver a regra .metro-options, logo abaixo). */
+      /* Cartão inferior do metrônomo na MESMA altura travada do
+         cartão do Lá (--bottom-card-h, pedido do Jonas): ele é
+         quem se ajusta ao tamanho do Lá — as duas fileiras de
+         barras (40px cada) ficam as mesmas e o conteúdo nasce
+         centrado na altura igual; quem absorve a diferença de
+         altura da tela do metrônomo é o miolo (a faixa de
+         BPM/tocar e a caixa das batidas), nunca este cartão nem
+         o visor. */
+      .metro-options { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; height: var(--bottom-card-h); justify-content: center; }
       .sub-bar { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
       .sub-bar-cell {
         border: none; border-radius: 12px; background: var(--bg); color: var(--text-faint);
@@ -1531,6 +1601,11 @@
          reduzidas de forma harmônica, nunca barrinhas vazias, e o
          cartão do Lá fica completo e legível. Nada corta, nada rola. */
       @media (orientation: landscape) and (max-height: 540px) {
+        /* Cartão inferior travado na paisagem: a altura natural
+           do cartão do Lá neste layout (respiros de 10px, botão
+           do slider de 36px) — o cartão de opções do metrônomo
+           usa a mesma, como no retrato (ver --bottom-card-h). */
+        :root { --bottom-card-h: 92px; }
         main {
           max-width: none;
           width: 100%;
@@ -1823,7 +1898,14 @@
         transition: transform .12s ease;
       }
       .settings-back-btn:active { transform: scale(0.92); }
-      .settings-back-btn svg { width: 21px; height: 21px; display: block; }
+      /* A caixa do SVG é de 22px (não 21px): dentro do botão de
+         44px ela cai em PIXEL INTEIRO dos dois lados (recuo de
+         11px exatos), sem a fração de meio pixel que a caixa de
+         21px criava (recuo de 11,5px) e que empurrava a tinta
+         rasterizada pra baixo e pra direita na tela. Junto do
+         traço com a caixa de tinta centrada na grade (ver o SVG
+         no HTML), a seta fica no centro exato do círculo. */
+      .settings-back-btn svg { width: 22px; height: 22px; display: block; }
       /* CLARO do botão de voltar: círculo na superfície clara dos
          cartões e seta em tinta escura, no mesmo contraste do
          restante da página no claro; o relevo é o mesmo desenho
@@ -1872,10 +1954,11 @@
       /* As barras de controle (tema e idioma) sentam logo abaixo
          do rótulo da sua linha, na largura inteira do grupo. */
       .settings-item .segmented, .settings-item .lang-bar { margin-top: 8px; }
-      /* Página de Ajustes MAIS COMPACTA (pedido do Jonas): as
-         barras dentro dos cartões ficam um degrau mais baixas
-         que as do afinador (42px em vez de 48px) — só dentro dos
-         Ajustes; a barra de instrumentos não muda. */
+      /* Altura do componente de barras DENTRO dos cartões dos
+         Ajustes: 42px — a MESMA da barra de instrumento do
+         afinador, hoje escrita na regra compartilhada do
+         componente (junto de .segmented.seg-inst button); esta
+         regra fica como rede, com o mesmo valor. */
       .settings-item .segmented button { min-height: 42px; }
       /* Barra de tema: a MESMA barra segmentada com lente de vidro
          da barra de instrumento — a lente marca a opção ativa e
@@ -1886,9 +1969,10 @@
          de instrumento — ver attachSegStyleDrag no script):
          durante o arrasto a lente segue o dedo sem transição. */
       .segmented.seg-theme.dragging .seg-lens { transition: none; }
-      .segmented.seg-theme button { position: relative; z-index: 1; transition: background .25s var(--spring), color .2s ease, transform .45s var(--spring); }
-      .segmented.seg-theme button.active { background: transparent; color: var(--text); transform: scale(1.05); }
-      .segmented.seg-theme button.active:active { transform: scale(1.0); }
+      /* Os botões desta barra seguem a regra COMPARTILHADA do
+         componente (junto de .segmented.seg-inst button): mesma
+         altura, texto, transição e botão ativo das barras de
+         instrumento e de Notas. */
       .segmented.seg-theme:has(> button[data-theme-val="dark"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
       .segmented.seg-theme:has(> button[data-theme-val="auto"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
       /* Barra de NOTAS dos Ajustes (Letras | Solfejo): a mesma
@@ -1899,9 +1983,10 @@
       .segmented.seg-notes { position: relative; background: var(--bg); touch-action: none; }
       .segmented.seg-notes.dragging .seg-lens { transition: none; }
       .segmented.seg-notes .seg-lens { width: calc((100% - 8px) / 2); }
-      .segmented.seg-notes button { position: relative; z-index: 1; transition: background .25s var(--spring), color .2s ease, transform .45s var(--spring); }
-      .segmented.seg-notes button.active { background: transparent; color: var(--text); transform: scale(1.05); }
-      .segmented.seg-notes button.active:active { transform: scale(1.0); }
+      /* Os botões desta barra seguem a regra COMPARTILHADA do
+         componente (junto de .segmented.seg-inst button): mesma
+         altura, texto, transição e botão ativo das barras de
+         instrumento e de Tema. */
       .segmented.seg-notes:has(> button[data-notes-val="solfege"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
       /* Interruptor de vibração: pílula com o botão deslizante —
          ligado em azul cheio #1877F2, desligado no trilho neutro. */
@@ -1987,9 +2072,17 @@
       .lang-bar button {
         flex: 0 0 auto; min-height: 42px; border: none; border-radius: 999px;
         background: transparent; color: var(--text-dim);
-        font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
-        padding: 0 12px; white-space: nowrap; position: relative; z-index: 1;
-        transition: color .2s ease, transform .45s var(--spring);
+        /* MESMO COMPONENTE DAS OUTRAS BARRAS (pedido do Jonas):
+           o texto é o das barras segmentadas (15px/600 — era
+           13px) e o respiro interno é o delas (padding 0 6px —
+           era 0 12px); a altura (42px), o raio (999px), a
+           transição e o botão ativo (scale 1.05) também são os
+           mesmos. O que continua próprio desta barra: as opções
+           têm a largura natural do nome (flex 0 0 auto) e a
+           barra rola na horizontal. */
+        font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit;
+        padding: 0 6px; white-space: nowrap; position: relative; z-index: 1;
+        transition: background .25s var(--spring), color .2s ease, transform .45s var(--spring);
       }
       .lang-bar button:active { transform: scale(0.95); }
       .lang-bar button.active { color: var(--text); transform: scale(1.05); }
@@ -2058,10 +2151,11 @@
       .settings-ig svg { width: 17px; height: 17px; display: block; flex: 0 0 auto; }
       .settings-ig:active { opacity: 0.6; }
       .settings-credit { font-size: 12px; color: var(--text-faint); line-height: 1.2; display: flex; align-items: baseline; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: -10px; }
-      /* Selo da versão da página (Fase 1): ao lado do crédito, no
-         mesmo cinza discreto; nasce escondido e só aparece se o
-         marcador KOMMA_VERSION do sw.js for lido (ver
-         loadKommaVersion no script). */
+      /* Selo das versões (VP da página · VM da moldura): linha
+         própria ABAIXO do crédito, no mesmo cinza discreto das
+         demais linhas do rodapé; nasce escondido e só aparece
+         quando ao menos uma das versões é conhecida — a da
+         página sempre é (ver renderKommaVersions no script). */
       .settings-version { font-size: 11px; color: var(--text-faint); line-height: 1.2; }
       .settings-version[hidden] { display: none; }
       @media (min-width: 900px) {
@@ -2122,7 +2216,7 @@
         .settings-icon svg { width: 15px; height: 15px; }
         .settings-item .segmented, .settings-item .lang-bar { margin-top: 5px; }
         .segmented.seg-theme button, .segmented.seg-notes button, .segmented.seg-inst button { min-height: 34px; font-size: 13.5px; }
-        .lang-bar button { min-height: 34px; }
+        .lang-bar button { min-height: 34px; font-size: 13.5px; }
         .settings-reset { height: 34px; min-height: 34px; }
         .settings-footer { flex: 0 0 100%; padding-top: 3px; gap: 6px; }
         .settings-credit { margin-top: -8px; }
@@ -2366,17 +2460,27 @@
                tema (escuro com seta branca no escuro; superfície
                clara com seta em tinta escura no claro — ver
                .settings-back-btn no CSS) e a seta é currentColor.
-               CENTRAGEM DA SETA (correção do Jonas): o traço
-               antigo (x de 7,9 a 14,6) tinha o centro da caixa em
-               11,25 — deslocado pra esquerda do centro da grade
-               (12) — e a seta parecia fora do centro mesmo com o
-               botão centrando o SVG. O traço novo (x de 8,4 a
-               15,1) centra a caixa em 11,75: o centro geométrico
-               com o ajuste ÓTICO de um chevron — um toque (0,25
-               de grade) em direção à ponta, como nos chevrons de
-               sistema — e o centro vertical exato em 12. -->
+               CENTRAGEM DA SETA (correção do Jonas, MEDIDA): a
+               causa do descentrado não era o botão — era a
+               geometria do traço. Com as pontas arredondadas
+               (linecap/join round, traço de 2,7), a TINTA do
+               traço antigo ia de x 7,05 a x 16,45 na grade: o
+               centro da caixa de tinta ficava em 11,75, ou seja
+               0,25 de grade à ESQUERDA do centro (12) — e a
+               caixa do SVG, de 21px dentro do botão de 44px,
+               caía em meio pixel (recuo de 11,5px), empurrando
+               a tinta rasterizada um pouco mais pra fora do
+               centro. O traço novo é o mesmo desenho deslocado
+               +0,25 em x: a caixa de tinta vai de 7,30 a 16,70,
+               com o centro em EXATAMENTE (12, 12) — medido por
+               varredura do traço, nos dois eixos — e a caixa do
+               SVG subiu pra 22px, que cai em pixel inteiro
+               (recuo de 11px) dentro do botão. Vale pros dois
+               temas e pras duas orientações: é a mesma caixa e
+               o mesmo SVG em todos (o que muda entre layouts é
+               só o top do botão). -->
           <button type="button" class="settings-back-btn" id="settingsBackBtn" aria-label="Voltar à tela de escolha">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.1 4.8 L8.4 12 L15.1 19.2" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.35 4.8 L8.65 12 L15.35 19.2" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <div class="settings-title" id="settingsTitle">Ajustes</div>
           <!-- Grupo: Som — o interruptor "Clique dos toques"
@@ -2477,7 +2581,8 @@
               <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.4" y1="6.6" x2="17.41" y2="6.6"/></svg>
               <span>@komma.tuner</span>
             </a>
-            <div class="settings-credit"><span id="settingsCredit">Desenvolvido por Jonas Araújo</span><span class="settings-version" id="settingsVersion" hidden></span></div>
+            <div class="settings-credit"><span id="settingsCredit">Desenvolvido por Jonas Araújo</span></div>
+            <div class="settings-version" id="settingsVersion" hidden></div>
           </div>
         </section>
         </div>
@@ -2997,12 +3102,62 @@
           else if (typeof kommaSysThemeMq.addListener === "function") kommaSysThemeMq.addListener(onKommaSysTheme);
         }
       } catch (e) { /* sem matchMedia: sem aviso de tema do sistema */ }
-      /* VERSÃO DA PÁGINA NO RODAPÉ DOS AJUSTES (Fase 1): lida do
-         marcador KOMMA_VERSION do sw.js vizinho, buscado SEM cache
-         a cada abertura, e mostrada discreta ao lado do crédito.
-         Se o sw.js não existir, não responder ou não trouxer o
-         marcador, o selo simplesmente não aparece — nada mais
-         muda. */
+      /* VERSÕES NO RODAPÉ DOS AJUSTES (pedido do Jonas): o selo
+         discreto ABAIXO do crédito mostra as DUAS versões, no
+         formato compacto de siglas — "VP 113 · VM 38": VP é a
+         versão da PÁGINA, gravada AQUI no código a cada versão
+         nova da página (o selo precisa aparecer também onde não
+         há sw.js vizinho servido — no artefato publicado só
+         index.html e assets/ são servidos, e uma leitura por
+         fetch falhava em silêncio e o VP nunca aparecia; o
+         loadKommaVersion abaixo segue tentando o marcador
+         KOMMA_VERSION do sw.js e, onde ele existir e disser
+         outro número, ele prevalece) e VM é a versão da
+         MOLDURA (o app nativo), que a moldura informa chamando
+         o gancho window.__kommaVersaoMoldura(numero) ao
+         carregar — só o número (ex.: "38"). Na web, sem
+         moldura, ninguém chama o gancho e o selo mostra só
+         "VP 113", sem texto sobrando nem espaço vazio. Se a
+         moldura chamar o gancho com os Ajustes já abertos, o
+         selo atualiza na hora (a chamada redesenha o rodapé).
+         O selo é desenhado já na montagem (chamada inicial
+         abaixo), pra o VP estar visível desde a primeira
+         abertura dos Ajustes. */
+      var kommaPageVersionNum = "113";
+      var kommaFrameVersionNum = "";
+      function renderKommaVersions() {
+        var slot = document.getElementById("settingsVersion");
+        if (!slot) return;
+        var parts = [];
+        if (kommaPageVersionNum) parts.push("VP " + kommaPageVersionNum);
+        if (kommaFrameVersionNum) parts.push("VM " + kommaFrameVersionNum);
+        if (!parts.length) { slot.hidden = true; slot.textContent = ""; return; }
+        slot.textContent = parts.join(" · ");
+        slot.hidden = false;
+      }
+      /* Gancho da moldura (a versão de verdade — o provisório do
+         head só anotava): guarda o NÚMERO da moldura (tolera um
+         "v" na frente, guardando só os dígitos) e redesenha o
+         rodapé na hora. */
+      window.__kommaVersaoMoldura = function (numero) {
+        var s = String(numero == null ? "" : numero);
+        var vm = /\d+(?:\.\d+)?/.exec(s);
+        kommaFrameVersionNum = vm ? vm[0] : "";
+        renderKommaVersions();
+      };
+      /* Número da moldura que chegou DURANTE a carga (anotado
+         pelo gancho provisório do head): aplica agora, pelo
+         gancho de verdade. */
+      if (window.__kommaVersaoMolduraPending != null) {
+        var pendingFrameVersion = window.__kommaVersaoMolduraPending;
+        window.__kommaVersaoMolduraPending = null;
+        window.__kommaVersaoMoldura(pendingFrameVersion);
+      }
+      /* Desenho inicial do selo: a versão da página já é
+         conhecida (gravada acima), então o "VP 113" aparece
+         desde a montagem — sem depender do fetch do sw.js nem
+         de a moldura chamar o gancho. */
+      renderKommaVersions();
       function loadKommaVersion() {
         try {
           if (typeof fetch !== "function") return;
@@ -3013,10 +3168,10 @@
             if (!txt) return;
             var m = /KOMMA_VERSION\s*=\s*["'`]([^"'`]+)["'`]/.exec(txt) || /KOMMA_VERSION\s*[:=]\s*([A-Za-z0-9._-]+)/.exec(txt);
             if (!m) return;
-            var vm = /v\d+(?:\.\d+)?/.exec(m[1]);
-            var label = vm ? vm[0] : m[1];
-            var slot = document.getElementById("settingsVersion");
-            if (slot && label) { slot.textContent = label; slot.hidden = false; }
+            var vm = /\d+(?:\.\d+)?/.exec(m[1]);
+            if (!vm) return;
+            kommaPageVersionNum = vm[0];
+            renderKommaVersions();
           }).catch(function () { /* sem versão legível: o rodapé fica como está */ });
         } catch (e) { /* idem */ }
       }
@@ -3799,8 +3954,26 @@
       }
 
       function toggleTone(freq, key) {
-        if (playingKey === key) stopTone();
-        else startTone(freq, key);
+        if (playingKey === key) { stopTone(); return; }
+        /* Troca ENTRE cartões do Lá da tela inicial (qa: → qa:,
+           correção do Jonas): o tom NÃO para nem recomeça — o
+           caminho antigo (startTone) destruía os osciladores no
+           fade curto e criava outros, e essa emenda era o CORTE
+           ouvido na troca de referência com um cartão já soando.
+           Aqui os MESMOS osciladores e o mesmo ganho seguem
+           vivos e só a frequência desliza (retuneTone, a rampa
+           curta de ~30 ms): o som é contínuo, o cartão novo
+           assume o azul de "soando" e o anterior volta ao
+           repouso, pelo refreshPlayingUI do retune. Tocar no
+           cartão que já está soando continua parando (o ramo de
+           cima), e a troca entre cordas (midi:) segue pelo
+           startTone de sempre — o deslize contínuo é só da
+           família qa:, como pedido. */
+        if (toneNodes && playingKey && playingKey.indexOf("qa:") === 0 && key.indexOf("qa:") === 0) {
+          retuneTone(freq, key);
+          return;
+        }
+        startTone(freq, key);
       }
 
       function refreshPlayingUI() {
@@ -8255,12 +8428,15 @@
       // arma a escuta) e NÃO altera o Lá de referência do
       // afinador (nada de setA4: slider, cordas e tons da página
       // de afinação ficam exatamente como estavam).
-      // O comportamento é EXATAMENTE o das notas das cordas,
-      // pelo mesmo caminho (toggleTone → startTone/stopTone, o
-      // mesmo motor e o mesmo som): o tom é contínuo — apertou,
-      // fica soando sem parar; apertou o MESMO cartão de novo,
-      // para; apertou OUTRO cartão, troca pra frequência dele,
-      // também contínua. A chave é própria de cada cartão
+      // O comportamento é o das notas das cordas, pelo mesmo
+      // motor (toggleTone): o tom é contínuo — apertou, fica
+      // soando sem parar; apertou o MESMO cartão de novo, para
+      // (stopTone); apertou OUTRO cartão, troca pra frequência
+      // dele SEM parar nem recomeçar — o toggleTone desvia a
+      // troca qa: → qa: pro retuneTone, que mantém os mesmos
+      // osciladores/ganho vivos e só desliza a frequência (o
+      // caminho antigo, startTone, cortava o som na troca). A
+      // chave é própria de cada cartão
       // ("qa:440", "qa:442", "qa:415", "qa:430") — é ela que faz
       // o mesmo-cartão parar e o outro-cartão trocar (com a
       // chave única do Lá, qualquer segundo toque pararia), e é
