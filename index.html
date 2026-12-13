@@ -107,6 +107,23 @@
         window.__kommaOpenSettings = function () {
           window.__kommaOpenSettingsPending = true;
         };
+        /* DESTINO PEDIDO ANTES DA MONTAGEM (widgets e atalhos do
+           app nativo): o gancho de verdade,
+           window.__kommaAbrirDestino, só nasce no script principal
+           — e a moldura pode chamar UMA vez, sem tentar de novo,
+           ao abrir o app já num destino (afinador, metrônomo,
+           Ajustes, início ou um Lá em frequência dada). Uma chamada
+           durante a carga da página cairia no vazio e o destino se
+           perderia pra sempre. Este gancho provisório nasce AQUI,
+           no head, antes de tudo: ele só ANOTA o pedido (destino e
+           a frequência do Lá, quando houver), e o script principal,
+           ao terminar de montar, leva ao destino anotado. Quando o
+           script principal monta, ele troca este gancho pela
+           navegação de verdade. */
+        window.__kommaAbrirDestinoPending = null;
+        window.__kommaAbrirDestino = function (destino, freq) {
+          window.__kommaAbrirDestinoPending = { destino: destino, freq: freq };
+        };
         /* Sinal 2: fontes carregadas (sem a API, o sinal já nasce dado). */
         if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === "function") {
           document.fonts.ready.then(function () {
@@ -7137,6 +7154,86 @@
         if (wasSoundingTuner) setTimeout(playUiClick, 150);
         else playUiClick();
       };
+      /* ================= DESTINOS EXTERNOS (widgets e atalhos) =================
+         Gancho pra moldura nativa: os widgets e atalhos do app
+         chamam window.__kommaAbrirDestino(destino) pra abrir o
+         Komma JÁ num destino — "afinador", "metronomo", "ajustes",
+         "inicio" e "la" (este com a frequência do Lá como segundo
+         argumento: window.__kommaAbrirDestino("la", 415), com
+         415, 430, 440 ou 442). A função leva ao destino a partir de
+         QUALQUER tela, reaproveitando os caminhos de navegação que
+         a página já usa pros botões "k" e pros cartões da tela de
+         escolha — nenhuma navegação nova é inventada aqui:
+         - "inicio" é o __kommaGoHome (o "k" da tela vigente);
+         - "ajustes" é o __kommaOpenSettings (a entrada deliberada
+           do dock);
+         - "metronomo" é o openMetronome (o cartão e o botão do
+           canto);
+         - "afinador" sai da tela vigente pelo "k" dela até a
+           escolha e aciona o cartão do diapasão (o clique dele,
+           com o pedido do microfone e a reativação da captura
+           mantida que ele já faz);
+         - "la" define a referência do Lá pelo setA4 — o MESMO
+           caminho do controle deslizante, com todos os efeitos
+           dele (número, posição do slider, frequências das cordas,
+           reafinação do tom que estiver tocando) — e abre o
+           afinador como acima.
+         Um pedido que chegou DURANTE a carga foi só anotado pelo
+         gancho provisório do head e é atendido no fim da montagem
+         (ver o fim do script). Destino desconhecido é ignorado. */
+      function openTunerFromOutside() {
+        // Uma volta do metrônomo ainda se decidindo (a
+        // reconferência da v81): não empilha transição por cima
+        // dela — só garante, ao fim da janela (~600 ms), que o
+        // destino valeu; se a volta cair na tela de escolha, o
+        // cartão do diapasão é acionado como no toque.
+        if (modeReturnRecheckPending()) {
+          setTimeout(function () {
+            if (settingsOpen || metroOpen || listening) return;
+            if (displayEl && displayEl.classList.contains("is-waiting")) {
+              var b = el("waitTunerBtn");
+              if (b) b.click();
+            }
+          }, 800);
+          return;
+        }
+        // Já no afinador (visor fora da espera, sem metrônomo nem
+        // Ajustes por cima): nada a fazer.
+        if (!settingsOpen && !metroOpen && !(displayEl && displayEl.classList.contains("is-waiting"))) return;
+        // Sai da tela vigente pelo "k" dela até a tela de escolha:
+        // dos Ajustes, o closeSettingsToChoice; do metrônomo, o
+        // exitMetronome(false) do "k" dele (a escuta segue pausada
+        // com a captura mantida, como na volta pelo "k").
+        if (settingsOpen) closeSettingsToChoice();
+        if (metroOpen) exitMetronome(false);
+        // Na tela de escolha, o clique no cartão do diapasão é
+        // quem abre o afinador — o mesmo caminho do toque, com o
+        // pedido do microfone ou a reativação da captura mantida.
+        var btn = el("waitTunerBtn");
+        if (btn) btn.click();
+      }
+      window.__kommaAbrirDestino = function (destino, freq) {
+        window.__kommaAbrirDestinoPending = null;
+        var d = String(destino || "").toLowerCase().trim();
+        if (d === "inicio") { window.__kommaGoHome(); return; }
+        if (d === "ajustes") { window.__kommaOpenSettings(); return; }
+        if (d === "metronomo") {
+          // Entrada deliberada, como a dos Ajustes: cancela uma
+          // reconferência de volta pendente em vez de ser
+          // descartada por ela (o openMetronome a respeitaria).
+          cancelModeReturnRecheck();
+          openMetronome();
+          return;
+        }
+        if (d === "afinador") { openTunerFromOutside(); return; }
+        if (d === "la") {
+          var f = Number(freq);
+          if (isFinite(f)) setA4(f);
+          openTunerFromOutside();
+          return;
+        }
+        // Destino desconhecido: ignora, a página fica onde está.
+      };
       // O "k" do painel de Ajustes E o botão circular de voltar
       // (canto superior direito): os dois voltam à tela de escolha
       // pelo MESMO caminho (closeSettingsToChoice, com o clique da
@@ -7639,6 +7736,15 @@
       if (window.__kommaOpenSettingsPending) {
         window.__kommaOpenSettingsPending = false;
         window.__kommaOpenSettings();
+      }
+      // Destino externo que chegou DURANTE a carga (widgets e
+      // atalhos abrindo o app já num destino): o gancho provisório
+      // do head só anotou o pedido; quem navega é agora, com o app
+      // montado e os handlers dos cartões já ligados.
+      if (window.__kommaAbrirDestinoPending) {
+        var pendingDestino = window.__kommaAbrirDestinoPending;
+        window.__kommaAbrirDestinoPending = null;
+        window.__kommaAbrirDestino(pendingDestino.destino, pendingDestino.freq);
       }
       // CANAL DE MENSAGENS (Fase 1): a montagem TERMINOU — a
       // moldura é avisada pelo evento "pronto", com os ajustes
