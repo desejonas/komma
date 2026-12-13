@@ -119,6 +119,27 @@
             document.documentElement.lang = lc === "pt" ? "pt-BR" : lc === "zh" ? "zh-CN" : lc;
           } catch (e) { /* sem navigator.language: o script principal detecta */ }
           document.documentElement.style.backgroundColor = light ? "#eef1f6" : "#000000";
+          /* COR DAS ÁREAS DO NAVEGADOR PELO TEMA EFETIVO (v142,
+             item 14): as metas theme-color do pacote seguem o
+             esquema do SISTEMA (media queries) — com o tema
+             FORÇADO no app diferente do sistema, o iOS pinta as
+             faixas fora da raiz (sob a barra de status e sob o
+             indicador de início, nas restaurações do app
+             instalado) com a cor do sistema, não com a do app:
+             faixa clara sobre o app escuro. Como as metas vêm
+             depois deste script no head, a correção roda no
+             DOMContentLoaded (antes de qualquer uso visual
+             delas na restauração): as DUAS metas passam a
+             declarar a cor do tema EFETIVO — o mesmo `light`
+             que pintou o fundo acima. Na rota do app nativo
+             estas metas não têm efeito nenhum. */
+          document.addEventListener("DOMContentLoaded", function () {
+            try {
+              var tc = light ? "#eef1f6" : "#000000";
+              var metas = document.querySelectorAll('meta[name="theme-color"]');
+              for (var i = 0; i < metas.length; i++) metas[i].setAttribute("content", tc);
+            } catch (e) { /* sem metas: o fundo da raiz já é o do tema */ }
+          });
         } catch (e) { /* sem matchMedia: o CSS do head assume */ }
         var appReady = false, fontsReady = false, loaded = false, revealed = false;
         function reveal() {
@@ -368,11 +389,14 @@
            sobre o cartão branco — é a SOMBRA projetada que o
            separa do cartão. Versão mais suave e difusa que a do
            tema escuro (ver .metro-dial fora deste bloco), presente
-           o bastante pra peça se ler apoiada no cartão, sem pesar. */
+           o bastante pra peça se ler apoiada no cartão, sem pesar.
+           v142, item 7: a sombra projetada no claro vai a ZERO
+           (o Jonas viu a sobra escura sob o dial no aparelho
+           mesmo depois da suavização da v141) — filter: none;
+           o relevo INTERNO do dial (bisel, serrilhado, sombras
+           da face em SVG) não é sombra projetada e fica. */
         .metro-dial {
-          filter:
-            drop-shadow(0 12px 16px rgba(51, 51, 51, 0.20))
-            drop-shadow(0 3px 5px rgba(51, 51, 51, 0.16));
+          filter: none;
         }
       }
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -649,7 +673,14 @@
         /* Um toque MENOR (refino do Jonas): 29px → 27px — a
            caixa do botão, a posição no canto e o comportamento
            não mudam. */
-        width: 27px; height: 27px; display: block; pointer-events: none;
+        /* v142, item 13: UM POUCO MENOR de novo (pedido do
+           Jonas): 27px → 25px. Só o GLIFO encolhe — a caixa de
+           toque (44×44), a posição e as âncoras dos botões são
+           os mesmos, em todas as páginas onde a engrenagem
+           aparece (esta regra é a única do glifo: vale pra
+           inicial, pro afinador e pro metrônomo, todos na rota
+           web — verificado: não há outro .gear-icon). */
+        width: 25px; height: 25px; display: block; pointer-events: none;
       }
       html.web-open .display.is-waiting .gear-btn:not(.gear-btn-head) { display: flex; pointer-events: auto; }
       /* ENGRENAGEM NO LUGAR DO "K" NAS TELAS DE AFINAÇÃO E
@@ -1049,7 +1080,11 @@
       .oct-label { font-size: 10.5px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.07em; white-space: nowrap; }
       .oct-btn {
         width: 40px; height: 40px; min-height: 40px; flex: 0 0 auto; border-radius: 50%; cursor: pointer; font-family: inherit;
-        border: none; background: var(--surface);
+        /* v142, item 17: SEM CÍRCULO, como no .round-btn —
+           só o glifo −/+, sem disco de fundo, na barra de
+           oitava e na pílula do BPM (a mesma classe). Caixa
+           de toque e repetição ao segurar intactas. */
+        border: none; background: transparent;
         color: var(--text); font-size: 18px; font-weight: 600; line-height: 1;
         display: flex; align-items: center; justify-content: center;
         transition: transform .18s var(--spring), background .15s ease;
@@ -1341,7 +1376,13 @@
       .slider-row input[type="range"] { flex: 1; margin: 0; }
       .round-btn {
         width: 44px; height: 44px; min-height: 44px; flex: 0 0 auto; border-radius: 50%; cursor: pointer; font-family: inherit;
-        border: none; background: var(--surface);
+        /* v142, item 17: SEM CÍRCULO — o fundo --surface em
+           disco (border-radius 50%) saiu; fica só o glifo
+           sobre o cartão, em repouso e sob qualquer luz (era
+           o brilho do cartão que revelava o disco nas
+           extremidades da barra do Lá). A caixa de toque
+           (44×44), a posição e o comportamento não mudam. */
+        border: none; background: transparent;
         color: var(--text); font-size: 19px; font-weight: 600; line-height: 1;
         display: flex; align-items: center; justify-content: center;
         transition: transform .18s var(--spring), background .15s ease;
@@ -1578,11 +1619,12 @@
            a 0.16) — a leitura "um degrau mais presente" que
            vivia aqui (0.33/0.26) deixava uma sobra ESCURA
            embaixo do disco no tema claro, herança do peso do
-           escuro. Só o claro muda; o escuro fica como está. */
+           escuro. Só o claro muda; o escuro fica como está.
+           v142, item 7: nem a leitura suave bastou no aparelho
+           — a sombra projetada do dial no claro vai a ZERO
+           (filter: none). O escuro não muda. */
         .metro-dial {
-          filter:
-            drop-shadow(0 12px 16px rgba(51, 51, 51, 0.20))
-            drop-shadow(0 3px 5px rgba(51, 51, 51, 0.16));
+          filter: none;
         }
         /* Clarão da lanterna no tema claro — v141, item 20
            (repensada pelo Jonas): a face NÃO inunda de azul
@@ -1615,6 +1657,18 @@
         pointer-events: none;
       }
       .dial-face { fill: var(--dial-face); }
+      /* v142, item 10 — ALTERNÂNCIA CHAPADA DO CLARO: nestes
+         dois estados (quem liga é o metroAltToggle do script,
+         só no tema claro, um por batida que soa) a face do
+         dial é PRETO ou BRANCO por inteiro — cor plana, sem
+         degradê: as camadas de sombreamento da face
+         (.dial-shade-ov: relevo + sombra radial) somem, e o
+         bisel e o serrilhado (a textura da borda) ficam. Fora
+         dos estados, a face volta ao --dial-face de repouso. */
+      #metroDialWrap.alt-dial-black .dial-face { fill: #000000; }
+      #metroDialWrap.alt-dial-white .dial-face { fill: #ffffff; }
+      #metroDialWrap.alt-dial-black .dial-shade-ov,
+      #metroDialWrap.alt-dial-white .dial-shade-ov { display: none; }
       .dial-glow { opacity: 0; pointer-events: none; }
       .dial-arc { stroke: var(--blue); stroke-width: 5.5; stroke-linecap: round; }
       /* AÇÃO PRIMÁRIA — tocar/parar na FAIXA INTERMEDIÁRIA, dentro
@@ -1829,6 +1883,31 @@
          .dragging no contêiner, como nas barras irmãs). */
       .sub-bar .bar-lens, .sig-group .bar-lens { transition: transform .45s var(--spring), width .45s var(--spring); }
       .sub-bar.dragging .bar-lens, .sig-group.dragging .bar-lens { transition: none; }
+      /* v142, item 12 — SEM CAIXA NO ARRASTO (pedido do Jonas):
+         durante o arrasto NESTAS barras (subdivisão e as duas
+         da fórmula), a lente SOME — nada de realce translúcido
+         seguindo o dedo (era a caixa meio transparente sob o
+         dedo: o fundo rgba da .bar-lens, ainda por cima
+         esticado em scaleX pelo paintLens, com os cantos
+         deformados pelo esticamento). O gesto fica só com os
+         TIQUES TÁTEIS ao cruzar de opção (o paintLens segue
+         calculando o índice e disparando o buzz — ele não
+         pinta nada por si; quem pintava era a lente) e as
+         células ficam na aparência de repouso o tempo todo:
+         nenhuma célula muda no caminho; a seleção continua
+         acontecendo SÓ ao soltar, pelo clique do botão sob o
+         dedo, como sempre. Ao soltar, a lente reaparece já no
+         pouso da opção escolhida (sob a célula azul ativa, o
+         fundo de reserva de sempre) e desliza com a mola nas
+         trocas por toque, como nas irmãs. Cantos: sem a caixa
+         esticada sob o dedo e com o relevo SEM PROJEÇÃO das
+         células (item 19 da v141), nada no gesto deforma os
+         arredondamentos — nem na seleção, nem na rolagem
+         reveladora. Escopo: só as barras do metrônomo; nas
+         outras barras de lente (instrumentos, Ajustes) a
+         lente segue visível no arrasto — auditado a pedido,
+         sem alteração. */
+      .sub-bar.dragging .bar-lens, .sig-group.dragging .bar-lens { opacity: 0; }
       .sub-bar-cell, .sig-bar-opt { position: relative; z-index: 1; }
       /* REGRA DE COR DA SUBDIVISÃO (pedido do Jonas): os
          SÍMBOLOS e os números (o "3" dos tercetos) são BRANCOS
@@ -2143,10 +2222,10 @@
         --thumb-shadow: none;
         color-scheme: dark;
       }
+      /* v142, item 7: sombra projetada do dial no claro = zero
+         também no tema FORÇADO (paridade com o automático). */
       html[data-theme="light"] .metro-dial {
-        filter:
-          drop-shadow(0 12px 16px rgba(51, 51, 51, 0.20))
-          drop-shadow(0 3px 5px rgba(51, 51, 51, 0.16));
+        filter: none;
       }
       html[data-theme="dark"] .metro-dial {
         filter:
@@ -2671,42 +2750,58 @@
          folha, z-index 1; o toque no fundo; a troca de tela
          pelo Dock — ver onSettingsBackToChoice no script) MAIS
          o arrastar pra baixo pela faixa do topo (v135, item
-         13, no script). */
+         13, no script).
+         [TUDO ISTO É HISTÓRICO: o formato de folha de baixo
+         saiu na v142, item 6 — ver o bloco v142 logo abaixo.] */
+      /* v142, item 6 — A FOLHA VIROU CARTÃO CENTRALIZADO
+         (pedido do Jonas; supersede o formato de folha de
+         baixo da v135): o invólucro cobre a tela inteira com o
+         fundo ESCURECIDO e centra o cartão nos dois eixos; o
+         cartão tem o tamanho SÓ do conteúdo (fit-content, com
+         teto de largura e de altura), raio cheio de cartão nos
+         quatro cantos e texto/detalhes CENTRADOS. Tocar FORA
+         do cartão (no fundo) fecha e volta pros Ajustes (o
+         handler está no script, no invólucro); a troca de tela
+         pelo Dock segue como saída, como sempre. A barrinha de
+         alça e o arrastar-pra-dispensar SAÍRAM com o formato
+         antigo. A folha de Treino do metrônomo NÃO muda
+         (outro componente, .tr-sheet). */
       .sc-sheet-wrap {
-        position: fixed; left: 0; right: 0; bottom: 0;
-        top: calc(max(14px, calc(env(safe-area-inset-top, 0px) + 12px)) + 62px);
+        position: fixed; inset: 0;
         z-index: 1;
+        display: flex; align-items: center; justify-content: center;
+        padding: 20px;
+        background: rgba(0, 0, 0, 0.45);
         visibility: hidden; pointer-events: none;
+        opacity: 0; transition: opacity .22s ease, visibility 0s linear .22s;
       }
-      .sc-sheet-wrap.open { visibility: visible; pointer-events: auto; }
+      .sc-sheet-wrap.open { visibility: visible; pointer-events: auto; opacity: 1; transition: opacity .22s ease; }
       .sc-sheet {
-        position: absolute; inset: 0;
+        position: relative;
         background: var(--surface); color: var(--text);
-        /* v135, item 13a: cantos SUPERIORES arredondados no
-           raio dos cartões (--radius = 28px); cantos de baixo
-           RETOS — a folha desce até o fim da tela, full-bleed. */
-        border-radius: var(--radius) var(--radius) 0 0;
+        border-radius: var(--radius);
         box-shadow: var(--relief-lg);
-        /* Topo com 18px: a faixa da barrinha de alça (item 13b)
-           mora nesses primeiros 18px, acima do título. */
-        padding: 18px 20px 16px;
+        padding: 22px 26px;
+        width: fit-content; max-width: min(92vw, 420px);
+        max-height: calc(100vh - 48px);
         overflow-y: auto;
-        display: flex; flex-direction: column;
-        opacity: 0; transform: translateY(10px);
+        display: flex; flex-direction: column; align-items: center;
+        opacity: 0; transform: scale(0.96);
         transition: opacity .22s ease, transform .22s ease;
       }
-      .sc-sheet-wrap.open .sc-sheet { opacity: 1; transform: translateY(0); }
+      .sc-sheet-wrap.open .sc-sheet { opacity: 1; transform: scale(1); }
       .sc-sheet-title {
         font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1;
-        padding-left: 52px; min-height: 44px; margin-bottom: 6px;
-        display: flex; align-items: center;
+        min-height: 44px; margin-bottom: 6px;
+        display: flex; align-items: center; justify-content: center;
+        text-align: center;
       }
       .sc-row {
-        display: flex; align-items: center; justify-content: space-between; gap: 16px;
+        display: flex; align-items: center; justify-content: center; gap: 16px;
         width: 100%; padding: 14px 2px;
         border: none; border-top: 1px solid rgba(128, 128, 140, 0.16);
         background: transparent; color: var(--text);
-        font-family: inherit; font-size: 16px; cursor: pointer; text-align: left;
+        font-family: inherit; font-size: 16px; cursor: pointer; text-align: center;
       }
       .sc-row:first-of-type { border-top: none; }
       .sc-key {
@@ -3895,18 +3990,32 @@
          diagnóstico), então a geometria migrou pra grade,
          que é imune a essa cascata. O gap vigente da fileira
          (10px) vira o gap da grade, sem mudar. */
-      main.metro-mode .instrument-row {
+      /* v142, item 3 — CORREÇÃO DO VAZAMENTO: estas regras
+         nasceram endereçadas a "main.metro-mode .instrument-row",
+         mas a classe .instrument-row é PARTILHADA: a fileira do
+         AFINADOR (instrumentos + oitava) também a carrega, e —
+         com a mesma especificidade (0,2,1) da regra que esconde
+         as zonas do afinador no modo metrônomo
+         (main.metro-mode .tuner-zone { display: none }) e
+         vindo DEPOIS dela na folha — o display: grid vencia e
+         as duas barras do afinador apareciam no topo do
+         metrônomo. O endereço certo é a tela do metrônomo:
+         escopadas ao #metroScreen, as regras só alcançam a
+         fileira de lá (BPM + tocar/parar); a do afinador volta
+         a obedecer ao display: none em TODOS os caminhos de
+         navegação (a classe metro-mode é a única porta). */
+      #metroScreen .instrument-row {
         display: grid; grid-template-columns: 1fr 1fr; min-width: 0;
       }
-      main.metro-mode .instrument-row > .octave-pill,
-      main.metro-mode .instrument-row > .segmented { min-width: 0; }
+      #metroScreen .instrument-row > .octave-pill,
+      #metroScreen .instrument-row > .segmented { min-width: 0; }
       /* O trio −/número/+ (e o termo) CENTRADO na pílula
          alargada (o centrado da v127, ancorado aqui no
          main.metro-mode): sem ele, com o termo escondido
          (Minimalismo), o trio encostaria na esquerda da
          pílula meio a meio. No cartão do play o justify não
          tem efeito (o botão ocupa o cartão inteiro). */
-      main.metro-mode .instrument-row > .octave-pill { justify-content: center; }
+      #metroScreen .instrument-row > .octave-pill { justify-content: center; }
       #metroScreen .oct-val {
         align-self: stretch;
         display: flex; align-items: center; justify-content: center;
@@ -4165,54 +4274,13 @@
         display: flex; align-items: center; justify-content: center;
         line-height: 1;
       }
-      /* (12) TOPO DA FOLHA POR FORMATO: a fórmula base (junto
-         da regra do .sc-sheet-wrap) cobre o retrato e o retrato
-         baixo (respiro do main max(14px, área segura + 12px) +
-         painel 8 + margem do título 2 + título 44 + vão 8 =
-         +62px). No DESKTOP o respiro do main é max(24px, área
-         segura + 12px), o painel tem 14px de topo e a margem
-         do título é −4px: 14 − 4 + 44 + 8 = +62px. Na
-         PAISAGEM compacta o respiro do main é max(10px, área
-         segura), o painel tem 5px de topo, a margem do título
-         é 5px e a faixa do título tem os 44px da fileira
-         unificada (v136 — eram 38px e +51px até a v135):
-         5 + 5 + 44 + 8 = +62px. left/right/bottom são 0 em
-         todos — página inteira. */
-      @media (min-width: 900px) {
-        .sc-sheet-wrap {
-          top: calc(max(24px, calc(env(safe-area-inset-top, 0px) + 12px)) + 62px);
-        }
-      }
-      @media (orientation: landscape) and (max-height: 540px) {
-        .sc-sheet-wrap {
-          top: calc(max(10px, env(safe-area-inset-top, 0px)) + 62px);
-        }
-      }
-      /* (13b) BARRINHA DE ALÇA (grabber) DA FOLHA: a faixa
-         invisível de 24px no topo inteiro da folha é o alvo do
-         gesto (touch-action: none — o arrasto é dela, não da
-         rolagem); a barra VISÍVEL é o ::before de 36×5px, raio
-         999px (2,5px efetivos), com o topo a 8px da borda da
-         folha, centrada na horizontal, em --text-faint —
-         rgba(255,255,255,0.48) no escuro e rgba(51,51,51,0.44)
-         no claro, visível nos dois temas sobre a superfície
-         da folha. É enfeite e alvo do gesto, não um controle. */
-      .sc-grabber {
-        position: absolute; top: 0; left: 0; right: 0; height: 24px;
-        display: flex; justify-content: center; padding-top: 8px;
-        touch-action: none; cursor: grab; z-index: 1;
-      }
-      .sc-grabber::before {
-        content: ""; width: 36px; height: 5px; border-radius: 999px;
-        background: var(--text-faint); flex: 0 0 auto;
-      }
-      /* (13c) A faixa do título também nasce o arrasto (é a
-         outra metade da faixa do topo): sem rolagem nem gesto
-         do navegador a partir dela. Durante o arrasto a folha
-         perde a transição e segue o dedo 1:1 (o script comanda
-         o transform inline); o retorno usa a mola inline. */
-      .sc-sheet-title { touch-action: none; cursor: grab; }
-      .sc-sheet.sc-dragging { transition: none; }
+      /* (12)+(13b)+(13c) REMOVIDOS NA v142 (item 6): os
+         overrides de topo por formato, a barrinha de alça
+         (.sc-grabber) e as regras do arrastar-pra-dispensar
+         pertenciam ao formato de folha de baixo (v135). Com o
+         cartão centralizado, o invólucro é inset: 0 em todos
+         os formatos e não há alça nem arrasto — ver o bloco
+         v142 junto da regra base do .sc-sheet-wrap. */
 
       /* ================= v137 — PASSADA 2 (pedidos do Jonas, 2026-12-13) =================
          (4) SEGMENTADO DE DESVIO (cartão Notas): a mesma peça das
@@ -4300,7 +4368,17 @@
          o valor dessa calibragem nova (a centragem de tinta
          desta versão, que punha o centro da palavra sobre o
          centro do "k", saiu de cena). */
-      .settings-title { line-height: 1; transform: translateY(-2px); }
+      /* v142, item 5 — CORREÇÃO DA BASE: a v141 alinhou o fundo
+         da tinta INCLUINDO o descendente do "j" de "Ajustes" —
+         a palavra inteira flutuava uma profundidade de
+         descendente acima da base do "k". A regra nova é a da
+         tipografia: o fundo do CORPO das letras (o "Austes",
+         sem descendente) pousa na mesma horizontal do fundo
+         do "k", e a cauda do "j" desce abaixo dela,
+         naturalmente. O translateY desce a palavra pela
+         profundidade do descendente a 25px (medida no render
+         — ver o relatório da build): de −2px pra +3px. */
+      .settings-title { line-height: 1; transform: translateY(3px); }
       /* (9) BOTÃO DE VOLTAR DOS AJUSTES (só web) — EXCEÇÃO
          CONSCIENTE à unificação da v136, só pra este botão:
          diâmetro de 34px (família dos ícones de seção), a borda
@@ -4428,10 +4506,27 @@
            a cor (currentColor a 55%) e a regra de existência
            (.has-tunings, pelos dados) NÃO mudam; o nome não se
            move — a borda esquerda é a referência. */
-        content: ""; position: absolute; right: 22px; top: 50%;
+        /* POSIÇÃO SUPERSEDIDA NA v142 (item 2): o right fixo
+           de 22px caía POR CIMA das letras nos nomes longos
+           (a largura do botão é texto + padding, então a
+           posição fixa não acompanha o fim do nome). A regra
+           nova é RELATIVA AO TEXTO: o pontinho é um item flex
+           comum do botão (que já é display: flex), logo depois
+           do nome, com um respiro fixo de 6px (margin-left) —
+           nunca sobre letra nenhuma, em nome curto ou longo. */
+        content: ""; position: static; flex: 0 0 auto;
         width: 5px; height: 5px; border-radius: 50%;
-        transform: translateY(-50%);
+        margin-left: 6px;
         background: currentColor; opacity: 0.55; pointer-events: none;
+      }
+      /* v142, item 2: o nome mora num vão próprio (.inst-name)
+         que pode ENCOLHER: nos nomes mais longos (Viola da
+         Gamba, Saxofone Alto/Tenor), se faltar espaço no
+         botão, o texto encurta com reticências ANTES do
+         pontinho — o pontinho nunca fica sob o texto. */
+      .segmented.seg-inst .inst-name {
+        min-width: 0; overflow: hidden;
+        text-overflow: ellipsis; white-space: nowrap;
       }
       .tunings-hint {
         position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
@@ -4748,8 +4843,9 @@
          transparente no escuro; o anel do tema no claro, o
          mesmo valor que --thumb-shadow tem lá); (2) um HALO
          DE VERDADE atrás da bola: o elemento .a4-halo (um
-         disco em gradiente radial na cor da lanterna, 58px,
-         centrado na bola pelo sliderFill no script), que
+         disco em gradiente radial na cor da lanterna, 58px
+         na v141 — 38px desde a v142, item 1 — centrado na
+         bola pelo sliderFill no script), que
          renderiza em qualquer motor — some e aparece com a
          classe .on-detent do slider irmão, com a mesma
          transição de .3s. O tamanho e a física do slider não
@@ -4762,11 +4858,14 @@
       html[data-theme="dark"] #a4Slider { --a4-glow: rgba(255, 255, 255, 0.95); --a4-thumb-ring: 0 0 0 0 rgba(0, 0, 0, 0); }
       #a4Slider::-webkit-slider-thumb { transition: box-shadow .3s ease; }
       #a4Slider::-moz-range-thumb { transition: box-shadow .3s ease; }
+      /* v142, item 1: a sombra luminosa da própria bola encolhe
+         junto (14px/6px → 6px/2px) — o brilho inteiro fica
+         colado na bola, na mesma leitura do disco novo. */
       #a4Slider.on-detent::-webkit-slider-thumb {
-        box-shadow: var(--a4-thumb-ring), 0 0 14px 6px var(--a4-glow);
+        box-shadow: var(--a4-thumb-ring), 0 0 6px 2px var(--a4-glow);
       }
       #a4Slider.on-detent::-moz-range-thumb {
-        box-shadow: var(--a4-thumb-ring), 0 0 14px 6px var(--a4-glow);
+        box-shadow: var(--a4-thumb-ring), 0 0 6px 2px var(--a4-glow);
       }
       @media (prefers-reduced-motion: reduce) {
         #a4Slider::-webkit-slider-thumb { transition: none; }
@@ -4782,10 +4881,18 @@
          (z-index 1); o halo nunca recebe toque. */
       .slider-row { position: relative; }
       .slider-row .round-btn, .slider-row input[type="range"] { position: relative; z-index: 1; }
+      /* v142, item 1: o disco encolhe de 58px pra 38px — a
+         bola tem 26px de diâmetro (22px na paisagem compacta),
+         então o halo passa a ser a bola + 6px de margem por
+         lado; o desvanecimento do gradiente (68% do raio do
+         canto) completa a ≈18px do centro, ≈5px além da borda
+         da bola. A leitura de "aceso" fica: cor cheia da
+         lanterna do tema no núcleo (branco no escuro, azul
+         #1877F2 no claro). */
       .a4-halo {
         --a4-halo-c: rgba(255, 255, 255, 0.95);
         position: absolute; top: 50%; left: 0; z-index: 0;
-        width: 58px; height: 58px; margin-left: -29px;
+        width: 38px; height: 38px; margin-left: -19px;
         transform: translateY(-50%);
         border-radius: 50%; pointer-events: none;
         background: radial-gradient(circle, var(--a4-halo-c) 0%, transparent 68%);
@@ -4897,23 +5004,23 @@
         <div class="segmented seg-inst" id="instSeg" role="tablist" aria-label="Instrumento">
           <div class="seg-track" id="instTrack">
             <span class="seg-lens" aria-hidden="true"></span>
-            <button type="button" data-inst="violin" class="active">Violino</button>
-            <button type="button" data-inst="guitar">Violão</button>
-            <button type="button" data-inst="chromatic">Cromático</button>
-            <button type="button" data-inst="viola">Viola</button>
-            <button type="button" data-inst="cello">Violoncelo</button>
-            <button type="button" data-inst="doublebass">Contrabaixo</button>
-            <button type="button" data-inst="gamba">Viola da Gamba</button>
-            <button type="button" data-inst="eguitar">Guitarra</button>
-            <button type="button" data-inst="bass">Baixo</button>
-            <button type="button" data-inst="ukulele">Ukulele</button>
-            <button type="button" data-inst="cavaquinho">Cavaquinho</button>
-            <button type="button" data-inst="mandolin">Bandolim</button>
-            <button type="button" data-inst="clarinet">Clarinete</button>
-            <button type="button" data-inst="altosax">Saxofone Alto</button>
-            <button type="button" data-inst="tenorsax">Saxofone Tenor</button>
-            <button type="button" data-inst="trumpet">Trompete</button>
-            <button type="button" data-inst="horn">Trompa</button>
+            <button type="button" data-inst="violin" class="active"><span class="inst-name">Violino</span></button>
+            <button type="button" data-inst="guitar"><span class="inst-name">Violão</span></button>
+            <button type="button" data-inst="chromatic"><span class="inst-name">Cromático</span></button>
+            <button type="button" data-inst="viola"><span class="inst-name">Viola</span></button>
+            <button type="button" data-inst="cello"><span class="inst-name">Violoncelo</span></button>
+            <button type="button" data-inst="doublebass"><span class="inst-name">Contrabaixo</span></button>
+            <button type="button" data-inst="gamba"><span class="inst-name">Viola da Gamba</span></button>
+            <button type="button" data-inst="eguitar"><span class="inst-name">Guitarra</span></button>
+            <button type="button" data-inst="bass"><span class="inst-name">Baixo</span></button>
+            <button type="button" data-inst="ukulele"><span class="inst-name">Ukulele</span></button>
+            <button type="button" data-inst="cavaquinho"><span class="inst-name">Cavaquinho</span></button>
+            <button type="button" data-inst="mandolin"><span class="inst-name">Bandolim</span></button>
+            <button type="button" data-inst="clarinet"><span class="inst-name">Clarinete</span></button>
+            <button type="button" data-inst="altosax"><span class="inst-name">Saxofone Alto</span></button>
+            <button type="button" data-inst="tenorsax"><span class="inst-name">Saxofone Tenor</span></button>
+            <button type="button" data-inst="trumpet"><span class="inst-name">Trompete</span></button>
+            <button type="button" data-inst="horn"><span class="inst-name">Trompa</span></button>
           </div>
         </div>
         <div class="octave-pill" aria-label="Trocar a oitava das notas">
@@ -5064,8 +5171,8 @@
                 </radialGradient>
               </defs>
               <circle class="dial-face" cx="170" cy="170" r="126" />
-              <circle cx="170" cy="170" r="126" fill="url(#dialReliefGrad)" pointer-events="none" />
-              <circle cx="170" cy="170" r="126" fill="url(#dialFaceShadeGrad)" pointer-events="none" />
+              <circle class="dial-shade-ov" cx="170" cy="170" r="126" fill="url(#dialReliefGrad)" pointer-events="none" />
+              <circle class="dial-shade-ov" cx="170" cy="170" r="126" fill="url(#dialFaceShadeGrad)" pointer-events="none" />
               <circle class="dial-bevel" cx="170" cy="170" r="121" />
               <!-- SERRILHADO DO BOTÃO GIRATÓRIO (pedido do Jonas):
                    os traços cinza em volta do dial SAÍRAM (o arco
@@ -5460,20 +5567,17 @@
               <button type="button" class="settings-reset" id="settingsReset">Redefinir Ajustes</button>
             </div>
           </div>
-          <!-- Folha de atalhos do metrônomo (web desktop): no
+          <!-- Cartão de atalhos do metrônomo (web desktop): no
                DOM mora dentro do bloco de cartões, mas a
-               geometria é a da PÁGINA INTEIRA na parte inferior
-               (v135, item 12: fixa, full-bleed, do topo do
-               cartão Som até a base da viewport — ver
-               .sc-sheet-wrap no CSS); tocar numa linha arma
-               a captura e a próxima tecla apertada vira o atalho
-               daquela ação (Esc cancela a captura). Sem botão de
-               fechar: fecha pelo "k", pelo fundo, pelo Dock ou
-               arrastando pra baixo pela barrinha do topo (v135,
-               item 13). -->
+               geometria é a de um CARTÃO CENTRALIZADO sobre a
+               tela inteira com o fundo escurecido (v142, item
+               6 — ver .sc-sheet-wrap no CSS); tocar numa linha
+               arma a captura e a próxima tecla apertada vira o
+               atalho daquela ação (Esc cancela a captura). Sem
+               botão de fechar: fecha tocando FORA do cartão (no
+               fundo), pelo "k", ou pela troca de tela no Dock. -->
           <div class="sc-sheet-wrap" id="scSheetWrap" aria-hidden="true">
             <div class="sc-sheet" role="dialog" aria-modal="true" aria-labelledby="scSheetTitle">
-              <span class="sc-grabber" id="scGrabber" aria-hidden="true"></span>
               <div class="sc-sheet-title" id="scSheetTitle">Atalhos</div>
               <button type="button" class="sc-row" data-sc="play"><span id="scLabelPlay">Tocar/Parar</span><span class="sc-key" id="scKeyPlay">Espaço</span></button>
               <button type="button" class="sc-row" data-sc="bpmUp"><span id="scLabelBpmUp">BPM +</span><span class="sc-key" id="scKeyBpmUp">↑</span></button>
@@ -6180,7 +6284,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "141";
+      var kommaPageVersionNum = "142";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -6724,7 +6828,12 @@
       function applyI18n() {
         document.title = T.tunerName;
         document.querySelectorAll(".segmented button[data-inst]").forEach(function (b) {
-          b.textContent = T[b.dataset.inst] || b.textContent;
+          // v142, item 2: o nome mora no vão .inst-name (é ele
+          // que o pontinho das afinações acompanha) — o idioma
+          // escreve NELE, nunca no botão inteiro.
+          var nm = b.querySelector(".inst-name");
+          if (nm) nm.textContent = T[b.dataset.inst] || nm.textContent;
+          else b.textContent = T[b.dataset.inst] || b.textContent;
         });
         var instSegEl = el("instSeg"); if (instSegEl) instSegEl.setAttribute("aria-label", T.instrument);
         var octLabelEl = document.querySelector(".oct-label"); if (octLabelEl) octLabelEl.textContent = T.octave;
@@ -6965,6 +7074,11 @@
       }
 
       function startTone(freq, key) {
+        // v142, item 4: exclusividade — ligar um tom para o
+        // metrônomo que estiver tocando (metroStop, o caminho
+        // vigente: posta o metroParar na rota nativa e o botão
+        // de tocar/parar volta ao estado parado).
+        if (metro.playing) metroStop();
         // ROTA NATIVA DE SOM (v136): com a casca tocando, nenhum
         // oscilador nasce na página — o espelho assume o tom, o
         // sentinela ocupa toneNodes (as leituras de "tom soando"
@@ -7129,14 +7243,17 @@
          NÃO entra nos cartões de
          corda/nota (o som deles é a própria nota) nem no arrasto
          do slider do Lá (tom contínuo próprio, que não muda).
-         O clique de batida do metrônomo NÃO muda com esta troca
-         (pedido expresso do Jonas): ele segue com a síntese
-         própria de sempre (ruído em banda + sopro senoidal curto;
-         ver playMetroClick), com os três níveis de acento
-         diferenciados pelo TIMBRE — forte é clique agudo com
-         corpo grave ("tock"), média é um woodblock redondo e
-         ressonante e fraca é um tique seco, alto e baixinho — e
-         a subdivisão segue o tique suave próprio. Os tons das
+         O clique de batida do metrônomo NÃO muda com esta troca:
+         ele segue com a síntese própria dele (ver
+         playMetroClick). [ATUALIZAÇÃO v142, item 15: o timbre
+         das batidas MUDOU depois, por direção expressa do
+         Jonas (que supersede a decisão de 12/12 de não mexer
+         nos sons): virou UM clique de madeira só (playWoodClick)
+         pros quatro sons, diferenciado por ALTURA — forte
+         2.400 Hz, média 2.050 Hz, fraca 1.750 Hz, subdivisão
+         1.500 Hz — sem ruído e sem cauda ressonante. O clique
+         de interface DESTE bloco segue o veludo curto,
+         intocado.] Os tons das
          cordas e o deslize do Lá também NÃO mudam. Tudo
          passa pelo contexto único do app, com a sessão "ambient"
          aplicada (ensureCtx): no modo silencioso do iPhone, nada
@@ -8258,6 +8375,53 @@
         if (wasSounding) setTimeout(playUiClick, 150);
         else playUiClick();
       }
+      /* TOQUE DUPLO NO BOTÃO DO INSTRUMENTO VOLTA À AFINAÇÃO
+         PADRÃO (v142, item 8 — pedido do Jonas): observador
+         PURO sobre o #instTrack, no padrão da casa do toque
+         duplo dos números (v139, item 1: pointerdown, janela
+         de 300 ms entre toques no MESMO botão, sem timers e
+         sem preventDefault) — ele não interfere em gesto
+         nenhum: o toque simples segue selecionando o
+         instrumento pelo caminho de sempre e o toque longo
+         segue abrindo a roda. No segundo toque rápido num
+         instrumento COM afinações alternativas (hoje violino
+         e violoncelo): a afinação dele volta à Padrão por
+         selectTuning (se ele é o vigente, os cartões de corda
+         se atualizam na hora; a escolha fica salva pra ele) —
+         com a confirmação da casa, o buzz [12, 30, 18] na
+         hora e o clique no sequenciamento do
+         applyTuningChoice. Já estando na Padrão, a
+         confirmação sai igual (como nos números), mas nenhum
+         estado muda e nenhum tom é cortado à toa. Com a roda
+         aberta, o gesto é da roda: este observador se cala.
+         Instrumento sem alternativas: nada além da seleção
+         normal. */
+      (function () {
+        var track = el("instTrack");
+        if (!track) return;
+        var lastTapInst = null, lastTapT = 0;
+        track.addEventListener("pointerdown", function (e) {
+          var btn = e.target && e.target.closest ? e.target.closest("button[data-inst]") : null;
+          if (!btn) { lastTapInst = null; return; }
+          var instKey = btn.getAttribute("data-inst");
+          var now = performance.now();
+          var isDouble = lastTapInst === instKey && (now - lastTapT) <= 300;
+          lastTapInst = instKey; lastTapT = now;
+          if (!isDouble) return;
+          lastTapInst = null; // consome o par: um 3º toque não encadeia outro reset
+          if (tuningChooserInst) return; // roda aberta: o segundo toque é dela
+          var inst = INSTRUMENTS[instKey];
+          if (!inst || !inst.tunings || inst.tunings.length < 2) return;
+          buzz([12, 30, 18]);
+          if (instKey !== currentInstrument) { playUiClick(); return; }
+          var stdKey = inst.tunings[0].key;
+          if (currentTuningKey() === stdKey) { playUiClick(); return; }
+          var wasSounding = !!toneNodes;
+          selectTuning(stdKey);
+          if (wasSounding) setTimeout(playUiClick, 150);
+          else playUiClick();
+        });
+      })();
       /* CANCELAMENTO pelo toque fora: um pointerdown fora da
          caixa de cordas e fora da barra de instrumentos, com o
          modo aberto, fecha o modo sem mudar nada — o controle
@@ -8510,15 +8674,45 @@
            bola (13px) + a fração do curso útil (largura −
            bola). A bola compacta da paisagem mede 22px (raio
            11): o erro máximo nas pontas é de 2px, invisível
-           num disco difuso de 58px. Quem acende/apaga é a
-           classe .on-detent (syncA4DetentGlow), via CSS. */
-        if (input === a4Slider) {
-          var halo = el("a4Halo");
-          if (halo) {
-            var frac = (input.value - input.min) / (input.max - input.min);
-            halo.style.left = (input.offsetLeft + 13 + frac * (input.offsetWidth - 26)) + "px";
-          }
-        }
+           num disco difuso (58px na v141; 38px desde a v142,
+           item 1 — a centragem não muda, é pelo centro).
+           Quem acende/apaga é a classe .on-detent
+           (syncA4DetentGlow), via CSS. */
+        if (input === a4Slider) positionA4Halo();
+      }
+      /* POSIÇÃO DO HALO (v142, item 16 — CORREÇÃO do brilho
+         preso na esquerda): a causa era o cálculo rodar com o
+         AFINADOR ESCONDIDO — a montagem, a restauração de
+         sessão e o Redefinir chamam sliderFill com a tela do
+         afinador fora de vista (o app abre na escolha), quando
+         offsetWidth/offsetLeft são ZERO: a conta estacionava o
+         disco no left: 0 do CSS (o semicírculo cortado na
+         borda esquerda do cartão, atrás do botão −), e NENHUM
+         caminho reposicionava o halo quando a tela do afinador
+         abria — ele ficava lá, aceso na trava, longe da bola.
+         A correção tem duas camadas: (1) sem geometria
+         mensurável (largura 0), o halo é APAGADO na hora
+         (opacity inline, que vence a regra do .on-detent) —
+         nunca aceso num lugar errado; (2) um ResizeObserver
+         sobre o próprio slider reposiciona o disco a CADA
+         mudança de tamanho dele — a abertura da tela do
+         afinador (0 → largura real), a rotação e os formatos
+         incluídos — sem depender de um setA4 novo. O disco é
+         UM só (#a4Halo) e o centro dele é sempre o centro da
+         bola: nas extremidades, o centro pousa a 13px da borda
+         do input e o disco (38px) avança só 6px além da bola,
+         sem encostar nos botões −/+ nem vazar do cartão. */
+      function positionA4Halo() {
+        var halo = el("a4Halo");
+        if (!halo || !a4Slider) return;
+        var w = a4Slider.offsetWidth;
+        if (!w) { halo.style.opacity = "0"; return; }
+        var frac = (a4Slider.value - a4Slider.min) / (a4Slider.max - a4Slider.min);
+        halo.style.left = (a4Slider.offsetLeft + 13 + frac * (w - 26)) + "px";
+        halo.style.opacity = "";
+      }
+      if (window.ResizeObserver && a4Slider) {
+        new ResizeObserver(function () { positionA4Halo(); }).observe(a4Slider);
       }
       /* A geometria da fileira muda com a orientação/janela:
          o halo acompanha sem precisar de um setA4 novo. */
@@ -8538,7 +8732,13 @@
          cada setA4; fora da trava, a classe some e o brilho
          apaga com a mesma transição suave. */
       function syncA4DetentGlow() {
-        a4Slider.classList.toggle("on-detent", A4_DETENTS.indexOf(a4) !== -1);
+        // v142, item 1: nos 440 Hz a luz NÃO acende — 440 é o
+        // padrão, a bola só acende nas OUTRAS travas (392, 415,
+        // 430, 435, 442, 466). Só a LUZ muda: o feedback tátil
+        // forte do pouso (o buzz das travas, em setA4/slider e
+        // no buzzDetentIfReference) segue em TODAS as travas,
+        // 440 incluído — o Jonas só falou da luz.
+        a4Slider.classList.toggle("on-detent", A4_DETENTS.indexOf(a4) !== -1 && a4 !== 440);
       }
       function setA4(v, fromSlider) {
         a4 = Math.min(466, Math.max(392, Math.round(v * 2) / 2));
@@ -8628,6 +8828,9 @@
       var dragTone = null; // { oscs: [{ o, mult }], gain, comp }
       var dragIdleTimer = null;
       function startDragTone(freq) {
+        // v142, item 4: o tom contínuo do arrasto do Lá também é
+        // tom — ligar ele para o metrônomo que estiver tocando.
+        if (metro.playing) metroStop();
         if (dragTone) { updateDragTone(freq); return; }
         // ROTA NATIVA DE SOM (v136): o tom contínuo do arrasto é
         // da casca — a página só posta o começo e assume a
@@ -10323,7 +10526,21 @@
         // inócuo nesta rota (sem stream; o contexto de som fecha
         // como sempre na saída).
         if (kommaNativeCapture()) stopNativeListening();
-        metroStop(); // a página está saindo: o clique do metrônomo para junto
+        // v142, item 11 — CORREÇÃO DA CAUSA RAIZ do som que
+        // parava ao sair/bloquear (achado da VM63, com prova na
+        // fonte da VP141): o pagehide dispara também quando o
+        // app sai de cena ou a tela bloqueia SEM a página
+        // morrer — e, na rota de som NATIVO, o metroStop()
+        // postava o metroParar à casca, matando o metrônomo
+        // que devia seguir tocando em segundo plano. As funções
+        // irmãs (visibilitychange, freeze, __kommaReleaseForExit)
+        // já isentam a rota nativa; esta não isentava. Na rota
+        // nativa o metroStop NÃO é chamado (nem o stopTone lá
+        // embaixo): quem toca é a casca, e ela segue; na volta
+        // ao primeiro plano o retrato reconcilia o estado. Na
+        // rota web pura, nada muda: o clique para junto, como
+        // sempre.
+        if (!kommaNativeSound()) metroStop(); // a página está saindo: o clique do metrônomo para junto (rota web)
         cancelPendingExitSuspend(); // o contexto vai FECHAR: nenhum suspend agendado resta
         listening = false;
         loopActive = false;
@@ -10352,7 +10569,14 @@
         // NÃO passa por esta função — ela usa o
         // __kommaReleaseForExit — então o som sobrevive à
         // reconstrução e a página nova reconcilia pelo retrato.)
-        if (kommaNativeSound() && toneNodes) stopTone(true);
+        // v142, item 11: ESTA POSTAGEM SAIU — é a outra metade
+        // da causa raiz: o pagehide de um simples bloqueio de
+        // tela postava o tomParar e o tom morria junto. Na rota
+        // nativa, nenhum stopTone é chamado aqui; as variáveis
+        // do espelho são apenas descartadas logo abaixo, como
+        // nós locais (sem postar nada), e se a página sobrevive
+        // ao pagehide, o retrato (__kommaEstadoSomNativo)
+        // reconstrói o espelho na volta ao primeiro plano.
         // Nós que viviam no contexto que vai fechar: descartados.
         toneNodes = null;
         playingKey = null;
@@ -11177,6 +11401,7 @@
           metroPlayBtn.setAttribute("aria-label", on ? T.stop : T.play);
         }
         if (!on) {
+          metroAltClear(); // v142, item 10: a pausa remota também desfaz a alternância chapada do claro
           var beats = el("metroBeats");
           if (beats) {
             var ch = beats.children;
@@ -11200,6 +11425,24 @@
         }
         metroVisualPulse(d.batida, d.nivel, { sub: !!d.sub, silent: !!d.muda });
       };
+      /* v142, item 4: derruba o ESPELHO do tom sonoro (o som já
+         foi parado pela casca — aqui é só estado e interface,
+         sem postar comando nenhum): o mesmo gesto do ramo
+         "tom parou" do __kommaEstadoSomNativo. Usado quando o
+         metrônomo liga pelo controle remoto com um tom
+         soando: a exclusividade aparece também no reflexo. */
+      function dropNativeToneMirror() {
+        if (!nativeTone) return;
+        var k = nativeTone.key;
+        nativeTone = null;
+        nativeTonePaused = null;
+        toneNodes = null;
+        playingKey = null;
+        playingFreq = null;
+        refreshPlayingUI();
+        nativeToneDisplayTail(k);
+        persistNativeToneMirror();
+      }
       /* Controle da tela de bloqueio: a casca já executou o
          comando — a página REFLETE o estado, sem postar som
          nenhum. No tom pausado, o espelho guarda a chave e o
@@ -11208,7 +11451,13 @@
         if (!kommaNativeSound() || !cmd) return;
         if (cmd.fonte === "metro") {
           if (cmd.acao === "pausar") reflectMetroPlaying(false);
-          else if (cmd.acao === "tocar") reflectMetroPlaying(true);
+          else if (cmd.acao === "tocar") {
+            reflectMetroPlaying(true);
+            // v142, item 4: metrônomo ligou pelo remoto — o tom
+            // que soava cai no espelho (a casca já o parou; a
+            // VM63 é a segunda trava do lado dela).
+            if (nativeTone && nativeTone.sounding) dropNativeToneMirror();
+          }
           return;
         }
         if (cmd.fonte !== "tom") return;
@@ -11238,6 +11487,10 @@
           refreshPlayingUI();
           showToneDisplay(freq);
           persistNativeToneMirror();
+          // v142, item 4: tom retomado pelo remoto — o
+          // metrônomo que estivesse tocando cai no reflexo
+          // (a casca já o parou do lado dela).
+          if (metro.playing) reflectMetroPlaying(false);
         }
       };
       /* Retrato do som da casca (no "pronto" e a cada volta ao
@@ -11522,6 +11775,23 @@
       // Fechar ou deixar a página/espaço também desliga o microfone na hora.
       window.addEventListener("pagehide", releaseCaptureOnPageExit);
       window.addEventListener("pageshow", function (e) {
+        /* REPINTURA NA RESTAURAÇÃO (v142, item 14 — só a rota
+           WEB, marcada pela classe web-open; a rota do app
+           nativo não muda): ao voltar do alternador de apps, o
+           iOS pode restaurar o app instalado com a viewport
+           visual defasada (altura de uma vida anterior da
+           página), deixando faixas sem pintar no topo/rodapé
+           sobre um conteúdo que não redesenhou. O empurrão é o
+           que a página pode fazer: rolar ao zero (a página não
+           rola — é só o realinhamento da viewport) e disparar
+           o resize, que relê a geometria vigente em todos os
+           ouvintes da casa. Melhor esforço, sem exceção. */
+        try {
+          if (document.documentElement.classList.contains("web-open")) {
+            window.scrollTo(0, 0);
+            window.dispatchEvent(new Event("resize"));
+          }
+        } catch (err) { /* repintura é melhor esforço */ }
         // BFCACHE (v37): a página voltou CONGELADA de uma
         // atualização/restauração (persisted) — reset completo do
         // microfone e do contexto de áudio, para o próximo toque ser
@@ -12585,9 +12855,16 @@
               // linguagem da piscada — no claro, halo curto e
               // contido (8px/2px, alfa 0.55); no escuro, o
               // cheio de sempre.
+              // v142, item 9: o raio cresce UM POUCO nos dois
+              // temas — escuro 14px/6px → 20px/9px (alcance de
+              // 20→29px além do disco), claro 8px/2px → 12px/4px
+              // (alcance de 10→16px, ainda contido no cartão).
+              // (A piscada no claro não tem mais halo — item 10;
+              // a luz ao TOQUE no claro segue existindo, com
+              // este raio novo.)
               halo.style.boxShadow = tLight
-                ? "0 0 8px 2px rgba(24, 119, 242, 0.55)"
-                : "0 0 14px 6px rgba(255, 255, 255, 1)";
+                ? "0 0 12px 4px rgba(24, 119, 242, 0.55)"
+                : "0 0 20px 9px rgba(255, 255, 255, 1)";
             }
           } else {
             glow.style.transition = "opacity .46s ease-out";
@@ -12664,27 +12941,73 @@
         metroGainCache = { ctx: ctx, node: node };
         return node;
       }
+      /* CLIQUE DE MADEIRA (v142, item 15 — NOVO TIMBRE das
+         batidas; direção do Jonas, que SUPERSEDE expressamente
+         a decisão de 12/12 de não mexer nos sons): sai o
+         caráter de "caixa" e o chiadozinho — NADA de ruído
+         (o playTick é ruído em banda: era ele o chiado) e nada
+         de caudas ressonantes (o woodblock de ~110 ms da média
+         e os corpos graves da forte eram a "caixa"). A
+         referência é DUAS MADEIRAS BATENDO uma na outra (tipo
+         claves), seco e curto. UMA receita só pros quatro
+         sons de batida (playWoodClick): fundamental senoidal
+         com decaimento seco de ~42 ms + o parcial da madeira
+         (2,76×, 35% do pico, ~14 ms) + o transiente do contato
+         (4,5×, 22% do pico, ~5 ms) — tudo senoidal, sem sopro.
+         A diferenciação dos acentos é por ALTURA, na região
+         da madeira (~1.500–2.500 Hz), espaçamentos de ~2,7
+         semitons: forte 2.400 Hz, média 2.050 Hz, fraca
+         1.750 Hz, subdivisão 1.500 Hz (a forte a mais alta; a
+         subdivisão, a mais baixa). O nível acompanha DE
+         PERTO (picos 1,90 / 1,78 / 1,66 / 1,56 no nó do som):
+         todas bem altas e fortes, empurradas pro teto seguro
+         do limitador vigente (o ganho fixo de 1,6 e o
+         compressor a −2 dB do getMetroGain — quem manda no
+         teto é ele, sem clipar). O clique de interface
+         (playUiClick, o veludo curto) NÃO é som de batida e
+         NÃO muda. As sínteses antigas (playTick, playTickBody,
+         playWoodblock) ficam no arquivo como histórico, sem
+         nenhum chamador nas batidas. A casca porta ESTA
+         receita na VM64, como fez na VM49. */
+      function playWoodClick(ctx, dest, time, freq, peak) {
+        var o = ctx.createOscillator();
+        o.type = "sine";
+        o.frequency.value = freq;
+        var g = ctx.createGain();
+        g.gain.setValueAtTime(0, time);
+        g.gain.linearRampToValueAtTime(peak, time + 0.0015);
+        g.gain.exponentialRampToValueAtTime(0.0008, time + 0.042);
+        o.connect(g); g.connect(dest);
+        o.start(time);
+        o.stop(time + 0.07);
+        var o2 = ctx.createOscillator();
+        o2.type = "sine";
+        o2.frequency.value = freq * 2.76;
+        var g2 = ctx.createGain();
+        g2.gain.setValueAtTime(0, time);
+        g2.gain.linearRampToValueAtTime(peak * 0.35, time + 0.001);
+        g2.gain.exponentialRampToValueAtTime(0.0008, time + 0.014);
+        o2.connect(g2); g2.connect(dest);
+        o2.start(time);
+        o2.stop(time + 0.03);
+        var o3 = ctx.createOscillator();
+        o3.type = "sine";
+        o3.frequency.value = freq * 4.5;
+        var g3 = ctx.createGain();
+        g3.gain.setValueAtTime(0, time);
+        g3.gain.linearRampToValueAtTime(peak * 0.22, time + 0.0008);
+        g3.gain.exponentialRampToValueAtTime(0.0008, time + 0.005);
+        o3.connect(g3); g3.connect(dest);
+        o3.start(time);
+        o3.stop(time + 0.015);
+      }
       function playMetroClick(time, kind) {
         if (!audioCtx) return;
         var ctx = audioCtx, out = getMetroGain(ctx);
-        // VOLUME AINDA MAIS ALTO (v76, pedido do Jonas, 2026-12-12):
-        // todos os picos abaixo subiram ×~1,3 de forma uniforme
-        // sobre a v69 — forte 1,45→1,89, woodblock 0,80→1,04,
-        // fraca 0,22→0,29, subdivisão 0,25→0,33 (e os corpos da
-        // forte na mesma proporção) — razões preservadas, pra
-        // separação forte/média/fraca aprovada NÃO achatar; o
-        // teto é o limitador de getMetroGain.
-        if (kind === "accent") { // forte: o clique agudo e cheio de sempre + um corpo GRAVE curto — um "tock" com peso
-          playTick(ctx, out, time, 3400, 1.89, 0.060);
-          playTickBody(ctx, out, time, 1760, 0.26, 0.030);
-          playTickBody(ctx, out, time, 640, 0.57, 0.055);
-        } else if (kind === "beat") { // média: WOODBLOCK — tom redondo e ressonante, outro instrumento (ver playWoodblock)
-          playWoodblock(ctx, out, time, 1.04);
-        } else if (kind === "weak") { // fraca: tique curto, leve e SECO — mais alto e bem mais baixo que os outros
-          playTick(ctx, out, time, 4300, 0.29, 0.024);
-        } else { // subdivisão: o tique suave de sempre, sem colidir com o woodblock da média
-          playTick(ctx, out, time, 1900, 0.33, 0.032);
-        }
+        if (kind === "accent") playWoodClick(ctx, out, time, 2400, 1.90);    // forte: a mais alta, a mais forte
+        else if (kind === "beat") playWoodClick(ctx, out, time, 2050, 1.78); // média
+        else if (kind === "weak") playWoodClick(ctx, out, time, 1750, 1.66); // fraca
+        else playWoodClick(ctx, out, time, 1500, 1.56);                      // subdivisão: a mais baixa
       }
       function metroScheduleStep(beat, subIdx, time) {
         var pat = SUBDIVS[metro.sub].pattern;
@@ -12794,6 +13117,62 @@
          não mexem nele. Com movimento
          reduzido, nenhum dos dois pulsa — só o número da coluna
          da vez anda. */
+      /* ALTERNÂNCIA CHAPADA DO CLARO (v142, item 10 — solução
+         do próprio Jonas, que SUPERSEDE o item 20 da v141 no
+         claro): no tema claro a piscada NÃO é luz — nada de
+         halo, brilho ou face azul-pálida. A cada batida que
+         soa, o DIAL e a FAIXA DE ACENTO da batida da vez (os
+         segmentos marcados do cartão dela, os mesmos que o
+         clarão da coluna piscava) trocam o preenchimento entre
+         PRETO chapado e BRANCO chapado — um o inverso do
+         outro — e o estado SUSTENTA até a batida seguinte
+         (sem animação, sem degradê, sem sombra de luz). A
+         sequência ABRE com o dial PRETO e a faixa BRANCA na
+         primeira batida de cada partida: metroAltClear (que
+         metroStop e a pausa remota chamam) zera o estado, e o
+         primeiro toggle cai no dial preto. A batida muda NÃO
+         alterna (mantém o sopro discreto de sempre no dial) e
+         a subdivisão também não. No escuro nada disto roda:
+         lá segue a lanterna branca de sempre. */
+      var metroAltApplied = false;   // há estado de alternância pintado
+      var metroAltDialBlack = false; // estado vigente: dial preto, faixa branca
+      var metroAltCard = -1;         // cartão cujos segmentos estão pintados
+      function metroAltClearSegs() {
+        if (metroAltCard < 0) return;
+        var cards = el("metroBeats").children;
+        var card = cards[metroAltCard];
+        if (card) {
+          var segs = card.querySelectorAll(".beat-seg");
+          for (var i = 0; i < segs.length; i++) segs[i].style.backgroundColor = "";
+        }
+        metroAltCard = -1;
+      }
+      function metroAltToggle(beat, level) {
+        metroAltClearSegs();
+        metroAltDialBlack = !metroAltDialBlack;
+        var wrap = el("metroDialWrap");
+        if (wrap) {
+          wrap.classList.toggle("alt-dial-black", metroAltDialBlack);
+          wrap.classList.toggle("alt-dial-white", !metroAltDialBlack);
+        }
+        var cards = el("metroBeats").children;
+        var card = cards[beat];
+        if (card) {
+          var segs = card.querySelectorAll(".beat-seg");
+          for (var i = 0; i < level && i < segs.length; i++) {
+            segs[i].style.backgroundColor = metroAltDialBlack ? "#ffffff" : "#000000";
+          }
+          metroAltCard = beat;
+        }
+        metroAltApplied = true;
+      }
+      function metroAltClear() {
+        metroAltClearSegs();
+        var wrap = el("metroDialWrap");
+        if (wrap) wrap.classList.remove("alt-dial-black", "alt-dial-white");
+        metroAltApplied = false;
+        metroAltDialBlack = false;
+      }
       function metroVisualPulse(beat, level, opts) {
         var isSub = !!(opts && opts.sub);
         var silent = !!(opts && opts.silent);
@@ -12823,8 +13202,23 @@
           else if (level === 2) buzz(45);
           else if (level === 1) buzz(22);
         }
+        /* v142, item 10: no CLARO, a batida que soa NÃO acende
+           luz nenhuma — ela alterna o estado chapado (dial ×
+           faixa de acento), FORA do caminho WAAPI da lanterna
+           (vale também com movimento reduzido: é troca de
+           estado sustentada, não animação). No escuro, se um
+           estado de alternância ficou pintado (troca de tema no
+           meio da execução), ele é limpo antes da lanterna. */
+        var pulseLightNow = false;
+        if (!isSub && level >= 1) {
+          var dtPl = document.documentElement.getAttribute("data-theme");
+          pulseLightNow = dtPl === "light" ? true : dtPl === "dark" ? false :
+            !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
+          if (pulseLightNow) metroAltToggle(beat, level);
+          else if (metroAltApplied) metroAltClear();
+        }
         var glow = el("dialGlow");
-        if (glow && glow.animate && !reduceMotion) {
+        if (glow && glow.animate && !reduceMotion && !pulseLightNow) {
           try {
             if (!isSub && level >= 1) {
               // Lanterna CHEIA em toda batida que soa (v129):
@@ -12871,9 +13265,14 @@
                 // claros do #dialGlowGrad; no escuro, o halo
                 // cheio de sempre (14px/6px, alfa 1). Mesmos
                 // offsets, duração e curva nos dois temas.
-                var haloPeak = haloLight
-                  ? "0 0 8px 2px rgba(24, 119, 242, 0.55)"
-                  : "0 0 14px 6px rgba(255, 255, 255, 1)";
+                // v142, itens 9+10: este ramo agora só roda no
+                // ESCURO (no claro a piscada virou a alternância
+                // chapada — metroAltToggle, sem halo nenhum), e
+                // o raio do halo escuro cresce UM POUCO
+                // (14px/6px → 20px/9px: alcance de 20→29px além
+                // do disco, ≈21px além da borda externa do arco
+                // azul). Alfa, offsets, duração e curva intactos.
+                var haloPeak = "0 0 20px 9px rgba(255, 255, 255, 1)";
                 halo.animate([
                   { boxShadow: "0 0 0 0 rgba(" + haloRGB + ", 0)" },
                   { boxShadow: haloPeak, offset: 0.10 },
@@ -12926,28 +13325,27 @@
               // relevo claro do segmento (item 18) não pisca
               // junto. No escuro, a lanterna cheia de sempre
               // (cor cheia + halo), sem mudar nada.
-              var fTargetLight = "rgb(96, 165, 250)";
+              var fTargetLight = "rgb(96, 165, 250)"; // (histórico: era o alvo do ramo claro, supersedido abaixo)
+              // v142, item 10: no CLARO este clarão NÃO roda — a
+              // faixa de acento entra na alternância chapada
+              // (metroAltToggle, no topo desta função): os
+              // segmentos marcados ganham preto/branco chapado
+              // sustentado, sem WAAPI e sem luz. O laço abaixo é
+              // só do ESCURO (a lanterna da coluna de sempre).
+              if (!fLight) {
               for (var fI = 0; fI < level && fI < fSegs.length; fI++) {
                 var fSeg = fSegs[fI];
                 if (!fSeg || !fSeg.animate) continue;
                 var fBase = getComputedStyle(fSeg).backgroundColor;
                 (function (seg, base) {
-                  if (fLight) {
-                    seg.animate([
-                      { backgroundColor: base },
-                      { backgroundColor: fTargetLight, offset: 0.10 },
-                      { backgroundColor: fTargetLight, offset: 0.48 },
-                      { backgroundColor: base }
-                    ], { duration: 460, easing: "ease-out" });
-                  } else {
-                    seg.animate([
-                      { backgroundColor: base, boxShadow: fOff },
-                      { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.10 },
-                      { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.48 },
-                      { backgroundColor: base, boxShadow: fOff }
-                    ], { duration: 460, easing: "ease-out" });
-                  }
+                  seg.animate([
+                    { backgroundColor: base, boxShadow: fOff },
+                    { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.10 },
+                    { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.48 },
+                    { backgroundColor: base, boxShadow: fOff }
+                  ], { duration: 460, easing: "ease-out" });
                 })(fSeg, fBase);
+              }
               }
             }
           } catch (e) { /* sem WAAPI: a batida se lê no dial e no número azul */ }
@@ -12995,6 +13393,15 @@
         requestAnimationFrame(metroDrawLoop);
       }
       function metroStart() {
+        /* EXCLUSIVIDADE TOM × METRÔNOMO (v142, item 4 — regra
+           do Jonas): tom e metrônomo NUNCA soam juntos. Ligar o
+           metrônomo para o tom que estiver soando, pelo caminho
+           vigente (stopTone — que posta o tomParar pra casca na
+           rota nativa e derruba o espelho e a interface), sob o
+           toneSwitching pra escuta não religar no meio da troca;
+           e encerra um eventual tom de arrasto do Lá. */
+        if (toneNodes) { toneSwitching = true; stopTone(true); toneSwitching = false; }
+        stopDragTone();
         buzz([30, 45, 30, 45, 60]); // ligar o metrônomo: padrão ascendente, distinto do desligar (v77)
         trainResetCycle(); // v139, item 12: cada partida começa o ciclo de treino do zero
         cancelPendingExitSuspend(); // som novo dentro da janela da saída: o contexto não dorme
@@ -13042,6 +13449,7 @@
         requestAnimationFrame(metroDrawLoop);
       }
       function metroStop() {
+        metroAltClear(); // v142, item 10: parar desfaz a alternância chapada do claro (dial e faixa voltam ao repouso)
         if (metro.playing) buzz([60, 45, 30]); // desligar: padrão descendente (v77)
         trainResetCycle(); // v139, item 12: parar encerra o ciclo (a configuração fica; o progresso zera)
         // ROTA NATIVA DE SOM (v136): quem para é a casca — a
@@ -13398,9 +13806,6 @@
         scSheetOpen = true;
         var w = el("scSheetWrap");
         if (w) { w.classList.add("open"); w.setAttribute("aria-hidden", "false"); }
-        // Sem resíduo do arrastar de dispensa anterior (v135/13).
-        var sh = document.querySelector(".sc-sheet");
-        if (sh) { sh.style.transform = ""; sh.style.transition = ""; sh.style.opacity = ""; sh.classList.remove("sc-dragging"); }
         syncShortcutsUI();
       }
       function closeShortcutsSheet() {
@@ -13420,86 +13825,21 @@
       }
       var shortcutsBtn = el("shortcutsBtn");
       if (shortcutsBtn) shortcutsBtn.addEventListener("click", function () { playUiClick(); openShortcutsSheet(); });
-      var scBackdrop = el("scSheetBackdrop");
-      if (scBackdrop) scBackdrop.addEventListener("click", closeShortcutsSheet);
-      /* ARRASTAR PRA DISPENSAR A FOLHA (v135, item 13c — pedido
-         do Jonas, padrão das folhas do iOS): o gesto nasce SÓ na
-         faixa do topo da folha — a barrinha de alça (.sc-grabber)
-         e a faixa do título, os primeiros 56px — com pointer
-         events e captura no próprio .sc-sheet; as linhas de
-         atalho e a captura de teclas, abaixo da faixa, seguem
-         tocáveis e nunca viram arrasto. Arrastando pra baixo, a
-         folha segue o dedo 1:1 (transform inline, sem
-         transição); ao soltar, DISPENSA se o arrasto passou de
-         110px OU se a velocidade passou de 0,5px/ms com pelo
-         menos 24px de arrasto — a folha termina de descer e
-         quem fecha é a closeShortcutsSheet de sempre, com o
-         mesmo estado final das outras saídas. Abaixo do limiar,
-         ela VOLTA com a mola da casa (--spring). Com
-         prefers-reduced-motion, dispensa e retorno são secos,
-         sem animação nenhuma. */
-      var scSheetEl = document.querySelector(".sc-sheet");
-      if (scSheetEl) {
-        var scDrag = null;
-        var SC_DISMISS_DY = 110, SC_FLICK_V = 0.5, SC_FLICK_MIN_DY = 24, SC_DRAG_ZONE = 56;
-        function scReducedMotion() {
-          try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; }
-        }
-        scSheetEl.addEventListener("pointerdown", function (e) {
-          if (!scSheetOpen || !e.isPrimary || e.button > 0) return;
-          if (e.target && e.target.closest && e.target.closest(".sc-row")) return;
-          var rect = scSheetEl.getBoundingClientRect();
-          if (e.clientY - rect.top > SC_DRAG_ZONE) return;
-          scDrag = { id: e.pointerId, startY: e.clientY, dy: 0, samples: [{ y: e.clientY, t: Date.now() }] };
-          try { scSheetEl.setPointerCapture(e.pointerId); } catch (err) {}
-          scSheetEl.classList.add("sc-dragging");
-          scSheetEl.style.transition = "none";
-        });
-        scSheetEl.addEventListener("pointermove", function (e) {
-          if (!scDrag || e.pointerId !== scDrag.id) return;
-          var dy = e.clientY - scDrag.startY;
-          scDrag.dy = dy > 0 ? dy : 0;
-          var now = Date.now();
-          scDrag.samples.push({ y: e.clientY, t: now });
-          while (scDrag.samples.length > 2 && now - scDrag.samples[0].t > 90) scDrag.samples.shift();
-          scSheetEl.style.transform = "translateY(" + scDrag.dy + "px)";
-        });
-        function scDragEnd(e, cancelled) {
-          if (!scDrag || (e && e.pointerId !== scDrag.id)) return;
-          var dy = scDrag.dy, v = 0;
-          if (scDrag.samples.length > 1) {
-            var first = scDrag.samples[0], last = scDrag.samples[scDrag.samples.length - 1];
-            if (last.t > first.t) v = (last.y - first.y) / (last.t - first.t);
-          }
-          scDrag = null;
-          scSheetEl.classList.remove("sc-dragging");
-          var dismiss = !cancelled && (dy > SC_DISMISS_DY || (v > SC_FLICK_V && dy > SC_FLICK_MIN_DY));
-          if (dismiss) {
-            if (scReducedMotion()) {
-              scSheetEl.style.transform = ""; scSheetEl.style.transition = ""; scSheetEl.style.opacity = "";
-              closeShortcutsSheet();
-              return;
-            }
-            scSheetEl.style.transition = "transform .26s ease-in, opacity .26s ease-in";
-            scSheetEl.style.transform = "translateY(" + scSheetEl.offsetHeight + "px)";
-            scSheetEl.style.opacity = "0";
-            setTimeout(function () {
-              closeShortcutsSheet();
-              scSheetEl.style.transform = ""; scSheetEl.style.transition = ""; scSheetEl.style.opacity = "";
-            }, 270);
-          } else if (scReducedMotion()) {
-            scSheetEl.style.transform = ""; scSheetEl.style.transition = "";
-          } else {
-            scSheetEl.style.transition = "transform .38s var(--spring)";
-            scSheetEl.style.transform = "translateY(0px)";
-            setTimeout(function () {
-              if (!scSheetEl.classList.contains("sc-dragging")) { scSheetEl.style.transform = ""; scSheetEl.style.transition = ""; }
-            }, 400);
-          }
-        }
-        scSheetEl.addEventListener("pointerup", function (e) { scDragEnd(e, false); });
-        scSheetEl.addEventListener("pointercancel", function (e) { scDragEnd(e, true); });
-      }
+      /* SAÍDA PELO FUNDO (v142, item 6): o cartão de Atalhos é
+         centrado sobre o fundo escurecido — tocar FORA do
+         cartão (o alvo é o próprio invólucro) fecha e volta
+         pros Ajustes, pela closeShortcutsSheet de sempre. As
+         outras saídas seguem: o "k"/voltar e a troca de tela
+         pelo Dock (onSettingsBackToChoice fecha o cartão
+         primeiro) e o Esc sem captura (no handler de teclado
+         abaixo). O arrastar-pra-dispensar da folha antiga
+         (v135, item 13c) saiu com o formato de folha. (O
+         el("scSheetBackdrop") que vivia aqui era código morto:
+         nenhum elemento com esse id existe.) */
+      var scWrapEl = el("scSheetWrap");
+      if (scWrapEl) scWrapEl.addEventListener("click", function (e) {
+        if (e.target === scWrapEl) closeShortcutsSheet();
+      });
       document.querySelectorAll(".sc-row").forEach(function (row) {
         row.addEventListener("click", function () {
           scCaptureAction = row.dataset.sc;
