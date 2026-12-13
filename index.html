@@ -42,7 +42,7 @@
              ("light", "dark" ou "" para automático) pra moldura
              nativa acompanhar, e o atributo data-theme no <html> é
              o que o CSS usa pra sobrepor o prefers-color-scheme. */
-          var savedSettings = { theme: "", vibration: true, lang: "", sound: true };
+          var savedSettings = { theme: "", vibration: true, lang: "", sound: true, notes: "letters" };
           try {
             var rawSaved = window.localStorage ? window.localStorage.getItem("komma-settings-v1") : null;
             if (rawSaved) {
@@ -50,8 +50,9 @@
               if (parsedSaved) {
                 if (parsedSaved.theme === "light" || parsedSaved.theme === "dark") savedSettings.theme = parsedSaved.theme;
                 if (typeof parsedSaved.vibration === "boolean") savedSettings.vibration = parsedSaved.vibration;
-                if (parsedSaved.lang && ({ pt: 1, en: 1, es: 1, fr: 1, de: 1, it: 1 })[parsedSaved.lang]) savedSettings.lang = parsedSaved.lang;
+                if (parsedSaved.lang && ({ pt: 1, en: 1, es: 1, fr: 1, de: 1, it: 1, zh: 1, ja: 1, ko: 1 })[parsedSaved.lang]) savedSettings.lang = parsedSaved.lang;
                 if (typeof parsedSaved.sound === "boolean") savedSettings.sound = parsedSaved.sound;
+                if (parsedSaved.notes === "letters" || parsedSaved.notes === "solfege") savedSettings.notes = parsedSaved.notes;
               }
             }
           } catch (e) { /* armazenamento indisponível: valem os padrões */ }
@@ -70,10 +71,10 @@
           var light = savedSettings.theme === "light" ? true : savedSettings.theme === "dark" ? false : systemLight;
           try {
             var lp = savedSettings.lang || String(navigator.language || "pt").toLowerCase().split("-")[0];
-            var sup = { pt: 1, en: 1, es: 1, fr: 1, de: 1, it: 1 };
+            var sup = { pt: 1, en: 1, es: 1, fr: 1, de: 1, it: 1, zh: 1, ja: 1, ko: 1 };
             var lc = sup[lp] ? lp : "en";
             window.__kommaLang = lc;
-            document.documentElement.lang = lc === "pt" ? "pt-BR" : lc;
+            document.documentElement.lang = lc === "pt" ? "pt-BR" : lc === "zh" ? "zh-CN" : lc;
           } catch (e) { /* sem navigator.language: o script principal detecta */ }
           document.documentElement.style.backgroundColor = light ? "#eef1f6" : "#000000";
         } catch (e) { /* sem matchMedia: o CSS do head assume */ }
@@ -696,6 +697,18 @@
          translúcido + blur/saturate do que está atrás + brilho
          interno no topo, sem borda dura. */
       .segmented.seg-inst { position: relative; touch-action: none; }
+      /* Larguras PROPORCIONAIS da barra de instrumento: os botões
+         NÃO são mais três terços iguais — o script mede o texto de
+         cada rótulo no idioma vigente e distribui a largura da
+         barra na proporção do que cada palavra precisa (ver
+         layoutInstBar), pra "Chromatique"/"Chromatisch" caberem
+         sem corte e sem aperto em qualquer idioma. A lente
+         acompanha: largura e posição dela são escritas pelo
+         script sobre a opção ativa (a largura entra na transição
+         junto do transform, pra troca de opção deslizar inteira),
+         e as regras :has() abaixo ficam como reserva sem script. */
+      .segmented.seg-inst .seg-lens { transition: transform .45s var(--spring), width .45s var(--spring); }
+      .segmented.seg-inst.dragging .seg-lens { transition: none; }
       .seg-lens {
         position: absolute; top: 3px; bottom: 3px; left: 3px; z-index: 0;
         width: calc((100% - 10px) / 3);
@@ -851,6 +864,57 @@
       .strings.chromatic .s-note { font-size: 19px; }
       .strings.chromatic .s-sub { font-size: 10.5px; line-height: 1.2; }
       .strings.chromatic .s-hz { font-size: 10px; line-height: 1.2; }
+      /* ---------- Lá rápido (tela de escolha) ----------
+         Na tela de escolha, TUDO que ela espelhava do afinador
+         sai (esclarecimento do Jonas): a faixa de instrumentos
+         com a oitava, os cartões das cordas e o cartão do slider
+         do Lá — essas três zonas só existem na página de
+         afinação. A parte de baixo da tela inicial fica SÓ com
+         os quatro botões do Lá (415 · 430 · 440 · 442 Hz) numa
+         grade 2×2 com o mesmo vão e o mesmo desenho dos cartões
+         de corda, ocupando a área das cordas — SEM nome nem
+         título sobre eles (refino do Jonas: a área não leva
+         rótulo nenhum; só os cartões, com o número centralizado).
+         A ordem de leitura dos cartões é 440 · 442 em cima e
+         415 · 430 embaixo (escolha do Jonas). Quem troca é
+         a classe choice-mode no <main> (syncChoiceCard, no
+         script): fora da escolha, as três zonas voltam e o
+         cartão some — na página do afinador, tudo fica como
+         está. O botão da frequência vigente acende em azul,
+         como um cartão tocando (syncQuickA, via setA4). */
+      .quick-a { display: none; flex: 1 1 auto; width: 100%; min-height: 0; flex-direction: column; gap: 11px; }
+      main.choice-mode .quick-a { display: flex; }
+      main.choice-mode .strings { display: none; }
+      main.choice-mode .instrument-row.tuner-zone,
+      main.choice-mode .controls.tuner-zone { display: none; }
+      /* Retrato de celular (a coluna flexível): a GEOMETRIA da
+         tela inicial NÃO muda (refino do Jonas) — o visor fica
+         com a mesma altura, o vão entre ele e o bloco de baixo é
+         o mesmo, e o bloco ocupa a MESMA região que as três
+         zonas ocupavam juntas. Por isso a caixa, na escolha,
+         ganha a altura somada das três zonas + os dois vãos,
+         medida ao vivo pelo syncChoiceCard (a variável
+         --choice-block-h no <main>): quem cede o espaço são as
+         zonas escondidas, nunca o visor. Nas grades (desktop e
+         paisagem de celular) a região já coincide pela própria
+         grade — a linha 1fr das cordas cobre a coluna inteira —
+         e esta regra não se aplica. */
+      @media (max-width: 899px) and (orientation: portrait) {
+        main.choice-mode .strings-viewport { flex: 0 0 auto; height: var(--choice-block-h, 208px); }
+      }
+      .quick-a-grid { display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 11px; flex: 1 1 auto; min-height: 0; }
+      .qa-btn {
+        border-radius: 22px; border: none; background: var(--surface);
+        color: var(--text); cursor: pointer; font-family: inherit;
+        padding: 10px; min-height: 0;
+        display: flex; align-items: center; justify-content: center; gap: 5px;
+        transition: background .18s ease, transform .12s ease;
+      }
+      .qa-btn:active { transform: scale(0.94); }
+      .qa-btn .qa-freq { font-size: 30px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.08; font-variant-numeric: tabular-nums; }
+      .qa-btn .qa-unit { font-size: 13px; font-weight: 600; color: var(--text-dim); }
+      .qa-btn.current { background: var(--blue); color: #fff; }
+      .qa-btn.current .qa-unit { color: rgba(255, 255, 255, 0.85); }
       .string-btn.playing {
         background: var(--blue);
       }
@@ -1757,6 +1821,7 @@
       .settings-icon-vibration { background: #8b5cf6; }
       .settings-icon-lang { background: var(--blue); }
       .settings-icon-sound { background: #ff6482; }
+      .settings-icon-notes { background: #ff9f0a; }
       .settings-label { font-size: 17px; font-weight: 400; line-height: 1.2; }
       .settings-row-text { min-width: 0; }
       .settings-row-title { font-size: 17px; font-weight: 400; line-height: 1.2; }
@@ -1779,6 +1844,18 @@
       .segmented.seg-theme button.active:active { transform: scale(1.0); }
       .segmented.seg-theme:has(> button[data-theme-val="dark"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
       .segmented.seg-theme:has(> button[data-theme-val="auto"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
+      /* Barra de NOTAS dos Ajustes (Letras | Solfejo): a mesma
+         barra segmentada com lente de vidro da barra de tema, com
+         DUAS opções iguais — a lente tem metade da barra e pousa
+         sobre a opção ativa pela classe .active via :has(), com
+         a mesma mola e o mesmo arrasto (attachSegStyleDrag). */
+      .segmented.seg-notes { position: relative; background: var(--bg); touch-action: none; }
+      .segmented.seg-notes.dragging .seg-lens { transition: none; }
+      .segmented.seg-notes .seg-lens { width: calc((100% - 8px) / 2); }
+      .segmented.seg-notes button { position: relative; z-index: 1; transition: background .25s var(--spring), color .2s ease, transform .45s var(--spring); }
+      .segmented.seg-notes button.active { background: transparent; color: var(--text); transform: scale(1.05); }
+      .segmented.seg-notes button.active:active { transform: scale(1.0); }
+      .segmented.seg-notes:has(> button[data-notes-val="solfege"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
       /* Interruptor de vibração: pílula com o botão deslizante —
          ligado em azul cheio #1877F2, desligado no trilho neutro. */
       .switch-btn {
@@ -1994,7 +2071,7 @@
         .settings-icon { width: 22px; height: 22px; border-radius: 5px; }
         .settings-icon svg { width: 15px; height: 15px; }
         .settings-item .segmented, .settings-item .lang-bar { margin-top: 6px; }
-        .segmented.seg-theme button { min-height: 34px; font-size: 13.5px; }
+        .segmented.seg-theme button, .segmented.seg-notes button { min-height: 34px; font-size: 13.5px; }
         .lang-bar button { min-height: 34px; }
         .settings-reset { height: 36px; min-height: 36px; }
         .settings-footer { flex: 0 0 100%; padding-top: 4px; gap: 7px; }
@@ -2075,6 +2152,20 @@
 
       <div class="strings-viewport tuner-zone" id="stringsViewport">
         <div class="strings violin" id="stringsGrid"></div>
+        <!-- Lá rápido: SÓ na tela de escolha (o <main> em
+             choice-mode), esta caixa mostra estes quatro botões
+             no lugar da grade de cordas — tocar num deles abre o
+             afinador já com aquele Lá (ver a fiação no script).
+             Na página do afinador, a grade de cordas é a de
+             sempre e este cartão não aparece. -->
+        <div class="quick-a" id="quickA">
+          <div class="quick-a-grid">
+            <button type="button" class="qa-btn current" data-a4="440"><span class="qa-freq">440</span><span class="qa-unit">Hz</span></button>
+            <button type="button" class="qa-btn" data-a4="442"><span class="qa-freq">442</span><span class="qa-unit">Hz</span></button>
+            <button type="button" class="qa-btn" data-a4="415"><span class="qa-freq">415</span><span class="qa-unit">Hz</span></button>
+            <button type="button" class="qa-btn" data-a4="430"><span class="qa-freq">430</span><span class="qa-unit">Hz</span></button>
+          </div>
+        </div>
       </div>
 
       <div class="controls tuner-zone">
@@ -2283,6 +2374,27 @@
                 <button type="button" data-lang-val="fr">Français</button>
                 <button type="button" data-lang-val="de">Deutsch</button>
                 <button type="button" data-lang-val="it">Italiano</button>
+                <button type="button" data-lang-val="zh">中文</button>
+                <button type="button" data-lang-val="ja">日本語</button>
+                <button type="button" data-lang-val="ko">한국어</button>
+              </div>
+            </div>
+          </div>
+          <!-- Grupo: Notas — a leitura das notas do afinador:
+               Letras (o padrão, o sistema de letras de sempre,
+               com a convenção alemã H/B no Deutsch) ou Solfejo
+               (as sílabas do idioma atual). A escolha persiste
+               como os demais ajustes. -->
+          <div class="settings-group">
+            <div class="settings-item">
+              <div class="settings-line">
+                <span class="settings-icon settings-icon-notes" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#ffffff" d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></span>
+                <span class="settings-label" id="notesLabel">Notas</span>
+              </div>
+              <div class="segmented seg-notes" id="notesSeg" role="group" aria-label="Notas">
+                <span class="seg-lens" aria-hidden="true"></span>
+                <button type="button" data-notes-val="letters" class="active">Letras</button>
+                <button type="button" data-notes-val="solfege">Solfejo</button>
               </div>
             </div>
           </div>
@@ -2325,23 +2437,26 @@
       /* ================= MULTILÍNGUE (v77) =================
          O Komma segue o idioma do aparelho/navegador a cada carga
          (navigator.language, casado pelo prefixo): Português
-         (língua-fonte), English, Español, Français, Deutsch e
-         Italiano; qualquer outro idioma cai no INGLÊS. O idioma
+         (língua-fonte), English, Español, Français, Deutsch,
+         Italiano, 中文 (chinês simplificado), 日本語 e 한국어;
+         qualquer outro idioma cai no INGLÊS. O idioma
          AUTOMÁTICO é detectado de novo a cada abertura; um idioma
          TRAVADO nos Ajustes é a exceção salva (ver o bloco dos
          Ajustes, logo depois das constantes) — o script do head
          já adianta o idioma efetivo em window.__kommaLang. Os rótulos do dock nativo
          são expostos em window.__kommaDockLabels, e o <html lang>
          reflete o idioma aplicado (o script do head já o adianta;
-         aqui ele é confirmado). Nomes das notas e símbolos
-         musicais NÃO mudam entre idiomas. */
+         aqui ele é confirmado). Os nomes das notas seguem o
+         ajuste Notas dos Ajustes (Letras por padrão — com a
+         convenção alemã H/B no Deutsch — ou Solfejo no idioma
+         atual; ver noteParts). */
       var LANG = (function () {
         var raw = "";
         try { raw = String(window.__kommaLang || navigator.language || "pt"); } catch (e) { raw = "pt"; }
         var pfx = raw.toLowerCase().split("-")[0];
-        return ({ pt: 1, en: 1, es: 1, fr: 1, de: 1, it: 1 })[pfx] ? pfx : "en";
+        return ({ pt: 1, en: 1, es: 1, fr: 1, de: 1, it: 1, zh: 1, ja: 1, ko: 1 })[pfx] ? pfx : "en";
       })();
-      var LOCALE = LANG === "pt" ? "pt-BR" : LANG;
+      var LOCALE = LANG === "pt" ? "pt-BR" : LANG === "zh" ? "zh-CN" : LANG;
       document.documentElement.lang = LOCALE;
       var I18N = {
         pt: { dockTuner: "Diapasão", dockMetro: "Metrônomo", tunerName: "Afinador", metronome: "Metrônomo",
@@ -2371,7 +2486,8 @@
           dockHome: "Início", dockSettings: "Ajustes", theme: "Tema", themeLight: "Claro", themeDark: "Escuro", themeAuto: "Automático",
           vibration: "Vibração", vibrationSub: "Feedback tátil", language: "Idioma", langAuto: "Automático",
           sound: "Som", soundSub: "Clique dos toques",
-          resetSettings: "Redefinir ajustes", credit: "Desenvolvido por Jonas Araújo" },
+          resetSettings: "Redefinir ajustes", credit: "Desenvolvido por Jonas Araújo",
+          notes: "Notas", notesLetters: "Letras", notesSolfege: "Solfejo", quickA: "Lá rápido" },
         en: { dockTuner: "Tuning Fork", dockMetro: "Metronome", tunerName: "Tuner", metronome: "Metronome",
           violin: "Violin", guitar: "Guitar", chromatic: "Chromatic", instrument: "Instrument",
           octave: "Octave", octaveAria: "Change the octave of the notes", octaveDown: "Lower one octave", octaveUp: "Raise one octave",
@@ -2399,7 +2515,8 @@
           dockHome: "Home", dockSettings: "Settings", theme: "Theme", themeLight: "Light", themeDark: "Dark", themeAuto: "Automatic",
           vibration: "Vibration", vibrationSub: "Haptic feedback", language: "Language", langAuto: "Automatic",
           sound: "Sound", soundSub: "Tap click",
-          resetSettings: "Reset settings", credit: "Developed by Jonas Araújo" },
+          resetSettings: "Reset settings", credit: "Developed by Jonas Araújo",
+          notes: "Notes", notesLetters: "Letters", notesSolfege: "Solfege", quickA: "Quick A" },
         es: { dockTuner: "Diapasón", dockMetro: "Metrónomo", tunerName: "Afinador", metronome: "Metrónomo",
           violin: "Violín", guitar: "Guitarra", chromatic: "Cromático", instrument: "Instrumento",
           octave: "Octava", octaveAria: "Cambiar la octava de las notas", octaveDown: "Bajar una octava", octaveUp: "Subir una octava",
@@ -2427,7 +2544,8 @@
           dockHome: "Inicio", dockSettings: "Ajustes", theme: "Tema", themeLight: "Claro", themeDark: "Oscuro", themeAuto: "Automático",
           vibration: "Vibración", vibrationSub: "Respuesta háptica", language: "Idioma", langAuto: "Automático",
           sound: "Sonido", soundSub: "Clic de los toques",
-          resetSettings: "Restablecer ajustes", credit: "Desarrollado por Jonas Araújo" },
+          resetSettings: "Restablecer ajustes", credit: "Desarrollado por Jonas Araújo",
+          notes: "Notas", notesLetters: "Letras", notesSolfege: "Solfeo", quickA: "La rápido" },
         fr: { dockTuner: "Diapason", dockMetro: "Métronome", tunerName: "Accordeur", metronome: "Métronome",
           violin: "Violon", guitar: "Guitare", chromatic: "Chromatique", instrument: "Instrument",
           octave: "Octave", octaveAria: "Changer l'octave des notes", octaveDown: "Descendre d'une octave", octaveUp: "Monter d'une octave",
@@ -2455,7 +2573,8 @@
           dockHome: "Accueil", dockSettings: "Réglages", theme: "Thème", themeLight: "Clair", themeDark: "Sombre", themeAuto: "Automatique",
           vibration: "Vibration", vibrationSub: "Retour haptique", language: "Langue", langAuto: "Automatique",
           sound: "Son", soundSub: "Clic des touchers",
-          resetSettings: "Réinitialiser les réglages", credit: "Développé par Jonas Araújo" },
+          resetSettings: "Réinitialiser les réglages", credit: "Développé par Jonas Araújo",
+          notes: "Notes", notesLetters: "Lettres", notesSolfege: "Solfège", quickA: "La rapide" },
         de: { dockTuner: "Stimmgabel", dockMetro: "Metronom", tunerName: "Stimmgerät", metronome: "Metronom",
           violin: "Violine", guitar: "Gitarre", chromatic: "Chromatisch", instrument: "Instrument",
           octave: "Oktave", octaveAria: "Oktave der Noten wechseln", octaveDown: "Eine Oktave tiefer", octaveUp: "Eine Oktave höher",
@@ -2483,7 +2602,8 @@
           dockHome: "Start", dockSettings: "Einstellungen", theme: "Erscheinungsbild", themeLight: "Hell", themeDark: "Dunkel", themeAuto: "Automatisch",
           vibration: "Vibration", vibrationSub: "Haptisches Feedback", language: "Sprache", langAuto: "Automatisch",
           sound: "Ton", soundSub: "Tipp-Klick",
-          resetSettings: "Einstellungen zurücksetzen", credit: "Entwickelt von Jonas Araújo" },
+          resetSettings: "Einstellungen zurücksetzen", credit: "Entwickelt von Jonas Araújo",
+          notes: "Noten", notesLetters: "Buchstaben", notesSolfege: "Solmisation", quickA: "Schnelles A" },
         it: { dockTuner: "Diapason", dockMetro: "Metronomo", tunerName: "Accordatore", metronome: "Metronomo",
           violin: "Violino", guitar: "Chitarra", chromatic: "Cromatico", instrument: "Strumento",
           octave: "Ottava", octaveAria: "Cambiare l'ottava delle note", octaveDown: "Scendere di un'ottava", octaveUp: "Salire di un'ottava",
@@ -2511,7 +2631,95 @@
           dockHome: "Home", dockSettings: "Impostazioni", theme: "Tema", themeLight: "Chiaro", themeDark: "Scuro", themeAuto: "Automatico",
           vibration: "Vibrazione", vibrationSub: "Feedback aptico", language: "Lingua", langAuto: "Automatico",
           sound: "Suono", soundSub: "Clic dei tocchi",
-          resetSettings: "Ripristina impostazioni", credit: "Sviluppato da Jonas Araújo" }
+          resetSettings: "Ripristina impostazioni", credit: "Sviluppato da Jonas Araújo",
+          notes: "Note", notesLetters: "Lettere", notesSolfege: "Solfeggio", quickA: "La rapido" },
+        zh: { dockTuner: "音叉", dockMetro: "节拍器", tunerName: "调音器", metronome: "节拍器",
+          violin: "小提琴", guitar: "吉他", chromatic: "半音阶", instrument: "乐器",
+          octave: "八度", octaveAria: "更改音符的八度", octaveDown: "降低一个八度", octaveUp: "升高一个八度",
+          detected: "检测到的音符", backToChoice: "返回选择界面",
+          a4Title: "参考 A (A4)", a4Card: "参考 A 校准", a4Default: "默认 440",
+          a4Minus: "降低 1 Hz", a4Plus: "升高 1 Hz", a4Slider: "A4 频率（392 至 466 Hz）",
+          tunedWord: "已调准", highWord: "有点偏高", lowWord: "有点偏低",
+          micOff: "麦克风已关闭 — 点按以开始聆听。",
+          micOn: "正在聆听 — 仅在应用音调播放时暂停",
+          micBlocked: "麦克风被阻止 — 点按此处重试，或在浏览器设置中允许权限。",
+          micInvalid: "浏览器锁定了此标签页/窗口的麦克风 — 要解锁，请关闭并重新打开（Safari 中的标签页；主屏幕上的应用）。",
+          micRetry: "现在无法打开麦克风 — 点按此处重试。",
+          micInterrupted: "聆听已中断 — 点按此处重新激活麦克风。",
+          micConnecting: "正在连接麦克风…", micReconnecting: "正在重新连接麦克风…",
+          micNoAccess: "此浏览器不允许在此处访问麦克风 — 参考音调仍可使用。",
+          micSlow: "麦克风响应太慢 — 点按此处重试。",
+          play: "播放", stop: "停止", playStopAria: "播放或停止节拍器",
+          bpmAria: "速度微调", bpmDown: "降低速度 — 按住重复", bpmUp: "提高速度 — 按住重复",
+          beatsAria: "小节拍点 — 点按某个拍点的段来选择其重音强度",
+          subAndSig: "细分与拍号", subdivision: "细分", sig: "拍号",
+          sigNum: "每小节拍数", sigDen: "拍号单位", unitFigures: { 2: "二分音符", 4: "四分音符", 8: "八分音符", 16: "十六分音符" },
+          stringsTap: "琴弦 · 点按聆听音调", notesTap: "音符 · 点按聆听音调",
+          subdivNames: ["四分音符", "两个八分音符", "休止符与八分音符", "三连音", "三连音（开头休止）", "三连音（中间休止）", "三连音（结尾休止）", "四个十六分音符"],
+          accentLevels: ["静音", "弱", "中", "强"],
+          dockHome: "主页", dockSettings: "设置", theme: "外观", themeLight: "浅色", themeDark: "深色", themeAuto: "自动",
+          vibration: "振动", vibrationSub: "触觉反馈", language: "语言", langAuto: "自动",
+          sound: "声音", soundSub: "点按点击声",
+          resetSettings: "重置设置", credit: "由 Jonas Araújo 开发",
+          notes: "音符", notesLetters: "字母", notesSolfege: "唱名", quickA: "快速 A" },
+        ja: { dockTuner: "音叉", dockMetro: "メトロノーム", tunerName: "チューナー", metronome: "メトロノーム",
+          violin: "バイオリン", guitar: "ギター", chromatic: "クロマチック", instrument: "楽器",
+          octave: "オクターブ", octaveAria: "音符のオクターブを変更", octaveDown: "1オクターブ下げる", octaveUp: "1オクターブ上げる",
+          detected: "検出された音符", backToChoice: "選択画面に戻る",
+          a4Title: "基準 A (A4)", a4Card: "基準 A の校正", a4Default: "デフォルト 440",
+          a4Minus: "1 Hz 下げる", a4Plus: "1 Hz 上げる", a4Slider: "A4 の周波数（392〜466 Hz）",
+          tunedWord: "合っています", highWord: "少し高い", lowWord: "少し低い",
+          micOff: "マイクはオフです — タップして聞き取りを開始。",
+          micOn: "聞き取り中 — アプリの音が鳴っている間だけ一時停止します",
+          micBlocked: "マイクがブロックされています — ここをタップして再試行するか、ブラウザの設定で許可してください。",
+          micInvalid: "ブラウザがこのタブ/ウィンドウのマイクをロックしました — ロックを解除するには、閉じて開き直してください（Safari のタブ、ホーム画面のアプリ）。",
+          micRetry: "今はマイクをオンにできませんでした — ここをタップして再試行してください。",
+          micInterrupted: "聞き取りが中断されました — ここをタップしてマイクを再び有効にしてください。",
+          micConnecting: "マイクに接続中…", micReconnecting: "マイクに再接続中…",
+          micNoAccess: "このブラウザではここでマイクへのアクセスが許可されていません — 基準音は引き続き使用できます。",
+          micSlow: "マイクの応答に時間がかかりすぎています — ここをタップして再試行してください。",
+          play: "再生", stop: "停止", playStopAria: "メトロノームを再生または停止",
+          bpmAria: "テンポの微調整", bpmDown: "テンポを下げる — 長押しで繰り返し", bpmUp: "テンポを上げる — 長押しで繰り返し",
+          beatsAria: "拍子の拍 — 拍のセグメントをタップしてアクセントの強さを選択",
+          subAndSig: "細分化と拍子記号", subdivision: "細分化", sig: "拍子記号",
+          sigNum: "1小節の拍数", sigDen: "拍の単位", unitFigures: { 2: "2分音符", 4: "4分音符", 8: "8分音符", 16: "16分音符" },
+          stringsTap: "弦 · タップして音を聞く", notesTap: "音符 · タップして音を聞く",
+          subdivNames: ["4分音符", "8分音符×2", "休符と8分音符", "3連符", "3連符（最初に休符）", "3連符（途中に休符）", "3連符（最後に休符）", "16分音符×4"],
+          accentLevels: ["ミュート", "弱", "中", "強"],
+          dockHome: "ホーム", dockSettings: "設定", theme: "テーマ", themeLight: "ライト", themeDark: "ダーク", themeAuto: "自動",
+          vibration: "バイブレーション", vibrationSub: "触覚フィードバック", language: "言語", langAuto: "自動",
+          sound: "サウンド", soundSub: "タップ音",
+          resetSettings: "設定をリセット", credit: "Jonas Araújo による開発",
+          notes: "音符", notesLetters: "文字", notesSolfege: "階名", quickA: "クイック A" },
+        ko: { dockTuner: "소리굽쇠", dockMetro: "메트로놈", tunerName: "튜너", metronome: "메트로놈",
+          violin: "바이올린", guitar: "기타", chromatic: "크로매틱", instrument: "악기",
+          octave: "옥타브", octaveAria: "음의 옥타브 변경", octaveDown: "한 옥타브 내리기", octaveUp: "한 옥타브 올리기",
+          detected: "감지된 음", backToChoice: "선택 화면으로 돌아가기",
+          a4Title: "기준 A (A4)", a4Card: "기준 A 보정", a4Default: "기본값 440",
+          a4Minus: "1 Hz 낮추기", a4Plus: "1 Hz 높이기", a4Slider: "A4 주파수 (392~466 Hz)",
+          tunedWord: "조율됨", highWord: "조금 높음", lowWord: "조금 낮음",
+          micOff: "마이크 꺼짐 — 탭하여 듣기를 시작하세요.",
+          micOn: "듣는 중 — 앱 소리가 재생되는 동안만 일시 중지됩니다",
+          micBlocked: "마이크가 차단됨 — 여기를 탭하여 다시 시도하거나 브라우저 설정에서 권한을 허용하세요.",
+          micInvalid: "브라우저가 이 탭/창의 마이크를 잠갔습니다 — 잠금을 해제하려면 닫았다가 다시 여세요 (Safari의 탭, 홈 화면의 앱).",
+          micRetry: "지금은 마이크를 켤 수 없습니다 — 여기를 탭하여 다시 시도하세요.",
+          micInterrupted: "듣기가 중단되었습니다 — 여기를 탭하여 마이크를 다시 활성화하세요.",
+          micConnecting: "마이크에 연결 중…", micReconnecting: "마이크에 다시 연결 중…",
+          micNoAccess: "이 브라우저에서는 여기서 마이크 접근이 허용되지 않습니다 — 기준음은 계속 사용할 수 있습니다.",
+          micSlow: "마이크 응답이 너무 느립니다 — 여기를 탭하여 다시 시도하세요.",
+          play: "재생", stop: "정지", playStopAria: "메트로놈 재생 또는 정지",
+          bpmAria: "템포 미세 조정", bpmDown: "템포 낮추기 — 길게 누르면 반복", bpmUp: "템포 높이기 — 길게 누르면 반복",
+          beatsAria: "마디의 박 — 박의 구간을 탭하여 악센트 강도 선택",
+          subAndSig: "세분화 및 박자표", subdivision: "세분화", sig: "박자표",
+          sigNum: "마디당 박 수", sigDen: "박자 단위", unitFigures: { 2: "2분음표", 4: "4분음표", 8: "8분음표", 16: "16분음표" },
+          stringsTap: "현 · 탭하여 소리 듣기", notesTap: "음 · 탭하여 소리 듣기",
+          subdivNames: ["4분음표", "8분음표 두 개", "쉼표와 8분음표", "셋잇단음표", "셋잇단음표 (처음 쉼표)", "셋잇단음표 (중간 쉼표)", "셋잇단음표 (끝 쉼표)", "16분음표 네 개"],
+          accentLevels: ["음소거", "약함", "보통", "강함"],
+          dockHome: "홈", dockSettings: "설정", theme: "테마", themeLight: "라이트", themeDark: "다크", themeAuto: "자동",
+          vibration: "진동", vibrationSub: "햅틱 피드백", language: "언어", langAuto: "자동",
+          sound: "소리", soundSub: "탭 클릭 소리",
+          resetSettings: "설정 재설정", credit: "Jonas Araújo가 개발",
+          notes: "음 이름", notesLetters: "문자", notesSolfege: "계이름", quickA: "빠른 A" }
       };
       var T = I18N[LANG];
       /* Rótulos do dock pra moldura nativa, no idioma ativo — com as
@@ -2538,7 +2746,7 @@
          que toda mudança nova é gravada. */
       var SETTINGS_KEY = "komma-settings-v1";
       var settings = (function () {
-        var d = { theme: "", vibration: true, lang: "", sound: true };
+        var d = { theme: "", vibration: true, lang: "", sound: true, notes: "letters" };
         try {
           var raw = window.__kommaSettings || null;
           if (raw) {
@@ -2546,8 +2754,9 @@
             if (typeof raw.vibration === "boolean") d.vibration = raw.vibration;
             if (raw.lang && I18N[raw.lang]) d.lang = raw.lang;
             if (typeof raw.sound === "boolean") d.sound = raw.sound;
+            if (raw.notes === "letters" || raw.notes === "solfege") d.notes = raw.notes;
           }
-        } catch (e) { /* sem leitura: padrões (automático, ligada, automático, clique ligado) */ }
+        } catch (e) { /* sem leitura: padrões (automático, ligada, automático, clique ligado, notas em letras) */ }
         return d;
       })();
       var settingsOpen = false;
@@ -2592,7 +2801,7 @@
         } catch (e) { /* sem moldura escutando: o evento é opcional */ }
       }
       function kommaAjustesPayload() {
-        return { tema: settings.theme || "", vibracao: !!settings.vibration, idioma: settings.lang || "", som: settings.sound !== false };
+        return { tema: settings.theme || "", vibracao: !!settings.vibration, idioma: settings.lang || "", som: settings.sound !== false, notas: settings.notes === "solfege" ? "solfege" : "letters" };
       }
       function notifyKommaAjustes() {
         kommaPost({ tipo: "ajustes", ajustes: kommaAjustesPayload() });
@@ -2661,15 +2870,18 @@
           var vib = obj.vibracao !== undefined ? obj.vibracao : obj.vibration;
           var idi = obj.idioma !== undefined ? obj.idioma : obj.lang;
           var som = obj.som !== undefined ? obj.som : obj.sound;
+          var not = obj.notas !== undefined ? obj.notas : obj.notes;
           if (tema === "auto") tema = "";
           if (tema === "light" || tema === "dark" || tema === "") settings.theme = tema;
           if (typeof vib === "boolean") settings.vibration = vib;
           if (typeof som === "boolean") settings.sound = som;
+          if (not === "letters" || not === "solfege") settings.notes = not;
           applyThemeChoice();
           if (typeof idi === "string" && (idi === "" || I18N[idi])) {
             setLanguage(idi); // aplica o idioma, reaplica os rótulos e salva tudo
           } else {
             saveSettings();
+            renderStrings(0); // a notação restaurada vale pros cartões na hora
           }
           syncSettingsUI();
           settingsHadSaved = true; // o que acabou de ser salvo vira o armazenamento próprio
@@ -2733,6 +2945,9 @@
         if (LANG === "fr") return n === 1 ? "1re corde" : n + "e corde";
         if (LANG === "de") return n + ". Saite";
         if (LANG === "it") return n + "ª corda";
+        if (LANG === "zh") return "第" + n + "弦";
+        if (LANG === "ja") return n + "弦";
+        if (LANG === "ko") return n + "번 줄";
         return n + "ª corda";
       }
       function beatAria(idx, lvl) {
@@ -2742,6 +2957,9 @@
         if (LANG === "fr") return "Temps " + idx + " : accent " + lvlName + " — touchez un segment pour choisir la force de l'accent";
         if (LANG === "de") return "Schlag " + idx + ": Akzent " + lvlName + " — tippen Sie auf ein Segment, um die Akzentstärke zu wählen";
         if (LANG === "it") return "Battito " + idx + ": accento " + lvlName + " — tocca un segmento per selezionare la forza dell'accento";
+        if (LANG === "zh") return "第 " + idx + " 拍：重音 " + lvlName + " — 点按某个段来选择重音强度";
+        if (LANG === "ja") return "拍 " + idx + "：アクセント " + lvlName + " — セグメントをタップしてアクセントの強さを選択";
+        if (LANG === "ko") return "박 " + idx + ": 악센트 " + lvlName + " — 구간을 탭하여 악센트 강도 선택";
         return "Batida " + idx + ": acento " + lvlName + " — toque num segmento para selecionar a força do acento";
       }
       /* Terminologia da fórmula de compasso (correção do Jonas):
@@ -2764,12 +2982,40 @@
         if (LANG === "fr") return n + (n === 1 ? " tentative en " : " tentatives en ") + secsStr + " s";
         if (LANG === "de") return n + (n === 1 ? " Versuch in " : " Versuche in ") + secsStr + " s";
         if (LANG === "it") return n + (n === 1 ? " tentativo in " : " tentativi in ") + secsStr + " s";
+        if (LANG === "zh") return n + " 次尝试，用时 " + secsStr + " 秒";
+        if (LANG === "ja") return n + " 回の試行 · " + secsStr + " 秒";
+        if (LANG === "ko") return n + "회 시도 · " + secsStr + "초";
         return n + (n === 1 ? " tentativa em " : " tentativas em ") + secsStr + " s";
       }
 
       /* ================= Constantes musicais ================= */
       var NOTE_LETTERS = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
       var NOTE_NAMES_PT = ["Dó", "Dó sustenido", "Ré", "Ré sustenido", "Mi", "Fá", "Fá sustenido", "Sol", "Sol sustenido", "Lá", "Lá sustenido", "Si"];
+      /* Convenção ALEMÃ das letras (só no modo Letras e só em
+         Deutsch): o Si natural se escreve "H" e "B" significa Si
+         bemol — a classe de altura do Lá sustenido (índice 10),
+         enarmonia do Si bemol, é exibida como "B", e a do Si
+         natural (índice 11) como "H". */
+      var NOTE_LETTERS_DE = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "B", "H"];
+      /* SOLFEJO por idioma (modo Solfejo dos Ajustes): short é a
+         sílaba com o sinal de sustenido junto dela (nome grande do
+         visor e dos cartões); full é o nome por extenso pros
+         anúncios de acessibilidade e pra linha secundária dos
+         cartões — onde full falta, vale o short. Nos idiomas de
+         escrita CJK as sílabas são as das suas tradições de
+         solfejo (japonês e coreano nas suas escritas; no chinês,
+         as sílabas latinas usuais do ensino musical). */
+      var SOLFEGE = {
+        pt: { short: ["Dó", "Dó♯", "Ré", "Ré♯", "Mi", "Fá", "Fá♯", "Sol", "Sol♯", "Lá", "Lá♯", "Si"], full: NOTE_NAMES_PT },
+        en: { short: ["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Ti"], full: ["Do", "Do sharp", "Re", "Re sharp", "Mi", "Fa", "Fa sharp", "Sol", "Sol sharp", "La", "La sharp", "Ti"] },
+        es: { short: ["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"], full: ["Do", "Do sostenido", "Re", "Re sostenido", "Mi", "Fa", "Fa sostenido", "Sol", "Sol sostenido", "La", "La sostenido", "Si"] },
+        fr: { short: ["Do", "Do♯", "Ré", "Ré♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"], full: ["Do", "Do dièse", "Ré", "Ré dièse", "Mi", "Fa", "Fa dièse", "Sol", "Sol dièse", "La", "La dièse", "Si"] },
+        de: { short: ["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"] },
+        it: { short: ["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"], full: ["Do", "Do diesis", "Re", "Re diesis", "Mi", "Fa", "Fa diesis", "Sol", "Sol diesis", "La", "La diesis", "Si"] },
+        zh: { short: ["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"] },
+        ja: { short: ["ド", "ド♯", "レ", "レ♯", "ミ", "ファ", "ファ♯", "ソ", "ソ♯", "ラ", "ラ♯", "シ"] },
+        ko: { short: ["도", "도♯", "레", "레♯", "미", "파", "파♯", "솔", "솔♯", "라", "라♯", "시"] }
+      };
 
       var INSTRUMENTS = {
         violin: {
@@ -2895,7 +3141,9 @@
         var sigBarEl = document.querySelector(".sig-bar"); if (sigBarEl) sigBarEl.setAttribute("aria-label", T.sig);
         el("sigNumsBar").setAttribute("aria-label", T.sigNum);
         el("sigDensBar").setAttribute("aria-label", T.sigDen);
+
         applySettingsTexts();
+        layoutInstBar();
       }
       applyI18n();
 
@@ -2938,9 +3186,82 @@
          subsônica ou aguda demais chegando ao oscilador. */
       var MIDI_MIN = 12, MIDI_MAX = 108;
       function clampMidi(m) { return Math.max(MIDI_MIN, Math.min(MIDI_MAX, m)); }
+      var lastDisplayMidi = -1; // última nota mostrada no visor (pra redesenhar ao trocar idioma/notação)
       function noteParts(midi) {
         var idx = ((midi % 12) + 12) % 12;
-        return { letter: NOTE_LETTERS[idx], name: NOTE_NAMES_PT[idx], octave: Math.floor(midi / 12) - 1 };
+        var oct = Math.floor(midi / 12) - 1;
+        /* Modo SOLFEJO (Ajustes → Notas): o nome grande e os
+           cartões mostram a sílaba de solfejo do idioma atual,
+           com o ♯ junto da sílaba; o nome por extenso vai pros
+           anúncios e pra linha secundária dos cartões. A regra
+           alemã H/B NÃO vale aqui — ela é só do modo Letras. */
+        if (typeof settings !== "undefined" && settings && settings.notes === "solfege") {
+          var sf = SOLFEGE[LANG] || SOLFEGE.en;
+          return { letter: sf.short[idx], name: sf.full ? sf.full[idx] : sf.short[idx], octave: oct };
+        }
+        /* Modo LETRAS (o padrão): o sistema de letras de sempre.
+           Em Deutsch vale a convenção alemã: Si natural = "H" e
+           Si bemol = "B" — no nome grande, nos cartões e no nome
+           dos anúncios (o Si e o Lá sustenido em alemão anunciam
+           "H" e "B"). Nos demais idiomas, os nomes por extenso
+           seguem os de sempre. */
+        var letter = LANG === "de" ? NOTE_LETTERS_DE[idx] : NOTE_LETTERS[idx];
+        var name = NOTE_NAMES_PT[idx];
+        if (LANG === "de") {
+          if (idx === 11) name = "H";
+          else if (idx === 10) name = "B";
+        }
+        return { letter: letter, name: name, octave: oct };
+      }
+      /* Redesenha o nome grande do visor com a notação/idioma
+         vigentes, sem tocar em mais nada: usado ao trocar o
+         idioma ou o modo Notas com uma nota na tela. Sem nota
+         mostrada (visor em espera ou ocioso), não faz nada. */
+      function refreshNoteDisplay() {
+        if (lastDisplayMidi < 0 || !noteLetter) return;
+        if (displayEl && displayEl.classList.contains("is-waiting")) return;
+        if (noteLetter.classList.contains("idle")) return;
+        var p = noteParts(lastDisplayMidi);
+        noteLetter.innerHTML = p.letter + "<small>" + p.octave + "</small>";
+      }
+      /* CARTÃO DA TELA DE ESCOLHA (Lá rápido): enquanto o visor
+         está em espera (is-waiting), o <main> carrega a classe
+         choice-mode e a caixa das cordas mostra o cartão Lá
+         rápido no lugar da grade de cordas (ver o CSS); fora da
+         escolha, a grade volta. Quem chama é cada função que
+         liga/desliga a espera do visor. */
+      function syncChoiceCard() {
+        var m = document.querySelector("main");
+        if (!m || !displayEl) return;
+        var choice = displayEl.classList.contains("is-waiting");
+        if (choice) {
+          // Mede a região do bloco de baixo ANTES de a classe
+          // esconder as zonas (neste instante elas ainda estão
+          // visíveis nos fluxos de entrada): a soma das alturas
+          // da faixa de instrumentos, da caixa das cordas e do
+          // cartão do Lá, mais os dois vãos entre elas — é essa
+          // a altura que a caixa assume na escolha (retrato de
+          // celular), pra geometria da tela ficar idêntica à do
+          // esqueleto espelhado. Se as zonas já estão escondidas
+          // (repetição da chamada), a medida guardada fica.
+          var inst = document.querySelector(".instrument-row.tuner-zone");
+          var ctr = document.querySelector(".controls.tuner-zone");
+          if (inst && ctr && stringsViewport && inst.offsetHeight > 0 && ctr.offsetHeight > 0) {
+            var gap = parseFloat(window.getComputedStyle(m).rowGap) || 11;
+            var h = inst.offsetHeight + stringsViewport.offsetHeight + ctr.offsetHeight + gap * 2;
+            m.style.setProperty("--choice-block-h", h + "px");
+          }
+        }
+        m.classList.toggle("choice-mode", choice);
+      }
+      /* Destaque do Lá vigente nos botões do Lá rápido: o botão
+         da frequência atual acende como um cartão tocando; os
+         demais ficam no repouso. Chamado pelo setA4 (o caminho
+         do slider) e na montagem. */
+      function syncQuickA() {
+        document.querySelectorAll(".qa-btn").forEach(function (b) {
+          b.classList.toggle("current", Number(b.dataset.a4) === a4);
+        });
       }
       function fmtHz(f) {
         return f.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -3331,10 +3652,12 @@
 
       function showToneDisplay(freq) {
         if (displayEl) displayEl.classList.remove("is-waiting");
+        syncChoiceCard();
         noteShown = false;
         resetHaptics();
         var mf = midiFloatFromFreq(freq);
         var midi = Math.round(mf);
+        lastDisplayMidi = midi;
         var p = noteParts(midi);
         noteLetter.innerHTML = p.letter + "<small>" + p.octave + "</small>";
         noteLetter.className = "note-letter";
@@ -3428,6 +3751,10 @@
       (function enableSwipe() {
         var startX = null, dx = 0;
         stringsViewport.addEventListener("pointerdown", function (e) {
+          // Na tela de escolha a caixa mostra o Lá rápido: o
+          // arrasto NÃO troca a oitava ali (a oitava é da página
+          // de afinação, onde a grade de cordas mora).
+          if (displayEl && displayEl.classList.contains("is-waiting")) { startX = null; dx = 0; return; }
           startX = e.clientX; dx = 0;
         });
         window.addEventListener("pointermove", function (e) {
@@ -3465,6 +3792,7 @@
           var wasSounding = !!toneNodes;
           document.querySelectorAll(".segmented button[data-inst]").forEach(function (x) { x.classList.remove("active"); });
           b.classList.add("active");
+          syncInstLens();
           currentInstrument = b.dataset.inst;
           if (playingKey && playingKey.indexOf("midi:") === 0) stopTone(true);
           octaveShift = 0;
@@ -3479,30 +3807,81 @@
         });
       });
 
-      /* Arrasto da lente da barra de instrumento (o gesto do dock
-         do Apple Music): o dedo arrasta por cima da barra e a lente
-         ACOMPANHA o dedo — centrada nele, presa entre a primeira e
-         a última opção, com um leve ESTICAMENTO no meio do caminho
-         entre duas opções (o scaleX que floresce no meio do vão e
-         volta a 1 sobre cada centro) — e ao soltar ela encaixa na
-         opção mais perto e a SELECIONA pelo mesmo caminho do
-         clique (o handler acima: troca a classe .active, e a
-         posição de repouso da lente segue a classe via :has()).
-         Toque sem arrasto NÃO entra aqui: segue o clique normal
-         dos botões, como sempre. Depois de um arrasto, o clique
+      /* Larguras proporcionais da barra de instrumento (pedido do
+         Jonas): em francês e alemão a palavra do cromático
+         ("Chromatique"/"Chromatisch", 11 letras) não cabia no
+         terço igual dos demais. Agora cada botão recebe uma
+         parcela da barra PROPORCIONAL ao seu texto no idioma
+         vigente: o texto é medido num canvas com a fonte real do
+         botão (peso, tamanho e família do estilo computado), com
+         folga pra ampliação de 1,05 da opção ativa e respiro nas
+         laterais — e a parcela vira o flex-grow do botão (base 0).
+         Assim TODAS as palavras cabem sem corte e sem aperto em
+         qualquer um dos nove idiomas, e a barra, a lente e o
+         gesto continuam os mesmos. Chamado do applyI18n (montagem
+         e toda troca de idioma) e no redimensionar da janela. */
+      var instMeasureCtx = null;
+      function layoutInstBar() {
+        var seg = el("instSeg");
+        if (!seg) return;
+        var btns = seg.querySelectorAll("button[data-inst]");
+        if (!btns.length) return;
+        try {
+          if (!instMeasureCtx) instMeasureCtx = document.createElement("canvas").getContext("2d");
+          var cs = window.getComputedStyle(btns[0]);
+          instMeasureCtx.font = (cs.fontWeight || "600") + " " + (cs.fontSize || "15px") + " " + (cs.fontFamily || "sans-serif");
+          btns.forEach(function (b) {
+            var bcs = window.getComputedStyle(b);
+            var pad = (parseFloat(bcs.paddingLeft) || 0) + (parseFloat(bcs.paddingRight) || 0);
+            var w = instMeasureCtx.measureText(b.textContent || "").width;
+            b.style.flexGrow = Math.max(24, w * 1.12 + pad + 12).toFixed(1);
+            b.style.flexShrink = "1";
+            b.style.flexBasis = "0";
+          });
+        } catch (e) { /* sem medição: valem os terços iguais do CSS */ }
+        syncInstLens();
+      }
+      /* A lente da barra de instrumento pousa sobre a opção ativa
+         com a LARGURA DELA (as larguras agora variam): posição e
+         largura escritas inline a partir do offsetLeft/offsetWidth
+         reais do botão — o mesmo desenho e a mesma mola de sempre
+         (a transição do CSS anima transform e width juntos). */
+      function syncInstLens() {
+        var seg = el("instSeg");
+        if (!seg || !seg.clientWidth) return;
+        var lens = seg.querySelector(".seg-lens");
+        var active = seg.querySelector("button.active");
+        if (!lens || !active || !active.offsetWidth) return;
+        lens.style.width = active.offsetWidth + "px";
+        lens.style.transform = "translateX(" + (active.offsetLeft - 3) + "px)";
+      }
+      window.addEventListener("resize", function () { layoutInstBar(); });
+
+      /* Arrasto da lente das barras segmentadas com .seg-lens (o
+         gesto do dock do Apple Music): o dedo arrasta por cima da
+         barra e a lente ACOMPANHA o dedo — centrada nele, presa
+         entre o centro da primeira e o da última opção, com um
+         leve ESTICAMENTO no meio do caminho entre duas opções (o
+         scaleX que floresce no meio do vão e volta a 1 sobre cada
+         centro) — e ao soltar ela encaixa na opção mais perto e a
+         SELECIONA pelo mesmo caminho do clique (o handler de cada
+         barra: troca a classe .active e aplica a escolha). Toque
+         sem arrasto NÃO entra aqui: segue o clique normal dos
+         botões, como sempre. Depois de um arrasto, o clique
          natural que o navegador dispara ao soltar é engolido uma
          vez (listener em captura), pra não selecionar em dobro
          nem dobrar o clique da interface.
-         O MESMO mecanismo vale pra barra de TEMA dos Ajustes
-         (Claro | Escuro | Automático — pedido do Jonas): as duas
-         barras têm a mesma geometria (três opções de larguras
-         iguais, lente .seg-lens, repouso pela classe .active via
-         :has()), então attachSegStyleDrag é ligado nas duas, e a
-         seleção ao soltar cai no click() do botão — o caminho de
-         sempre de cada barra. */
+         A geometria é lida dos botões REAIS (offsetLeft/
+         offsetWidth de cada um, com interpolação de posição E de
+         largura entre os centros vizinhos): nas barras de opções
+         iguais (Tema e Notas dos Ajustes) o resultado é exatamente
+         o gesto de sempre; na de instrumento, cujas larguras são
+         proporcionais ao texto (ver layoutInstBar), a lente
+         acompanha cada opção com a largura dela — e o repouso
+         dela é reescrito pelo syncInstLens, não pelo :has(). */
       (function () {
         if (!window.PointerEvent) return;
-        function attachSegStyleDrag(seg, btns) {
+        function attachSegStyleDrag(seg, btns, variableLens) {
         if (!seg) return;
         var lens = seg.querySelector(".seg-lens");
         if (!lens || btns.length < 2) return;
@@ -3511,45 +3890,51 @@
         seg.addEventListener("pointerdown", function (e) {
           if (!e.isPrimary) return;
           if (e.pointerType === "mouse" && e.button !== 0) return;
-          var w = btns[0].offsetWidth;
+          var mets = btns.map(function (b) {
+            return { left: b.offsetLeft, width: b.offsetWidth, center: b.offsetLeft + b.offsetWidth / 2 };
+          });
           drag = {
             id: e.pointerId,
             left: seg.getBoundingClientRect().left,
-            w: w,
-            step: w + 2,
-            max: (btns.length - 1) * (w + 2),
+            mets: mets,
             startX: e.clientX,
             moved: false,
-            tx: 0,
+            idx: (function () { var c = 0; btns.forEach(function (b, i) { if (b.classList.contains("active")) c = i; }); return c; })(),
             curIdx: (function () { var c = 0; btns.forEach(function (b, i) { if (b.classList.contains("active")) c = i; }); return c; })()
           };
           try { seg.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o move segue pelo alvo */ }
         });
         seg.addEventListener("pointermove", function (e) {
           if (!drag || e.pointerId !== drag.id) return;
-          var tx = (e.clientX - drag.left - 3) - drag.w / 2;
-          if (tx < 0) tx = 0;
-          if (tx > drag.max) tx = drag.max;
           if (Math.abs(e.clientX - drag.startX) > 6) drag.moved = true;
           if (!drag.moved) return;
           seg.classList.add("dragging");
-          drag.tx = tx;
-          var pos = drag.step ? tx / drag.step : 0;
-          var frac = pos - Math.floor(pos);
-          var stretch = 1 + 0.09 * Math.sin(Math.PI * Math.min(1, Math.max(0, frac)));
-          lens.style.transform = "translateX(" + tx + "px) scaleX(" + stretch.toFixed(3) + ")";
-          var underI = Math.round(tx / drag.step);
-          if (underI < 0) underI = 0;
-          if (underI > btns.length - 1) underI = btns.length - 1;
+          var mets = drag.mets;
+          var x = e.clientX - drag.left;
+          var first = mets[0].center, last = mets[mets.length - 1].center;
+          if (x < first) x = first;
+          if (x > last) x = last;
+          var i = 0;
+          while (i < mets.length - 2 && x > mets[i + 1].center) i++;
+          var c0 = mets[i], c1 = mets[i + 1];
+          var frac = c1.center > c0.center ? (x - c0.center) / (c1.center - c0.center) : 0;
+          if (frac < 0) frac = 0;
+          if (frac > 1) frac = 1;
+          var leftEdge = c0.left + (c1.left - c0.left) * frac;
+          var wdt = c0.width + (c1.width - c0.width) * frac;
+          var stretch = 1 + 0.09 * Math.sin(Math.PI * frac);
+          if (variableLens) lens.style.width = wdt + "px";
+          lens.style.transform = "translateX(" + (leftEdge - 3) + "px) scaleX(" + stretch.toFixed(3) + ")";
+          var underI = frac >= 0.5 ? i + 1 : i;
+          drag.idx = underI;
           if (underI !== drag.curIdx) { drag.curIdx = underI; buzz(8); }
         });
         function endDrag(e, commit) {
           if (!drag || e.pointerId !== drag.id) return;
           var wasMoved = drag.moved;
-          var idx = drag.step ? Math.round(drag.tx / drag.step) : 0;
+          var idx = drag.idx;
           drag = null;
           seg.classList.remove("dragging");
-          lens.style.transform = "";
           if (commit && wasMoved) {
             if (idx < 0) idx = 0;
             if (idx > btns.length - 1) idx = btns.length - 1;
@@ -3558,6 +3943,8 @@
             suppressClick = true;
             setTimeout(function () { suppressClick = false; }, 350);
           }
+          if (variableLens) { lens.style.transform = ""; syncInstLens(); }
+          else lens.style.transform = "";
         }
         seg.addEventListener("pointerup", function (e) { endDrag(e, true); });
         seg.addEventListener("pointercancel", function (e) { endDrag(e, false); });
@@ -3569,9 +3956,11 @@
         }, true);
         }
         var instSegEl2 = el("instSeg");
-        if (instSegEl2) attachSegStyleDrag(instSegEl2, Array.prototype.slice.call(instSegEl2.querySelectorAll("button[data-inst]")));
+        if (instSegEl2) attachSegStyleDrag(instSegEl2, Array.prototype.slice.call(instSegEl2.querySelectorAll("button[data-inst]")), true);
         var themeSegEl2 = el("themeSeg");
-        if (themeSegEl2) attachSegStyleDrag(themeSegEl2, Array.prototype.slice.call(themeSegEl2.querySelectorAll("button[data-theme-val]")));
+        if (themeSegEl2) attachSegStyleDrag(themeSegEl2, Array.prototype.slice.call(themeSegEl2.querySelectorAll("button[data-theme-val]")), false);
+        var notesSegEl2 = el("notesSeg");
+        if (notesSegEl2) attachSegStyleDrag(notesSegEl2, Array.prototype.slice.call(notesSegEl2.querySelectorAll("button[data-notes-val]")), false);
       })();
 
       /* ================= Calibração A4 ================= */
@@ -3654,6 +4043,7 @@
            ficam estáveis durante todo o arrasto, e ao soltar já
            estão com o valor final, sem nenhuma atualização extra. */
         updateStringFrequencies();
+        syncQuickA();
         if (toneNodes && playingKey && playingKey.indexOf("midi:") === 0) {
           var m = Number(playingKey.split(":")[1]);
           // Reafina o tom que já toca, sem parar/recomeçar: startTone
@@ -3965,8 +4355,11 @@
 
       function setDisplayIdle() {
         if (displayEl) displayEl.classList.remove("is-waiting");
+        syncChoiceCard();
+        layoutInstBar(); // a barra pode ter mudado de idioma com ela escondida (Ajustes): a lente pousa certa ao entrar
         reportKommaMode(); // saiu da espera: o modo passa a ser o da tela vigente (afinador, metrônomo ou ajustes)
         noteShown = false;
+        lastDisplayMidi = -1;
         resetHaptics();
         noteLetter.textContent = "–";
         noteLetter.className = "note-letter idle";
@@ -3989,11 +4382,14 @@
       function setWaitingInvite() {
         setDisplayIdle();
         if (displayEl) displayEl.classList.add("is-waiting");
+        syncChoiceCard();
+        layoutInstBar();
         reportKommaMode(); // a tela de escolha é o modo "choice" (ou "settings", se os Ajustes estiverem abertos por cima dela)
       }
 
       function updateDisplay(freq) {
         if (displayEl) displayEl.classList.remove("is-waiting");
+        syncChoiceCard();
         noteShown = true;
         var mf = midiFloatFromFreq(freq);
         var midi = Math.round(mf);
@@ -4017,6 +4413,7 @@
           needleLockOn = false;
         }
 
+        lastDisplayMidi = midi;
         var p = noteParts(midi);
         noteLetter.innerHTML = p.letter + "<small>" + p.octave + "</small>";
         var absC = Math.abs(displayCents);
@@ -7008,6 +7405,9 @@
           var v = b.dataset.langVal;
           b.classList.toggle("active", v === "auto" ? !settings.lang : v === settings.lang);
         });
+        document.querySelectorAll("#notesSeg button[data-notes-val]").forEach(function (b) {
+          b.classList.toggle("active", b.dataset.notesVal === (settings.notes === "solfege" ? "solfege" : "letters"));
+        });
         // A lente da barra de idioma pousa sobre a opção vigente
         // (v91): syncSettingsUI roda na abertura dos Ajustes, a
         // cada troca de idioma e no Redefinir — os três momentos
@@ -7064,6 +7464,14 @@
           lg.setAttribute("aria-label", T.language);
           var autoChip = lg.querySelector('button[data-lang-val="auto"]');
           if (autoChip) autoChip.textContent = T.langAuto;
+        }
+        t = el("notesLabel"); if (t) t.textContent = T.notes;
+        var nseg = el("notesSeg");
+        if (nseg) {
+          nseg.setAttribute("aria-label", T.notes);
+          nseg.querySelectorAll("button[data-notes-val]").forEach(function (b) {
+            b.textContent = b.dataset.notesVal === "solfege" ? T.notesSolfege : T.notesLetters;
+          });
         }
         t = el("settingsReset"); if (t) t.textContent = T.resetSettings;
         t = el("settingsCredit"); if (t) t.textContent = T.credit;
@@ -7305,6 +7713,21 @@
         syncSettingsUI();
         playUiClick();
       });
+      // Notas: um toque troca a leitura das notas (Letras ou
+      // Solfejo) e salva na hora, como os demais ajustes — os
+      // cartões de corda redesenham e o nome grande do visor,
+      // se houver nota na tela, acompanha (noteParts é a fonte
+      // única dos três lugares: visor, cartões e anúncios).
+      document.querySelectorAll("#notesSeg button[data-notes-val]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          settings.notes = b.dataset.notesVal === "solfege" ? "solfege" : "letters";
+          saveSettings();
+          syncSettingsUI();
+          renderStrings(0);
+          refreshNoteDisplay();
+          playUiClick();
+        });
+      });
       // Idioma: trocar aplica NA HORA — rótulos, cartões, barras e
       // os rótulos do dock são reaplicados no idioma novo, sem
       // recarregar nada. Automático volta a seguir o aparelho.
@@ -7315,7 +7738,7 @@
         if (eff !== LANG) {
           LANG = eff;
           T = I18N[LANG];
-          LOCALE = LANG === "pt" ? "pt-BR" : LANG;
+          LOCALE = LANG === "pt" ? "pt-BR" : LANG === "zh" ? "zh-CN" : LANG;
           document.documentElement.lang = LOCALE;
           window.__kommaLang = LANG;
         }
@@ -7327,6 +7750,7 @@
         notifyKommaRotulos();
         applyI18n();
         renderStrings(0);
+        refreshNoteDisplay();
         renderMetroAll();
         var av = el("a4Value");
         if (av) av.textContent = a4.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
@@ -7511,6 +7935,7 @@
         settings.theme = "";
         settings.vibration = true;
         settings.sound = true;
+        settings.notes = "letters";
         applyThemeChoice();
         setLanguage("");
         syncSettingsUI();
@@ -7524,6 +7949,33 @@
       // O pedido vem ANTES do click: tocar o som primeiro criaria/
       // retomaria o AudioContext antes do getUserMedia — a ordem que
       // a correção de 2026-12-11 eliminou de todos os caminhos.
+      // Lá rápido (tela de escolha): tocar numa frequência abre
+      // o afinador já com aquele Lá — pelo destino "la"
+      // (window.__kommaAbrirDestino, o mesmo gancho dos widgets),
+      // que define o Lá pelo setA4 (o caminho do slider: número,
+      // posição do slider, frequências das cordas e reafinação
+      // do tom) e entra no afinador pelo cartão do diapasão, com
+      // o pedido de microfone no primeiro toque e a reativação
+      // da captura mantida — o mesmo fluxo de entrada de sempre.
+      // E TOCA O LÁ NA HORA (pedido do Jonas): o tom de
+      // referência daquela frequência, pelo mesmo motor dos
+      // cartões de corda (startTone, com a chave do Lá 4 —
+      // "midi:69" —, que acende a corda Lá onde ela existe e se
+      // comporta igual ao toque nela: visor no tom, microfone
+      // liberado durante o tom e rearmado ao parar). A ORDEM
+      // importa: o destino sai PRIMEIRO (o pedido do microfone
+      // dentro dele) e o tom vem depois, no mesmo gesto — a
+      // mesma ordem dos toques nas cordas e do aviso do
+      // microfone (tocar som antes do getUserMedia é a ordem
+      // que a correção de 2026-12-11 eliminou).
+      document.querySelectorAll(".qa-btn").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var f = Number(b.dataset.a4);
+          window.__kommaAbrirDestino("la", f);
+          startTone(f, "midi:69");
+        });
+      });
+      syncQuickA();
       el("micNotice").addEventListener("click", function () { startListening(true); playUiClick(); });
       // Ícones do estado de espera. O METRÔNOMO abre a tela do
       // metrônomo (ver openMetronome): o toque nele é interceptado
