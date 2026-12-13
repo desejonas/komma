@@ -748,47 +748,35 @@
         color: var(--text);
       }
       .display.is-waiting .waiting-choice { display: flex; }
-      /* CANTO SUPERIOR DIREITO SEM ALVO DE TOQUE NA ESCOLHA
-         (correção do Jonas, 2026-12-13 — substitui a zona morta
-         da v115): na tela inicial, esse canto — a caixa de 44×44
-         dos botões-gêmeos (topo 10px, 12px da direita) — NÃO tem
-         botão nenhum no app: a engrenagem só existe na web
-         aberta (fora do layout e da hit-testing sem a classe
-         web-open, ver .gear-btn) e o botão de modo some na
-         espera (display: none, ver .mode-btn). A v115 cobria o
-         canto com um pseudo-elemento invisível que ENGOLIA o
-         toque (a "zona morta") — mas ele era, ele mesmo, uma
-         área tocável invisível sobre o canto (o "botão
-         fantasma"): capturava o toque sem existir visualmente.
-         Agora NÃO há camada nenhuma sobre o canto: quem perde
-         o canto é o PRÓPRIO botão da metade, cuja área de
-         toque é RECORTADA por clip-path (a hit-testing segue
-         o clip-path: o pedaço recortado não recebe toque, e o
-         botão é transparente com o ícone no centro da metade,
-         então o recorte não muda nada do que se vê). O recorte
-         cobre a caixa do canto com folga (56px a partir da
-         direita, 54px a partir do topo, até as bordas do
-         botão). No celular (metades lado a lado), o canto é do
-         botão da DIREITA (o metrônomo, último da camada); no
-         desktop (metades empilhadas), é do botão de CIMA (o
-         diapasão, primeiro da camada) — a troca mora na media
-         query de desktop, junto da direção da camada. O toque
-         que cai no recorte atravessa o botão e pousa na
-         própria camada de espera — e o handler global de
-         pointerdown POUPA a camada (ver o script): o toque no
-         canto não arma o microfone, não retoma áudio, não
-         abre nada. Canto vazio de verdade, sem fantasma. */
-      .waiting-btn:last-child {
-        clip-path: polygon(0 0, calc(100% - 56px) 0, calc(100% - 56px) 54px, 100% 54px, 100% 100%, 0 100%);
-      }
-      /* Cada botão ocupa exatamente a SUA metade do cartão (flex: 1)
-         e centra o ícone dentro dela: no celular, metade esquerda e
-         metade direita; no desktop, metade de cima e metade de baixo.
-         A área de toque acompanha a metade inteira, não só o ícone. */
-      .waiting-btn {
-        background: transparent; border: none; padding: 10px; margin: 0;
-        color: var(--text); cursor: pointer; font-family: inherit;
+      /* TOQUE SÓ NA CAIXA DO SÍMBOLO NA ESCOLHA (correção do
+         Jonas, VP133 — substitui o recorte por clip-path da
+         v120): na tela de escolha, os ÚNICOS alvos de toque do
+         cartão são as caixas dos dois glifos. Cada .waiting-btn
+         é SÓ a caixa do símbolo (o tamanho do glifo no contexto:
+         78px na regra base, 116px no desktop, 62px na paisagem
+         compacta), centrada na sua metade por uma .waiting-cell
+         que ocupa a metade de sempre no layout mas está FORA
+         da hit-testing (pointer-events: none): o toque que cai
+         fora do glifo atravessa a célula e pousa na própria
+         camada .waiting-choice, cujo toque o handler global de
+         pointerdown já trata como NULO (não arma a escuta, não
+         retoma áudio, não abre nada). Isso vale também pro
+         canto superior direito: sem botão cobrindo o canto, não
+         há o que recortar — o canto é só a camada de espera, de
+         toque nulo. Visualmente nada muda: posição, tamanho e
+         relevo dos glifos são os mesmos de antes. */
+      .waiting-cell {
         flex: 1 1 0; min-width: 0; min-height: 0;
+        display: flex; align-items: center; justify-content: center;
+        pointer-events: none;
+      }
+      /* O botão é só a caixa do símbolo: a área de toque é
+         exatamente essa caixa, nem um pixel a mais. */
+      .waiting-btn {
+        background: transparent; border: none; padding: 0; margin: 0;
+        color: var(--text); cursor: pointer; font-family: inherit;
+        flex: 0 0 auto; width: 78px; height: 78px;
+        pointer-events: auto;
         display: flex; align-items: center; justify-content: center;
         line-height: 0;
         /* Animação de aperto dos botões de MODO (v39): afundar rápido
@@ -799,7 +787,7 @@
            MESMA animação de afundar (ver .string-btn:active). */
         transition: transform .12s ease, opacity .12s ease;
       }
-      .waiting-btn svg { width: 78px; height: 78px; display: block; }
+      .waiting-btn svg { width: 78px; height: 78px; display: block; pointer-events: none; }
       .waiting-btn:active { opacity: 0.65; transform: scale(0.94); }
       .display.is-waiting .note-row,
       .display.is-waiting .freq-row,
@@ -1813,13 +1801,10 @@
            ícones de espera empilham na VERTICAL — diapasão (afinador)
            em cima, metrônomo embaixo, na ordem do DOM. */
         .waiting-choice { flex-direction: column; }
-        /* Com as metades empilhadas, o canto superior direito do
-           visor passa a ser do botão de CIMA (o diapasão, primeiro
-           da camada): o recorte de hit-testing do canto (ver a
-           regra base dos .waiting-btn) migra pra ele, e o botão
-           de baixo volta a receber toque na metade inteira. */
-        .waiting-btn:last-child { clip-path: none; }
-        .waiting-btn:first-child { clip-path: polygon(0 0, calc(100% - 56px) 0, calc(100% - 56px) 54px, 100% 54px, 100% 100%, 0 100%); }
+        /* Com as metades empilhadas, as células continuam ocupando
+           cada uma a sua metade; só a caixa do botão (e o glifo)
+           cresce pra 116px, acompanhando a escala do desktop. */
+        .waiting-btn { width: 116px; height: 116px; }
         .waiting-btn svg { width: 116px; height: 116px; }
         /* Glifos maiores no desktop (116px): o padrão dos símbolos
            acompanha a escala — espessura 8/64 × 116 e quebra-canto
@@ -1922,6 +1907,7 @@
         .meter { margin: 14px 2px 2px; }
         .meter-track { height: 26px; border-radius: var(--symbol-round); }
         .meter-labels { font-size: 10.5px; margin-top: 3px; }
+        .waiting-btn { width: 62px; height: 62px; }
         .waiting-btn svg { width: 62px; height: 62px; }
         .mic-notice { font-size: 11.8px; padding: 7px 10px; left: 8px; right: 8px; bottom: 8px; }
 
@@ -3649,12 +3635,16 @@
           <svg class="gear-icon" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M 85.6 35.3 A 38.5 38.5 0 0 1 87.5 41.3 L 97.3 42.1 A 48.0 48.0 0 0 1 97.3 57.9 L 87.5 58.7 A 38.5 38.5 0 0 1 85.6 64.7 A 38.5 38.5 0 0 1 82.6 70.4 L 89.1 77.9 A 48.0 48.0 0 0 1 77.9 89.1 L 70.4 82.6 A 38.5 38.5 0 0 1 64.7 85.6 A 38.5 38.5 0 0 1 58.7 87.5 L 57.9 97.3 A 48.0 48.0 0 0 1 42.1 97.3 L 41.3 87.5 A 38.5 38.5 0 0 1 35.3 85.6 A 38.5 38.5 0 0 1 29.6 82.6 L 22.1 89.1 A 48.0 48.0 0 0 1 10.9 77.9 L 17.4 70.4 A 38.5 38.5 0 0 1 14.4 64.7 A 38.5 38.5 0 0 1 12.5 58.7 L 2.7 57.9 A 48.0 48.0 0 0 1 2.7 42.1 L 12.5 41.3 A 38.5 38.5 0 0 1 14.4 35.3 A 38.5 38.5 0 0 1 17.4 29.6 L 10.9 22.1 A 48.0 48.0 0 0 1 22.1 10.9 L 29.6 17.4 A 38.5 38.5 0 0 1 35.3 14.4 A 38.5 38.5 0 0 1 41.3 12.5 L 42.1 2.7 A 48.0 48.0 0 0 1 57.9 2.7 L 58.7 12.5 A 38.5 38.5 0 0 1 64.7 14.4 A 38.5 38.5 0 0 1 70.4 17.4 L 77.9 10.9 A 48.0 48.0 0 0 1 89.1 22.1 L 82.6 29.6 A 38.5 38.5 0 0 1 85.6 35.3 Z M 32.5 50.0 A 17.5 17.5 0 1 0 67.5 50.0 A 17.5 17.5 0 1 0 32.5 50.0 Z"/></svg>
         </button>
         <div class="waiting-choice">
-          <button type="button" class="waiting-btn" id="waitTunerBtn" aria-label="Afinador">
-            <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 12.5 L20 41.5 Q20 44 22.5 44 L25.5 44 Q28 44 28 46.5 L28 50.5 Q28 53 30.5 53 L33.5 53 Q36 53 36 50.5 L36 46.5 Q36 44 38.5 44 L41.5 44 Q44 44 44 41.5 L44 12.5 Q44 10 41.5 10 L38.5 10 Q36 10 36 12.5 L36 33.5 Q36 36 33.5 36 L30.5 36 Q28 36 28 33.5 L28 12.5 Q28 10 25.5 10 L22.5 10 Q20 10 20 12.5 Z" fill="currentColor"/></svg>
-          </button>
-          <button type="button" class="waiting-btn" id="waitMetroBtn" aria-label="Metrônomo">
-            <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M29.48 11 L34.52 11 Q37.02 11 37.7 13.4 L48.32 50.6 Q49 53 46.5 53 L17.5 53 Q15 53 15.68 50.6 L26.3 13.4 Q26.98 11 29.48 11 Z M31.9 19 L32.1 19 Q33.02 19 33.52 21.45 L37.89 42.55 Q38.4 45 35.9 45 L28.1 45 Q25.6 45 26.11 42.55 L30.48 21.45 Q30.98 19 31.9 19 Z"/></svg>
-          </button>
+          <div class="waiting-cell">
+            <button type="button" class="waiting-btn" id="waitTunerBtn" aria-label="Afinador">
+              <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 12.5 L20 41.5 Q20 44 22.5 44 L25.5 44 Q28 44 28 46.5 L28 50.5 Q28 53 30.5 53 L33.5 53 Q36 53 36 50.5 L36 46.5 Q36 44 38.5 44 L41.5 44 Q44 44 44 41.5 L44 12.5 Q44 10 41.5 10 L38.5 10 Q36 10 36 12.5 L36 33.5 Q36 36 33.5 36 L30.5 36 Q28 36 28 33.5 L28 12.5 Q28 10 25.5 10 L22.5 10 Q20 10 20 12.5 Z" fill="currentColor"/></svg>
+            </button>
+          </div>
+          <div class="waiting-cell">
+            <button type="button" class="waiting-btn" id="waitMetroBtn" aria-label="Metrônomo">
+              <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M29.48 11 L34.52 11 Q37.02 11 37.7 13.4 L48.32 50.6 Q49 53 46.5 53 L17.5 53 Q15 53 15.68 50.6 L26.3 13.4 Q26.98 11 29.48 11 Z M31.9 19 L32.1 19 Q33.02 19 33.52 21.45 L37.89 42.55 Q38.4 45 35.9 45 L28.1 45 Q25.6 45 26.11 42.55 L30.48 21.45 Q30.98 19 31.9 19 Z"/></svg>
+            </button>
+          </div>
         </div>
         <div class="note-row">
           <div class="note-letter idle" id="noteLetter">–</div>
@@ -4678,7 +4668,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "132";
+      var kommaPageVersionNum = "133";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -8456,14 +8446,16 @@
         // direto do próprio botão, com o getUserMedia como primeira
         // e única operação inicial (ver waitTunerBtn no fim).
         if (t && t.closest && t.closest("#waitTunerBtn")) return;
-        // CANTO SEM ALVO DA ESCOLHA (correção do Jonas): o toque
-        // que cai no recorte do canto superior direito (ver o
-        // clip-path dos .waiting-btn no CSS) atravessa o botão da
-        // metade e pousa na PRÓPRIA camada de espera — alvo é a
-        // .waiting-choice, não um botão. Esse toque é NULO por
-        // decisão: não arma a escuta, não retoma áudio, não abre
-        // nada — o canto da tela inicial no app não tem alvo de
-        // toque nenhum, nem invisível.
+        // TOQUE FORA DOS GLIFOS É NULO (correção do Jonas, VP133):
+        // na tela de escolha, só as caixas dos dois glifos têm
+        // alvo de toque — os .waiting-btn são só essas caixas e
+        // as .waiting-cell que centram cada botão estão fora da
+        // hit-testing (pointer-events: none no CSS). Todo o
+        // resto do cartão — inclusive o canto superior direito —
+        // é a PRÓPRIA camada de espera: o toque fora dos glifos
+        // atravessa a célula e pousa na .waiting-choice, não num
+        // botão. Esse toque é NULO por decisão: não arma a
+        // escuta, não retoma áudio, não abre nada.
         if (t && t.classList && t.classList.contains("waiting-choice")) return;
         if (micPausedByLeave && document.visibilityState === "visible") resumeListeningAfterLeave();
         // Primeiro toque na página (e qualquer toque com a escuta caída
