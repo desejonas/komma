@@ -396,7 +396,10 @@
            e sutil, ~120 ms — ver também .waiting-btn. */
         transition: transform .12s ease, background .15s ease, color .15s ease;
       }
-      .mode-btn:active { transform: scale(0.92); background: var(--blue); color: var(--text); }
+      /* Sem círculo azul ao apertar (pedido do Jonas): o retorno do
+         toque é só o afundar (escala) — nenhum fundo azul piscando
+         atrás do glifo, como nos demais botões do app. */
+      .mode-btn:active { transform: scale(0.92); }
       .mode-btn svg { width: 36.6px; height: 36.6px; display: block; }
       .display.is-waiting .mode-btn { display: none; }
       .note-row { display: flex; align-items: baseline; justify-content: center; gap: 6px; }
@@ -1534,9 +1537,9 @@
         <section class="glass card metro-options" aria-label="Subdivisão e fórmula de compasso">
           <div class="sub-bar" id="subBar" role="group" aria-label="Subdivisão"></div>
           <div class="sig-bar" role="group" aria-label="Fórmula de compasso">
-            <div class="sig-group nums" id="sigNumsBar"></div>
+            <div class="sig-group nums" id="sigNumsBar" role="group" aria-label="Quantidade de tempos"></div>
             <span class="sig-slash" aria-hidden="true">/</span>
-            <div class="sig-group dens" id="sigDensBar"></div>
+            <div class="sig-group dens" id="sigDensBar" role="group" aria-label="Unidade de tempo"></div>
           </div>
         </section>
         </div>
@@ -1589,6 +1592,7 @@
           bpmAria: "Ajuste fino do andamento", bpmDown: "Diminuir o andamento — segure para repetir", bpmUp: "Aumentar o andamento — segure para repetir",
           beatsAria: "Batidas do compasso — toque num segmento de uma batida para selecionar a força do acento dela",
           subAndSig: "Subdivisão e fórmula de compasso", subdivision: "Subdivisão", sig: "Fórmula de compasso",
+          sigNum: "Quantidade de tempos", sigDen: "Unidade de tempo", unitFigures: { 2: "mínima", 4: "semínima", 8: "colcheia", 16: "semicolcheia" },
           dialTap: "TOQUE PARA MARCAR O TEMPO", dialTurn: "GIRE PARA AJUSTAR",
           stringsTap: "Cordas · toque para ouvir o tom", notesTap: "Notas · toque para ouvir o tom",
           subdivNames: ["Semínima", "Duas colcheias", "Pausa e colcheia", "Tercina", "Tercina com pausa no início", "Tercina com pausa no meio", "Tercina com pausa no fim", "Quatro semicolcheias"],
@@ -1616,6 +1620,7 @@
           bpmAria: "Fine tempo adjustment", bpmDown: "Decrease tempo — hold to repeat", bpmUp: "Increase tempo — hold to repeat",
           beatsAria: "Beats of the measure — tap a segment of a beat to select its accent strength",
           subAndSig: "Subdivision and time signature", subdivision: "Subdivision", sig: "Time signature",
+          sigNum: "Beats per measure", sigDen: "Time unit", unitFigures: { 2: "half note", 4: "quarter note", 8: "eighth note", 16: "sixteenth note" },
           dialTap: "TAP TO SET THE TEMPO", dialTurn: "TURN TO ADJUST",
           stringsTap: "Strings · tap to hear the tone", notesTap: "Notes · tap to hear the tone",
           subdivNames: ["Quarter note", "Two eighth notes", "Rest and eighth note", "Triplet", "Triplet with rest first", "Triplet with rest in the middle", "Triplet with rest at the end", "Four sixteenth notes"],
@@ -1643,6 +1648,7 @@
           bpmAria: "Ajuste fino del tempo", bpmDown: "Disminuir el tempo — mantén para repetir", bpmUp: "Aumentar el tempo — mantén para repetir",
           beatsAria: "Tiempos del compás — toca un segmento de un tiempo para seleccionar la fuerza de su acento",
           subAndSig: "Subdivisión y compás", subdivision: "Subdivisión", sig: "Compás",
+          sigNum: "Número de tiempos", sigDen: "Unidad de tiempo", unitFigures: { 2: "blanca", 4: "negra", 8: "corchea", 16: "semicorchea" },
           dialTap: "TOCA PARA MARCAR EL TIEMPO", dialTurn: "GIRA PARA AJUSTAR",
           stringsTap: "Cuerdas · toca para oír el tono", notesTap: "Notas · toca para oír el tono",
           subdivNames: ["Negra", "Dos corcheas", "Silencio y corchea", "Tresillo", "Tresillo con silencio al inicio", "Tresillo con silencio en el medio", "Tresillo con silencio al final", "Cuatro semicorcheas"],
@@ -1670,6 +1676,7 @@
           bpmAria: "Réglage fin du tempo", bpmDown: "Diminuer le tempo — maintenir pour répéter", bpmUp: "Augmenter le tempo — maintenir pour répéter",
           beatsAria: "Temps de la mesure — touchez un segment d'un temps pour choisir la force de son accent",
           subAndSig: "Subdivision et mesure", subdivision: "Subdivision", sig: "Mesure",
+          sigNum: "Nombre de temps", sigDen: "Unité de temps", unitFigures: { 2: "blanche", 4: "noire", 8: "croche", 16: "double-croche" },
           dialTap: "TOUCHEZ POUR BATTRE LE TEMPO", dialTurn: "TOURNEZ POUR RÉGLER",
           stringsTap: "Cordes · touchez pour entendre le son", notesTap: "Notes · touchez pour entendre le son",
           subdivNames: ["Noire", "Deux croches", "Silence et croche", "Triolet", "Triolet avec silence au début", "Triolet avec silence au milieu", "Triolet avec silence à la fin", "Quatre doubles-croches"],
@@ -1697,6 +1704,7 @@
           bpmAria: "Feineinstellung des Tempos", bpmDown: "Tempo verringern — halten zum Wiederholen", bpmUp: "Tempo erhöhen — halten zum Wiederholen",
           beatsAria: "Schläge des Takts — tippen Sie auf ein Segment eines Schlags, um seine Akzentstärke zu wählen",
           subAndSig: "Unterteilung und Taktart", subdivision: "Unterteilung", sig: "Taktart",
+          sigNum: "Schlaganzahl", sigDen: "Zählzeit", unitFigures: { 2: "Halbe Note", 4: "Viertelnote", 8: "Achtelnote", 16: "Sechzehntelnote" },
           dialTap: "TIPPEN ZUM TEMPO MARKIEREN", dialTurn: "DREHEN ZUM EINSTELLEN",
           stringsTap: "Saiten · tippen, um den Ton zu hören", notesTap: "Noten · tippen, um den Ton zu hören",
           subdivNames: ["Viertelnote", "Zwei Achtelnoten", "Pause und Achtelnote", "Triole", "Triole mit Pause am Anfang", "Triole mit Pause in der Mitte", "Triole mit Pause am Ende", "Vier Sechzehntelnoten"],
@@ -1724,6 +1732,7 @@
           bpmAria: "Regolazione fine del tempo", bpmDown: "Diminuire il tempo — tieni premuto per ripetere", bpmUp: "Aumentare il tempo — tieni premuto per ripetere",
           beatsAria: "Battiti della misura — tocca un segmento di un battito per selezionare la forza del suo accento",
           subAndSig: "Suddivisione e tempo in chiave", subdivision: "Suddivisione", sig: "Tempo in chiave",
+          sigNum: "Numero di tempi", sigDen: "Unità di tempo", unitFigures: { 2: "minima", 4: "semiminima", 8: "croma", 16: "semicroma" },
           dialTap: "TOCCA PER SEGNARE IL TEMPO", dialTurn: "GIRA PER REGOLARE",
           stringsTap: "Corde · tocca per sentire il tono", notesTap: "Note · tocca per sentire il tono",
           subdivNames: ["Semiminima", "Due crome", "Pausa e croma", "Terzina", "Terzina con pausa all'inizio", "Terzina con pausa nel mezzo", "Terzina con pausa alla fine", "Quattro semicrome"],
@@ -1749,21 +1758,19 @@
         if (LANG === "it") return "Battito " + idx + ": accento " + lvlName + " — tocca un segmento per selezionare la forza dell'accento";
         return "Batida " + idx + ": acento " + lvlName + " — toque num segmento para selecionar a força do acento";
       }
+      /* Terminologia da fórmula de compasso (correção do Jonas):
+         o número de CIMA é a QUANTIDADE DE TEMPOS e o de BAIXO é a
+         UNIDADE DE TEMPO (a figura que vale um tempo) — os rótulos
+         acessíveis dos itens usam esses nomes (T.sigNum / T.sigDen),
+         nunca termos genéricos como "número de cima/baixo". */
       function beatsPerMeasure(v) {
-        if (LANG === "en") return v + (v === 1 ? " beat per measure" : " beats per measure");
-        if (LANG === "es") return v + (v === 1 ? " tiempo por compás" : " tiempos por compás");
-        if (LANG === "fr") return v + (v === 1 ? " temps par mesure" : " temps par mesure");
-        if (LANG === "de") return v + (v === 1 ? " Schlag pro Takt" : " Schläge pro Takt");
-        if (LANG === "it") return v + (v === 1 ? " battito per misura" : " battiti per misura");
-        return v + (v === 1 ? " batida por compasso" : " batidas por compasso");
+        var sep = LANG === "fr" ? " : " : ": ";
+        return T.sigNum + sep + v;
       }
       function beatUnit(v) {
-        if (LANG === "en") return "Beat unit: " + v;
-        if (LANG === "es") return "Figura del tiempo: " + v;
-        if (LANG === "fr") return "Figure du temps : " + v;
-        if (LANG === "de") return "Schlagfigur: " + v;
-        if (LANG === "it") return "Figura del battito: " + v;
-        return "Figura da batida: " + v;
+        var sep = LANG === "fr" ? " : " : ": ";
+        var fig = T.unitFigures ? T.unitFigures[v] : "";
+        return T.sigDen + sep + v + (fig ? " (" + fig + ")" : "");
       }
       function attemptsText(n, secsStr) {
         if (LANG === "en") return n + (n === 1 ? " attempt in " : " attempts in ") + secsStr + " s";
@@ -1902,6 +1909,8 @@
         var metroOpts = document.querySelector(".metro-options"); if (metroOpts) metroOpts.setAttribute("aria-label", T.subAndSig);
         el("subBar").setAttribute("aria-label", T.subdivision);
         var sigBarEl = document.querySelector(".sig-bar"); if (sigBarEl) sigBarEl.setAttribute("aria-label", T.sig);
+        el("sigNumsBar").setAttribute("aria-label", T.sigNum);
+        el("sigDensBar").setAttribute("aria-label", T.sigDen);
       }
       applyI18n();
 
@@ -5404,9 +5413,9 @@
         renderSigBar();
         renderBeats();
       }
-      /* Fórmula de compasso DIRETA na barra de opções: numerador
-         1–8 e denominador 2/4/8/16, selecionáveis por toque, sem
-         folha. */
+      /* Fórmula de compasso DIRETA na barra de opções: quantidade
+         de tempos 1–8 e unidade de tempo 2/4/8/16, selecionáveis
+         por toque, sem folha. */
       function renderSigBar() {
         var nums = el("sigNumsBar"), dens = el("sigDensBar");
         nums.innerHTML = "";
