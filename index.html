@@ -1720,8 +1720,9 @@
          paisagem, onde o main é grade de duas colunas, o modo
          ajustes funde as áreas: a coluna lateral ocupa a grade
          inteira e o painel fica com a tela toda. O rodapé
-         (Instagram + crédito) segue discreto no fim, colado pela
-         margem automática. */
+         (Instagram + crédito) fica CENTRADO no espaço livre
+         abaixo do último cartão, pelas margens automáticas dos
+         dois lados (ver .settings-footer). */
       main.settings-mode .tuner-zone { display: none; }
       .settings-screen { display: contents; }
       .settings-screen[hidden] { display: none; }
@@ -2013,9 +2014,16 @@
          Instagram e o crédito é MENOR: o crédito sobe 10px por
          margin-top negativo (ver .settings-credit), então as
          duas linhas de baixo ficam mais próximas uma da outra
-         sem mover nenhuma das duas linhas de cima. */
+         sem mover nenhuma das duas linhas de cima.
+         POSIÇÃO (pedido do Jonas): o bloco inteiro fica
+         CENTRADO no espaço livre abaixo do último cartão (o
+         Redefinir ajustes) — as margens automáticas em cima E
+         embaixo dividem a sobra da coluna em duas metades
+         iguais, então a assinatura senta no meio do espaço
+         preto que resta da página, sem colar no fim da página
+         nem logo abaixo do cartão. */
       .settings-footer {
-        margin-top: auto; padding-top: 6px;
+        margin-top: auto; margin-bottom: auto; padding-top: 6px;
         display: flex; flex-direction: column; align-items: center; gap: 9px;
       }
       /* Assinatura KOMMA do rodapé: a palavra como na capa do PDF
@@ -2367,21 +2375,19 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.1 4.8 L8.4 12 L15.1 19.2" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <div class="settings-title" id="settingsTitle">Ajustes</div>
-          <!-- CADA SEÇÃO NO SEU PRÓPRIO CARTÃO (pedido do Jonas):
-               Tema, Vibração, Idioma, Som e Redefinir, um grupo
-               por seção, todos com o mesmo vão de 11px entre si. -->
-          <!-- Grupo: Tema, com a barra segmentada sob o rótulo. -->
+          <!-- Grupo: Som — o interruptor "Clique dos toques"
+               liga/desliga SÓ o clique da interface (playUiClick);
+               a batida do metrônomo, os tons do afinador e os
+               demais sons NÃO passam por ele. -->
           <div class="settings-group">
             <div class="settings-item">
               <div class="settings-line">
-                <span class="settings-icon settings-icon-theme" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#ffffff" fill-rule="evenodd" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 1.8v14.4a7.2 7.2 0 0 1 0-14.4z"/></svg></span>
-                <span class="settings-label" id="themeLabel">Tema</span>
-              </div>
-              <div class="segmented seg-theme" id="themeSeg" role="group" aria-label="Tema">
-                <span class="seg-lens" aria-hidden="true"></span>
-                <button type="button" data-theme-val="light">Claro</button>
-                <button type="button" data-theme-val="dark">Escuro</button>
-                <button type="button" data-theme-val="auto" class="active">Automático</button>
+                <span class="settings-icon settings-icon-sound" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.2v5.6h3.4L12 18.6V5.4L7.4 9.2H4z" fill="#ffffff" stroke="none"/><path d="M15.2 9.3a3.9 3.9 0 0 1 0 5.4"/><path d="M17.7 6.9a7.3 7.3 0 0 1 0 10.2"/></svg></span>
+                <div class="settings-row-text">
+                  <div class="settings-row-title" id="soundLabel">Som</div>
+                  <div class="settings-sub" id="soundSub">Clique dos toques</div>
+                </div>
+                <button type="button" class="switch-btn" id="soundSwitch" role="switch" aria-checked="true" aria-label="Clique dos toques"><span class="switch-knob" aria-hidden="true"></span></button>
               </div>
             </div>
           </div>
@@ -2395,6 +2401,43 @@
                   <div class="settings-sub" id="vibrationSub">Feedback tátil</div>
                 </div>
                 <button type="button" class="switch-btn" id="vibrationSwitch" role="switch" aria-checked="true" aria-label="Vibração"><span class="switch-knob" aria-hidden="true"></span></button>
+              </div>
+            </div>
+          </div>
+          <!-- Grupo: Notas — a leitura das notas do afinador:
+               Letras (o padrão, o sistema de letras de sempre,
+               com a convenção alemã H/B no Deutsch) ou Solfejo
+               (as sílabas do idioma atual). A escolha persiste
+               como os demais ajustes. -->
+          <div class="settings-group">
+            <div class="settings-item">
+              <div class="settings-line">
+                <span class="settings-icon settings-icon-notes" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#ffffff" d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></span>
+                <span class="settings-label" id="notesLabel">Notas</span>
+              </div>
+              <div class="segmented seg-notes" id="notesSeg" role="group" aria-label="Notas">
+                <span class="seg-lens" aria-hidden="true"></span>
+                <button type="button" data-notes-val="letters" class="active">Letras</button>
+                <button type="button" data-notes-val="solfege">Solfejo</button>
+              </div>
+            </div>
+          </div>
+          <!-- CADA SEÇÃO NO SEU PRÓPRIO CARTÃO (pedido do Jonas):
+               Som, Vibração, Notas, Tema, Idioma e Redefinir, um
+               grupo por seção, todos com o mesmo vão de 11px
+               entre si. -->
+          <!-- Grupo: Tema, com a barra segmentada sob o rótulo. -->
+          <div class="settings-group">
+            <div class="settings-item">
+              <div class="settings-line">
+                <span class="settings-icon settings-icon-theme" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#ffffff" fill-rule="evenodd" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 1.8v14.4a7.2 7.2 0 0 1 0-14.4z"/></svg></span>
+                <span class="settings-label" id="themeLabel">Tema</span>
+              </div>
+              <div class="segmented seg-theme" id="themeSeg" role="group" aria-label="Tema">
+                <span class="seg-lens" aria-hidden="true"></span>
+                <button type="button" data-theme-val="light">Claro</button>
+                <button type="button" data-theme-val="dark">Escuro</button>
+                <button type="button" data-theme-val="auto" class="active">Automático</button>
               </div>
             </div>
           </div>
@@ -2417,40 +2460,6 @@
                 <button type="button" data-lang-val="zh">中文</button>
                 <button type="button" data-lang-val="ja">日本語</button>
                 <button type="button" data-lang-val="ko">한국어</button>
-              </div>
-            </div>
-          </div>
-          <!-- Grupo: Notas — a leitura das notas do afinador:
-               Letras (o padrão, o sistema de letras de sempre,
-               com a convenção alemã H/B no Deutsch) ou Solfejo
-               (as sílabas do idioma atual). A escolha persiste
-               como os demais ajustes. -->
-          <div class="settings-group">
-            <div class="settings-item">
-              <div class="settings-line">
-                <span class="settings-icon settings-icon-notes" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#ffffff" d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></span>
-                <span class="settings-label" id="notesLabel">Notas</span>
-              </div>
-              <div class="segmented seg-notes" id="notesSeg" role="group" aria-label="Notas">
-                <span class="seg-lens" aria-hidden="true"></span>
-                <button type="button" data-notes-val="letters" class="active">Letras</button>
-                <button type="button" data-notes-val="solfege">Solfejo</button>
-              </div>
-            </div>
-          </div>
-          <!-- Grupo: Som — o interruptor "Clique dos toques"
-               liga/desliga SÓ o clique da interface (playUiClick);
-               a batida do metrônomo, os tons do afinador e os
-               demais sons NÃO passam por ele. -->
-          <div class="settings-group">
-            <div class="settings-item">
-              <div class="settings-line">
-                <span class="settings-icon settings-icon-sound" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.2v5.6h3.4L12 18.6V5.4L7.4 9.2H4z" fill="#ffffff" stroke="none"/><path d="M15.2 9.3a3.9 3.9 0 0 1 0 5.4"/><path d="M17.7 6.9a7.3 7.3 0 0 1 0 10.2"/></svg></span>
-                <div class="settings-row-text">
-                  <div class="settings-row-title" id="soundLabel">Som</div>
-                  <div class="settings-sub" id="soundSub">Clique dos toques</div>
-                </div>
-                <button type="button" class="switch-btn" id="soundSwitch" role="switch" aria-checked="true" aria-label="Clique dos toques"><span class="switch-knob" aria-hidden="true"></span></button>
               </div>
             </div>
           </div>
