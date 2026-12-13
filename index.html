@@ -223,6 +223,16 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Komma" />
+    <!-- og-image regenerada com o gradiente NOVO do k
+         (#4da6ff → #1877f2 → #0850b8) e o glifo a ~66% da
+         altura, como no icon-512 atual — assets/og-image.png,
+         1200×630, fundo de vinheta escura. -->
+    <meta property="og:image" content="assets/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="assets/og-image.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&display=swap" rel="stylesheet" />
@@ -917,7 +927,7 @@
         .segmented button { font-size: 14px; padding: 0 4px; min-height: 44px; }
         /* Barra de Idioma no mesmo passo compacto das segmentadas
            (o componente é um só): mesmo texto e mesmo respiro. */
-        .lang-bar button { font-size: 14px; padding: 0 4px; }
+        .lang-bar button { font-size: clamp(7px, 2.25cqw, 10.5px); padding: 0 0.6cqw; }
         .octave-pill { padding: 3px 5px 3px 5px; gap: 4px; }
         .oct-label { display: none; }
         .oct-btn { width: 36px; height: 36px; min-height: 36px; font-size: 17px; }
@@ -1077,8 +1087,18 @@
            preenchimento são duas cores animando na MESMA curva
            (.18s ease) a partir do MESMO quadro: nascem, andam
            e terminam juntos. O véu do relevo troca seco, junto
-           da classe, sem degrau no meio da animação. */
-        transition: background-color .18s ease, border-color .18s ease, transform .12s ease;
+           da classe, sem degrau no meio da animação.
+           SEM TRANSIÇÃO NA BORDA (correção do Jonas, 2026-12-13):
+           o border-color SAIU desta lista — o contorno azul
+           agora liga e desliga SECO, junto da classe de estado.
+           Animando, ele cruzava .18s de azul semitransparente
+           sobre o fundo, que lia como uma BORDA CINZA em volta
+           do cartão durante a troca pro azul e pra fora dele;
+           seco, o contorno ou é azul cheio ou não é nada, sem
+           quadro intermediário. A sombra do relevo segue a
+           mesma regra (ver a regra da .qa-btn no bloco do alto
+           relevo): também troca seca, sem animar. */
+        transition: background-color .18s ease, transform .12s ease;
       }
       .qa-btn:active { transform: scale(0.94); }
       .qa-btn .qa-freq { font-size: 30px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.08; font-variant-numeric: tabular-nums; }
@@ -1450,6 +1470,12 @@
         font-size: 15.5px; font-weight: 700; letter-spacing: 0.01em;
         display: flex; align-items: center; justify-content: center; gap: 0;
         padding: 0 16px;
+        /* CHAPADA, SEM SOMBRA (correção do Jonas): a pílula é um
+           elemento de dentro de cartão — sem relevo, sem sombra
+           escura em cima nem em volta; só o azul sólido (e a
+           inversão ao tocar). Declarado explicitamente pra
+           nenhuma regra de relevo pintar sobre ela. */
+        box-shadow: none; filter: none; text-shadow: none;
         transition: transform .12s ease, background .18s ease, color .18s ease;
       }
       button.metro-play:active { transform: scale(0.97); }
@@ -1549,14 +1575,14 @@
       .metro-options { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; height: var(--bottom-card-h); justify-content: center; }
       .sub-bar { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
       .sub-bar-cell {
-        border: none; border-radius: 12px; background: var(--bg); color: var(--text-faint);
+        border: none; border-radius: 12px; background: var(--bg); color: #ffffff;
         height: 40px; min-height: 40px; cursor: pointer; font-family: inherit; padding: 0; min-width: 0;
         display: flex; align-items: center; justify-content: center;
         transition: transform .12s ease, background .15s ease, color .15s ease;
       }
       .sub-bar-cell:active { transform: scale(0.92); }
       .sub-bar-cell svg { width: 27px; height: 23px; display: block; }
-      .sub-bar-cell.active { color: var(--blue); }
+      .sub-bar-cell.active { background: var(--blue); color: #ffffff; }
       .sig-bar { display: flex; align-items: stretch; gap: 6px; }
       .sig-group { display: flex; gap: 4px; min-width: 0; }
       .sig-group.nums { flex: 8 1 0; }
@@ -1610,11 +1636,15 @@
          seleção salta de opção em opção conforme o dedo passa. */
       .sub-bar .bar-lens, .sig-group .bar-lens { transition: none; }
       .sub-bar-cell, .sig-bar-opt { position: relative; z-index: 1; }
-      /* Figura SELECIONADA da subdivisão em AZUL Komma #1877F2
-         nos DOIS temas (pedido do Jonas): a figura é desenhada
-         em currentColor, então a cor da célula ativa é o azul —
-         as não selecionadas seguem em --text-faint, como estão. */
-      .sub-bar-cell.active { background: transparent; color: var(--blue); transform: scale(1.05); }
+      /* REGRA DE COR DA SUBDIVISÃO (pedido do Jonas): os
+         SÍMBOLOS e os números (o "3" dos tercetos) são BRANCOS
+         SEMPRE, selecionados ou não — a célula nasce com
+         color: #ffffff e a figura é currentColor. O que muda
+         na seleção é só o CARTÃO da célula: cinza (--bg)
+         quando não selecionada, AZUL Komma #1877F2 quando
+         selecionada, nos DOIS temas. A lente segue atrás,
+         como fundo de reserva da seleção. */
+      .sub-bar-cell.active { background: var(--blue); color: #ffffff; transform: scale(1.05); }
       .sub-bar-cell.active:active { transform: scale(1.0); }
       .sig-bar-opt.active { background: transparent; color: var(--text); }
       @media (prefers-color-scheme: light) {
@@ -2018,10 +2048,10 @@
          52px — o cabeçalho se lê como a primeira linha das
          seções. Nos layouts compactos as duas medidas acompanham
          o padding menor das seções (ver as media queries). */
-      #settingsHomeBtn { left: 6px; top: 8px; }
+      #settingsHomeBtn { left: 5px; top: 8px; }
       .settings-title {
         font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1;
-        text-align: left; padding-left: 52px; min-height: 44px;
+        text-align: left; padding-left: 50px; min-height: 44px;
         display: flex; align-items: center;
       }
       /* BOTÃO DE VOLTAR AO INÍCIO (pedido do Jonas, com a imagem
@@ -2113,13 +2143,13 @@
         overflow: hidden; flex: 0 0 auto;
       }
       .settings-item { padding: 10px 16px; }
-      .settings-divider { height: 1px; background: var(--track-idle); margin-left: 52px; }
+      .settings-divider { height: 1px; background: var(--track-idle); margin-left: 50px; }
       .settings-line { display: flex; align-items: center; gap: 12px; }
       .settings-icon {
-        width: 24px; height: 24px; border-radius: 6px; flex: 0 0 auto;
+        width: 22px; height: 22px; border-radius: 8px; flex: 0 0 auto;
         display: flex; align-items: center; justify-content: center;
       }
-      .settings-icon svg { width: 16px; height: 16px; display: block; }
+      .settings-icon svg { width: 15px; height: 15px; display: block; }
       .settings-icon-theme { background: var(--blue); }
       .settings-icon-vibration { background: #8b5cf6; }
       .settings-icon-lang { background: var(--blue); }
@@ -2200,43 +2230,30 @@
          app: encaixe no tom do cartão (--bg) e lente
          marcando a opção vigente (syncSegLens sobre a
          .bar-lens, com a largura da opção ativa).
-         TODOS CABEM, SEM ROLAR (correção do Jonas): a barra
-         rolável antiga deslocava as opções pra direita e cortava
-         os nomes das pontas — os dez nomes inteiros não cabem
-         numa fileira só na largura do cartão, em nenhuma tela de
-         celular. Agora a barra QUEBRA EM FILEIRAS (flex-wrap):
-         cada opção tem flex 1 0 auto — CRESCE pra distribuir a
-         fileira pela largura toda do cartão, mas NUNCA encolhe
-         abaixo do nome inteiro (flex-shrink 0 + nowrap), então
-         truncamento é impossível por construção, em qualquer
-         largura: o que não cabe na fileira desce pra próxima.
-         Sem rolagem, nada se desloca: scrollLangBarToActive, a
-         roda do mouse e a rolagem de borda do arrasto viram
-         no-ops naturais (scrollWidth ≤ clientWidth sempre). A
-         fonte desce um degrau SÓ nesta barra (13px — ver a
-         regra do botão), pra as fileiras ficarem equilibradas.
-         Com mais de uma fileira, o contêiner deixa de ser
-         cápsula (999px) e vira um poço de cantos de 24px, no
-         passo dos cartões; os botões seguem cápsulas.
-         A LENTE NAS FILEIRAS: ela pousa na fileira da opção
-         ativa — top e altura escritos pelo syncSegLens (a
-         regra dela, abaixo, só dá o ponto de partida) — e
-         desliza também na vertical pela transição dela.
-         ARRASTO IGUAL AO DA BARRA DE INSTRUMENTO (pedido do
-         Jonas): arrastar o dedo sobre a barra move a LENTE —
-         ela acompanha o dedo, estica no meio do caminho entre
-         duas opções DA MESMA FILEIRA e encaixa com mola na
-         opção ao soltar, selecionando o idioma da parada, com
-         o mesmo feedback tátil da barra de instrumento (ver o
-         bloco do arrasto no script, que ficou ciente das
-         fileiras). O toque
+         FILEIRA ÚNICA EM QUALQUER FORMATO (correção do
+         Jonas, que revoga as fileiras da v117 e a rolagem
+         antiga): UMA barra horizontal fixa, cápsula, com os
+         dez rótulos inteiros lado a lado — no celular e no
+         computador. Pra caber sem cortar nenhuma palavra e
+         sem apertar os botões, a fonte e o respiro lateral
+         dos botões são PROPORCIONAIS à largura da barra
+         (unidades de contêiner cqw — ver a regra do botão):
+         a barra encolhe, a letra acompanha; a barra cresce,
+         o respiro cresce junto. Sem rolagem e sem quebra:
+         flex-wrap: nowrap sempre. A lente pousa na opção
+         ativa pelo syncSegLens e o ARRASTO segue igual ao
+         da barra de instrumento (a lente acompanha o dedo,
+         estica entre vizinhas e encaixa com mola ao soltar —
+         a máquina do arrasto, que já era ciente de fileiras,
+         degenera naturalmente pra fileira única). O toque
          curto segue selecionando direto pelo clique do botão.
          Por isso o touch-action aqui é none: o navegador não
          disputa o gesto nem cancela os pointermove. */
       .lang-bar {
-        position: relative; display: flex; flex-wrap: wrap; gap: 2px; padding: 3px;
-        border-radius: 24px; background: var(--bg);
+        position: relative; display: flex; flex-wrap: nowrap; gap: 1px; padding: 3px;
+        border-radius: 999px; background: var(--bg);
         overflow: hidden; touch-action: none;
+        container-type: inline-size;
         cursor: grab;
         /* Sangria discreta de 4px de cada lado: as opções
            ganham um fôlego a mais de largura sem desalinhar o
@@ -2278,27 +2295,30 @@
         }
       }
       .lang-bar button {
-        flex: 1 0 auto; min-height: 42px; border: none; border-radius: 999px;
+        flex: 1 1 auto; min-width: 0; min-height: 42px; border: none; border-radius: 999px;
         background: transparent; color: var(--text-dim);
-        /* Componente das outras barras, com diferenças
-           próprias desta barra (correções do Jonas): a fonte é
-           13px/600 (um degrau abaixo dos 15px das segmentadas —
-           é o que deixa as fileiras equilibradas com os dez
-           nomes inteiros); o flex é 1 0 auto: a base é a
-           largura natural do nome, o botão CRESCE pra
-           distribuir a fileira pela largura toda do cartão e
-           NUNCA encolhe abaixo do nome (shrink 0) — sem corte
-           em largura nenhuma; e o respiro interno é 0 10px
-           (um arzinho a mais dos dois lados da palavra dentro
-           da lente — a lente abraça o botão inteiro, então o
-           respiro do botão É o respiro dentro da lente). O
-           respiro maior não volta a truncar nada: quem não
-           cabe na fileira desce pra próxima, como sempre. A
-           altura (42px), o raio (999px), a transição
-           e o botão ativo (scale 1.05) são os das outras
-           barras. */
-        font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
-        padding: 0 10px; white-space: nowrap; position: relative; z-index: 1;
+        /* Componente das outras barras, com as diferenças
+           próprias desta barra (correções do Jonas): o flex é
+           1 1 auto com min-width 0 — os botões dividem a
+           fileira única e crescem pra distribuí-la pela
+           largura toda do cartão; a altura (42px), o raio
+           (999px), a transição e o botão ativo (scale 1.05)
+           são os das outras barras. Fonte e respiro
+           proporcionais à barra: ver o bloco seguinte. */
+        /* FILEIRA ÚNICA EM QUALQUER FORMATO (correção do
+           Jonas, que revoga as fileiras da v117): a fonte e o
+           respiro lateral são proporcionais à LARGURA DA
+           BARRA (unidades de contêiner, cqw) — a barra é o
+           contêiner (container-type acima) — então os dez
+           rótulos inteiros cabem na fileira em qualquer
+           largura, do celular ao desktop, sem corte e sem
+           aperto: a palavra nunca encosta nas bordas da lente
+           (respiro de 0.6cqw de cada lado, que cresce junto
+           com a barra). No desktop a fonte trava no teto de
+           10.5px, discreta como o Jonas pediu pros Ajustes. */
+        font-size: clamp(7px, 2.25cqw, 10.5px); font-weight: 600; cursor: pointer; font-family: inherit;
+        letter-spacing: -0.02em;
+        padding: 0 0.6cqw; white-space: nowrap; position: relative; z-index: 1;
         transition: background .25s var(--spring), color .2s ease, transform .45s var(--spring);
       }
       .lang-bar button:active { transform: scale(0.95); }
@@ -2310,23 +2330,29 @@
          texto). Um toque volta tema (automático), vibração
          (ligada) e idioma (automático) ao padrão. */
       .settings-reset {
-        border: none; background: transparent; color: var(--blue);
+        border: none; background: transparent; color: var(--red);
         height: 44px; min-height: 44px; width: 100%;
         font-size: 16px; font-weight: 500; cursor: pointer; font-family: inherit;
         text-align: center;
         transition: transform .12s ease, opacity .15s ease;
       }
       .settings-reset:active { transform: scale(0.98); opacity: 0.75; }
-      /* Linha de ações dos Ajustes (pedido do Jonas): DOIS botões
-         na mesma linha dentro do grupo — Atalhos à esquerda
-         (discreto, na cor do texto esmaecido) e Redefinir ajustes
-         à direita (o azul de sempre). A página não cresce: os
-         dois dividem a linha que o Redefinir ocupava sozinho. */
-      .settings-actions { display: flex; align-items: stretch; }
-      .settings-actions .settings-reset { width: auto; flex: 1 1 0; }
+      /* Ações dos Ajustes em DUAS BARRAS lado a lado (correção
+         do Jonas): Atalhos e Redefinir ajustes NÃO dividem mais
+         a mesma barra — cada um mora no seu próprio cartão
+         (.settings-group, com o fundo, o raio e o relevo de
+         sempre), e os dois cartões sentam lado a lado numa
+         linha só, com o vão padrão dos Ajustes (8px) entre
+         eles. Atalhos à esquerda (discreto, na cor do texto
+         esmaecido) e Redefinir ajustes à direita, agora em
+         VERMELHO (--red do tema, não mais o azul). A página
+         não cresce: a linha ocupa a altura que a barra única
+         ocupava. */
+      .settings-actions-row { display: flex; gap: 8px; flex: 0 0 auto; align-items: stretch; }
+      .settings-actions-row .settings-group { flex: 1 1 0; min-width: 0; display: flex; }
       .settings-action {
         border: none; background: transparent; color: var(--text-dim);
-        height: 44px; min-height: 44px; flex: 1 1 0;
+        height: 44px; min-height: 44px; width: 100%;
         font-size: 16px; font-weight: 500; cursor: pointer; font-family: inherit;
         text-align: center;
         transition: transform .12s ease, opacity .15s ease;
@@ -2453,16 +2479,16 @@
         /* Ícones começam a 14px neste layout (padding menor das
            seções): o centro da coluna dos ícones vai a 26px e o
            "k" acompanha (left:4px — ver a nota do cabeçalho). */
-        #settingsHomeBtn { left: 4px; top: 8px; }
+        #settingsHomeBtn { left: 3px; top: 8px; }
         .settings-back-btn { top: 8px; }
-        .settings-title { font-size: 19px; padding-left: 50px; }
+        .settings-title { font-size: 19px; padding-left: 48px; }
         .settings-item { padding: 8px 14px; }
         .lang-bar button { min-height: 38px; }
         .settings-item .segmented button { min-height: 38px; }
         /* Barra de instrumento na mesma altura compacta das
            barras dos Ajustes neste layout (a mesma peça). */
         .segmented.seg-inst button { min-height: 38px; }
-        .settings-reset { height: 42px; min-height: 42px; }
+        .settings-reset, .settings-action { height: 42px; min-height: 42px; }
         .settings-footer { padding-top: 6px; }
       }
       @media (orientation: landscape) and (max-height: 540px) {
@@ -2486,18 +2512,19 @@
         }
         /* Ícones começam a 12px neste layout e têm 22px: o centro
            da coluna vai a 23px e o "k" acompanha (left:1px). */
-        #settingsHomeBtn { left: 1px; top: 3px; }
+        #settingsHomeBtn { left: 0px; top: 3px; }
         .settings-back-btn { top: 3px; }
-        .settings-title { font-size: 18px; min-height: 38px; padding-left: 46px; flex: 0 0 100%; }
+        .settings-title { font-size: 18px; min-height: 38px; padding-left: 44px; flex: 0 0 100%; }
         .settings-group { flex: 1 1 calc(50% - 6px); min-width: 0; }
-        .settings-group:has(> .settings-reset) { flex-basis: 100%; }
+        .settings-actions-row { flex: 0 0 100%; }
+        .settings-actions-row .settings-group { flex: 1 1 0; }
         .settings-item { padding: 5px 12px; }
-        .settings-icon { width: 22px; height: 22px; border-radius: 5px; }
-        .settings-icon svg { width: 15px; height: 15px; }
+        .settings-icon { width: 20px; height: 20px; border-radius: 7px; }
+        .settings-icon svg { width: 13px; height: 13px; }
         .settings-item .segmented, .settings-item .lang-bar { margin-top: 5px; }
         .segmented.seg-theme button, .segmented.seg-notes button, .segmented.seg-inst button { min-height: 34px; font-size: 13.5px; }
-        .lang-bar button { min-height: 34px; font-size: 13.5px; }
-        .settings-reset { height: 34px; min-height: 34px; }
+        .lang-bar button { min-height: 34px; font-size: clamp(7px, 2.25cqw, 10.5px); padding: 0 0.6cqw; }
+        .settings-reset, .settings-action { height: 34px; min-height: 34px; }
         .settings-footer { flex: 0 0 100%; padding-top: 3px; gap: 6px; }
         .settings-credit { margin-top: -8px; }
       }
@@ -2687,8 +2714,20 @@
         box-shadow: var(--relief-sm);
         /* background-COLOR (não o atalho "background"): é o que
            mantém borda e preenchimento em sincronia na troca de
-           cartão — ver a nota junto da regra base da .qa-btn. */
-        transition: background-color .18s ease, border-color .18s ease, transform .12s ease, box-shadow .18s ease;
+           cartão — ver a nota junto da regra base da .qa-btn.
+           SEM box-shadow NEM border-color NA TRANSIÇÃO
+           (correção do Jonas, 2026-12-13): ao entrar e sair do
+           azul, a sombra animada interpolava entre o relevo de
+           repouso (com a linha de luz e a sombra interna) e o
+           relevo do soando (sem insets) — no meio do caminho,
+           os insets semi-apagados liam como uma BORDA CINZA em
+           volta do cartão, que os outros cartões parados não
+           têm. Agora sombra e contorno trocam SECOS, junto da
+           classe de estado (repouso, apertado e soando valem
+           na hora, sem quadro intermediário): só o
+           preenchimento anima pro azul e o encolher do toque
+           continua animado. */
+        transition: background-color .18s ease, transform .12s ease;
       }
       .beat-card {
         box-shadow: var(--relief-sm);
@@ -2870,7 +2909,7 @@
                      a borda macia da bola acesa. -->
                 <radialGradient id="dialGlowGrad" cx="50%" cy="50%" r="50%">
                   <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
-                  <stop offset="80%" stop-color="#ffffff" stop-opacity="1" />
+                  <stop offset="88%" stop-color="#ffffff" stop-opacity="1" />
                   <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
                 </radialGradient>
                 <!-- Sombreamento do alto relevo (v76): luz suave no
@@ -3029,7 +3068,7 @@
           <div class="settings-group">
             <div class="settings-item">
               <div class="settings-line">
-                <span class="settings-icon settings-icon-sound" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.2v5.6h3.4L12 18.6V5.4L7.4 9.2H4z" fill="#ffffff" stroke="none"/><path d="M15.2 9.3a3.9 3.9 0 0 1 0 5.4"/><path d="M17.7 6.9a7.3 7.3 0 0 1 0 10.2"/></svg></span>
+                <span class="settings-icon settings-icon-sound" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.2v5.6h3.4L12 18.6V5.4L7.4 9.2H4z" fill="#ffffff" stroke="none"/><path d="M15.4 9.4a3.8 3.8 0 0 1 0 5.2"/></svg></span>
                 <div class="settings-row-text">
                   <div class="settings-row-title" id="soundLabel">Som</div>
                   <div class="settings-sub" id="soundSub">Clique dos toques</div>
@@ -3042,7 +3081,7 @@
           <div class="settings-group">
             <div class="settings-item">
               <div class="settings-line">
-                <span class="settings-icon settings-icon-vibration" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round"><rect x="10.1" y="4.6" width="3.8" height="14.8" rx="1.4" fill="#ffffff" stroke="none"/><path d="M6.9 8.6c-.9 2.2-.9 4.6 0 6.8"/><path d="M17.1 8.6c.9 2.2.9 4.6 0 6.8"/><path d="M4.2 6.4c-1.3 3.5-1.3 7.7 0 11.2"/><path d="M19.8 6.4c1.3 3.5 1.3 7.7 0 11.2"/></svg></span>
+                <span class="settings-icon settings-icon-vibration" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"><rect x="10.2" y="4.8" width="3.6" height="14.4" rx="1.5" fill="#ffffff" stroke="none"/><path d="M6.8 8.8c-1 2-1 4.4 0 6.4"/><path d="M17.2 8.8c1 2 1 4.4 0 6.4"/></svg></span>
                 <div class="settings-row-text">
                   <div class="settings-row-title" id="vibrationLabel">Vibração</div>
                   <div class="settings-sub" id="vibrationSub">Feedback tátil</div>
@@ -3059,7 +3098,7 @@
           <div class="settings-group">
             <div class="settings-item">
               <div class="settings-line">
-                <span class="settings-icon settings-icon-notes" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#ffffff" d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></span>
+                <span class="settings-icon settings-icon-notes" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="9.2" cy="17.4" rx="3.4" ry="2.7" fill="#ffffff" transform="rotate(-18 9.2 17.4)"/><rect x="12.1" y="4.6" width="2.1" height="12.9" rx="1" fill="#ffffff"/></svg></span>
                 <span class="settings-label" id="notesLabel">Notas</span>
               </div>
               <div class="segmented seg-notes" id="notesSeg" role="group" aria-label="Notas">
@@ -3077,7 +3116,7 @@
           <div class="settings-group">
             <div class="settings-item">
               <div class="settings-line">
-                <span class="settings-icon settings-icon-theme" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#ffffff" fill-rule="evenodd" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 1.8v14.4a7.2 7.2 0 0 1 0-14.4z"/></svg></span>
+                <span class="settings-icon settings-icon-theme" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><circle cx="12" cy="12" r="7.6"/><path d="M12 4.4a7.6 7.6 0 0 1 0 15.2z" fill="#ffffff" stroke="none"/></svg></span>
                 <span class="settings-label" id="themeLabel">Tema</span>
               </div>
               <div class="segmented seg-theme" id="themeSeg" role="group" aria-label="Tema">
@@ -3092,7 +3131,7 @@
           <div class="settings-group">
             <div class="settings-item">
               <div class="settings-line">
-                <span class="settings-icon settings-icon-lang" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.7"><circle cx="12" cy="12" r="8.6"/><ellipse cx="12" cy="12" rx="3.9" ry="8.6"/><path d="M3.4 12h17.2"/></svg></span>
+                <span class="settings-icon settings-icon-lang" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><circle cx="12" cy="12" r="8.2"/><ellipse cx="12" cy="12" rx="3.7" ry="8.2"/></svg></span>
                 <span class="settings-label" id="langLabel">Idioma</span>
               </div>
               <div class="lang-bar" id="langGrid" role="group" aria-label="Idioma">
@@ -3110,12 +3149,15 @@
               </div>
             </div>
           </div>
-          <!-- Grupo das ações: Atalhos à esquerda e Redefinir
-               ajustes à direita, na MESMA linha (pedido do
-               Jonas) — a página de Ajustes não cresce. -->
-          <div class="settings-group">
-            <div class="settings-actions">
+          <!-- Ações em DUAS BARRAS lado a lado (correção do
+               Jonas): Atalhos e Redefinir ajustes, cada um no
+               seu próprio cartão — a página de Ajustes não
+               cresce. Redefinir em vermelho (ver .settings-reset). -->
+          <div class="settings-actions-row">
+            <div class="settings-group">
               <button type="button" class="settings-action" id="shortcutsBtn">Atalhos</button>
+            </div>
+            <div class="settings-group">
               <button type="button" class="settings-reset" id="settingsReset">Redefinir ajustes</button>
             </div>
           </div>
@@ -3708,7 +3750,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "118";
+      var kommaPageVersionNum = "119";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -7513,7 +7555,7 @@
             out += '<rect x="' + fmt(bx1) + '" y="' + fmt(cy - 0.45) + '" width="' + fmt(cx - 3.1 - bx1) + '" height="0.9"/>' +
               '<rect x="' + fmt(cx + 3.1) + '" y="' + fmt(cy - 0.45) + '" width="' + fmt(bx2 - cx - 3.1) + '" height="0.9"/>';
           }
-          return out + '<g transform="translate(' + fmt(cx) + ' ' + fmt(cy) + ') scale(0.0172 -0.0172) translate(-158 -183.5)"><path d="' + THREE + '"/></g>';
+          return out + '<g transform="translate(' + fmt(cx) + ' ' + fmt(cy) + ') scale(0.0158 -0.0158) translate(-158 -183.5)"><path d="' + THREE + '"/></g>';
         }
         function N(cx) { return { cx: cx, rest: false }; }
         function R(cx) { return { cx: cx, rest: true }; }
@@ -7522,10 +7564,10 @@
           case 0: s += glyph(QUARTER, 24 - S * 151, 29, S); break;
           case 1: s += beamed([N(14.5), N(33.5)], 29, 6.6, false); break;
           case 2: s += rest(12.5, 20.3) + stem(30.5, 2.2, 29) + glyph(FLAG, stemX(30.5) + 1.1, 2.2, S) + head(30.5, 29); break;
-          case 3: s += beamed([N(10.3), N(24), N(37.7)], 30.5, 8.3, false) + three(24, 4.2, false); break;
-          case 4: s += beamed([R(10.3), N(24), N(37.7)], 30.5, 8.3, false) + three(24, 4.2, true, 5.7, 42.4); break;
-          case 5: s += beamed([N(10.3), R(24), N(37.7)], 30.5, 8.3, false) + three(24, 4.2, false); break;
-          case 6: s += beamed([N(10.3), N(24), R(37.7)], 30.5, 8.3, false) + three(24, 4.2, true, 5.7, 42.4); break;
+          case 3: s += beamed([N(10.3), N(24), N(37.7)], 30.5, 9.6, false) + three(24, 3.4, false); break;
+          case 4: s += beamed([R(10.3), N(24), N(37.7)], 30.5, 9.6, false) + three(24, 3.4, true, 5.7, 42.4); break;
+          case 5: s += beamed([N(10.3), R(24), N(37.7)], 30.5, 9.6, false) + three(24, 3.4, false); break;
+          case 6: s += beamed([N(10.3), N(24), R(37.7)], 30.5, 9.6, false) + three(24, 3.4, true, 5.7, 42.4); break;
           case 7: s += beamed([N(9.6), N(19.2), N(28.8), N(38.4)], 29.5, 7.1, true); break;
         }
         return s + '</svg>';
@@ -7842,13 +7884,13 @@
                 var haloRGB = haloLight ? "24, 119, 242" : "255, 255, 255";
                 halo.animate([
                   { boxShadow: "0 0 0 0 rgba(" + haloRGB + ", 0)" },
-                  { boxShadow: "0 0 46px 14px rgba(" + haloRGB + ", 0.9)", offset: 0.10 },
-                  { boxShadow: "0 0 46px 14px rgba(" + haloRGB + ", 0.9)", offset: 0.48 },
+                  { boxShadow: "0 0 74px 26px rgba(" + haloRGB + ", 1)", offset: 0.10 },
+                  { boxShadow: "0 0 74px 26px rgba(" + haloRGB + ", 1)", offset: 0.48 },
                   { boxShadow: "0 0 0 0 rgba(" + haloRGB + ", 0)" }
                 ], { duration: 460, easing: "ease-out" });
               }
             } else if (!isSub) {
-              var glowPeak = level === 2 ? 0.6 : level === 1 ? 0.35 : 0.15;
+              var glowPeak = level === 2 ? 0.78 : level === 1 ? 0.52 : 0.25;
               glow.animate([
                 { opacity: 0 },
                 { opacity: glowPeak, offset: 0.12 },
@@ -7856,6 +7898,49 @@
               ], { duration: 300, easing: "ease-out" });
             }
           } catch (e) { /* sem WAAPI: a batida se lê só no cartão */ }
+        }
+        /* CLARÃO DA COLUNA — SÓ NO NÍVEL SELECIONADO (pedido
+           do Jonas, restaurado e precisado): quando a batida
+           toca, quem pisca com a luz forte (a mesma do dial:
+           branca no escuro, azul Komma no claro) é SÓ o
+           segmento do nível SELECIONADO daquela batida — o
+           segmento de índice level−1, o mais alto dos acesos.
+           Os segmentos NÃO selecionados (os cinza) ficam como
+           estão, sem luz nenhuma; a batida muda (nível 0) não
+           pisca, porque não toca. Intensidade pela força, como
+           no dial: forte = lanterna cheia com platô (460 ms),
+           média ≈ 0,6 e fraca ≈ 0,35 (300 ms). */
+        if (!isSub && level > 0 && !reduceMotion) {
+          try {
+            var fCard = cards[beat];
+            var fSegs = fCard ? fCard.querySelectorAll(".beat-seg") : null;
+            var fSeg = fSegs && fSegs[level - 1];
+            if (fSeg && fSeg.animate) {
+              var dtF = document.documentElement.getAttribute("data-theme");
+              var fLight = dtF === "light" ? true : dtF === "dark" ? false :
+                !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
+              var fRGB = fLight ? "24, 119, 242" : "255, 255, 255";
+              var fBase = getComputedStyle(fSeg).backgroundColor;
+              var fPeak = level >= 3 ? 1 : level === 2 ? 0.6 : 0.35;
+              var fTarget = level >= 3 ? "rgb(" + fRGB + ")" : "rgba(" + fRGB + ", " + fPeak + ")";
+              var fHalo = "0 0 18px 4px rgba(" + fRGB + ", " + (level >= 3 ? 0.9 : fPeak * 0.8) + ")";
+              var fOff = "0 0 0 0 rgba(" + fRGB + ", 0)";
+              if (level >= 3) {
+                fSeg.animate([
+                  { backgroundColor: fBase, boxShadow: fOff },
+                  { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.10 },
+                  { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.48 },
+                  { backgroundColor: fBase, boxShadow: fOff }
+                ], { duration: 460, easing: "ease-out" });
+              } else {
+                fSeg.animate([
+                  { backgroundColor: fBase, boxShadow: fOff },
+                  { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.12 },
+                  { backgroundColor: fBase, boxShadow: fOff }
+                ], { duration: 300, easing: "ease-out" });
+              }
+            }
+          } catch (e) { /* sem WAAPI: a batida se lê no dial e no número azul */ }
         }
         if (isSub || level <= 0) return;
         if (metroPlayBtn.animate && !reduceMotion) {
