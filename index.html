@@ -1501,17 +1501,29 @@
          preenche a altura inteira no celular. No desktop e na
          paisagem, onde o main é grade de duas colunas, o modo
          ajustes funde as áreas: a coluna lateral ocupa a grade
-         inteira e o painel fica com a tela toda. O painel é UM
-         cartão chapado na linguagem de sempre, com as seções
-         empilhadas e o rodapé (Instagram + crédito) discreto no
-         fim, colado pela margem automática. */
+         inteira e o painel fica com a tela toda. O painel é só o
+         contêiner transparente das seções empilhadas (o fundo da
+         página é quem aparece atrás — ver a nota das superfícies
+         junto da .settings-panel), com o rodapé (Instagram +
+         crédito) discreto no fim, colado pela margem automática. */
       main.settings-mode .tuner-zone { display: none; }
       .settings-screen { display: contents; }
       .settings-screen[hidden] { display: none; }
+      /* SUPERFÍCIES DOS AJUSTES (pedido do Jonas): o preto profundo
+         (#000) é SÓ o fundo da página, nunca superfície. Por isso o
+         painel NÃO é mais um cartão: ele fica transparente e quem
+         aparece atrás das seções é o próprio fundo da página (preto
+         no escuro, #eef1f6 no claro), como nas outras telas. Quem
+         carrega a cor de superfície padrão (--surface: #181818 no
+         escuro, branco no claro) são as barras e os cartões dos
+         controles — a barra segmentada do tema, as pílulas de
+         idioma e a barra de redefinir — iguais aos cartões da tela
+         de escolha sobre o fundo. */
       .settings-panel {
         position: relative; flex: 1 1 auto; min-height: 0;
         display: flex; flex-direction: column; gap: 20px;
         padding: 20px 18px 16px; overflow: hidden;
+        background: transparent;
       }
       .settings-title {
         font-size: 21px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15;
@@ -1529,7 +1541,7 @@
          da barra de instrumento — a lente marca a opção ativa e
          desliza entre as três (Claro / Escuro / Automático) pela
          classe .active via :has(), com a mesma mola. */
-      .segmented.seg-theme { position: relative; background: var(--bg); }
+      .segmented.seg-theme { position: relative; background: var(--surface); }
       .segmented.seg-theme button { position: relative; z-index: 1; transition: background .25s var(--spring), color .2s ease, transform .45s var(--spring); }
       .segmented.seg-theme button.active { background: transparent; color: var(--text); transform: scale(1.05); }
       .segmented.seg-theme button.active:active { transform: scale(1.0); }
@@ -1551,12 +1563,12 @@
       }
       .switch-btn[aria-checked="true"] { background: var(--blue); }
       .switch-btn[aria-checked="true"] .switch-knob { transform: translateX(20px); }
-      /* Idioma: pílulas na caixa do fundo (como as células das
-         barras do metrônomo); a vigente em azul cheio, texto
+      /* Idioma: pílulas na cor de superfície padrão (--surface),
+         sobre o fundo da página; a vigente em azul cheio, texto
          branco. Automático + os seis idiomas, pelos nomes nativos. */
       .lang-grid { display: flex; flex-wrap: wrap; gap: 8px; }
       .lang-chip {
-        border: none; background: var(--bg); color: var(--text-dim);
+        border: none; background: var(--surface); color: var(--text-dim);
         height: 40px; min-height: 40px; border-radius: 999px; padding: 0 16px;
         font-size: 14.5px; font-weight: 600; cursor: pointer; font-family: inherit;
         transition: transform .12s ease, background .15s ease, color .15s ease;
@@ -1567,7 +1579,7 @@
          funcional — um toque volta tema (automático), vibração
          (ligada) e idioma (automático) ao padrão. */
       .settings-reset {
-        border: none; background: var(--bg); color: var(--red);
+        border: none; background: var(--surface); color: var(--red);
         height: 48px; min-height: 48px; border-radius: 16px; width: 100%;
         font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit;
         transition: transform .12s ease, opacity .15s ease;
