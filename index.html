@@ -1003,29 +1003,35 @@
          feedback tátil): touch-action none pra o arrasto circular
          não disputar com nenhum gesto da página. */
       .metro-dial-wrap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: pointer; }
-      /* ALTO RELEVO DO DIAL (v76, pedido do Jonas): o disco branco
-         é uma peça física POR CIMA do cartão do visor. Três camadas
-         de leitura, só nele (o resto da página segue chapado):
+      /* ALTO RELEVO DO DIAL (v76, pedido do Jonas; REFORÇADO na
+         v91 — ele pediu MAIS sensação de peça física: sombras e
+         luz mais presentes, o disco segue claro e liso): o disco
+         branco é uma peça física POR CIMA do cartão do visor.
+         Três camadas de leitura, só nele (o resto da página segue
+         chapado):
          (1) a SOMBRA PROJETADA sob o disco — drop-shadow no SVG,
          deslocada pra baixo e desfocada, seguindo o círculo exato
-         da face (o SVG só tem o disco opaco como forma cheia);
-         no tema claro a sombra é a versão suave própria (ver o
-         bloco do tema claro), porque lá ela é quem separa o disco
-         branco do cartão branco; (2) o REALCE DE LUZ na borda
-         superior interna e a SOMBRA INTERNA leve na base —
-         desenhados dentro do SVG (.dial-relief-shade,
-         .dial-relief-top, .dial-relief-bottom), sob o flash;
-         (3) o flash lanterna (#dialGlow/#dialHalo) segue por
-         cima/junto, sem brigar com a sombra do relevo. */
+         da face (o SVG só tem o disco opaco como forma cheia),
+         agora em três camadas (a difusa larga, a de contato e a
+         fina da aresta); no tema claro a sombra é a versão suave
+         própria (ver o bloco do tema claro), porque lá ela é quem
+         separa o disco branco do cartão branco; (2) o REALCE DE
+         LUZ na borda superior interna e a SOMBRA INTERNA na base
+         — desenhados dentro do SVG (.dial-relief-shade,
+         .dial-relief-top, .dial-relief-bottom) e no gradiente do
+         relevo (#dialReliefGrad), todos com mais presença, sob o
+         flash; (3) o flash lanterna (#dialGlow/#dialHalo) segue
+         por cima/junto, sem brigar com a sombra do relevo. */
       .metro-dial {
         width: min(244px, 66vw, 36vh); height: auto; display: block;
         filter:
-          drop-shadow(0 14px 18px rgba(0, 0, 0, 0.45))
-          drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
+          drop-shadow(0 22px 28px rgba(0, 0, 0, 0.55))
+          drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45))
+          drop-shadow(0 1px 3px rgba(0, 0, 0, 0.40));
       }
-      .dial-relief-top { fill: none; stroke: rgba(255, 255, 255, 0.9); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
-      .dial-relief-bottom { fill: none; stroke: rgba(18, 18, 22, 0.16); stroke-width: 2.5; stroke-linecap: round; pointer-events: none; }
-      .dial-relief-rim { fill: none; stroke: rgba(18, 18, 22, 0.08); stroke-width: 1; pointer-events: none; }
+      .dial-relief-top { fill: none; stroke: rgba(255, 255, 255, 0.95); stroke-width: 2.5; stroke-linecap: round; pointer-events: none; }
+      .dial-relief-bottom { fill: none; stroke: rgba(18, 18, 22, 0.26); stroke-width: 3.25; stroke-linecap: round; pointer-events: none; }
+      .dial-relief-rim { fill: none; stroke: rgba(18, 18, 22, 0.14); stroke-width: 1; pointer-events: none; }
       /* Tema claro: a sombra do relevo DESTE bloco vence a base
          escura acima por vir depois na cascata (mesma
          especificidade) — disco branco sobre cartão branco se
@@ -1033,8 +1039,9 @@
       @media (prefers-color-scheme: light) {
         .metro-dial {
           filter:
-            drop-shadow(0 12px 16px rgba(51, 51, 51, 0.20))
-            drop-shadow(0 3px 5px rgba(51, 51, 51, 0.16));
+            drop-shadow(0 18px 24px rgba(51, 51, 51, 0.30))
+            drop-shadow(0 5px 9px rgba(51, 51, 51, 0.24))
+            drop-shadow(0 1px 3px rgba(51, 51, 51, 0.20));
         }
       }
       /* Halo da lanterna: círculo do tamanho exato do disco
@@ -1193,7 +1200,7 @@
         transition: transform .45s var(--spring);
         will-change: transform;
       }
-      .sub-bar.dragging .bar-lens, .sig-group.dragging .bar-lens { transition: none; }
+      .sub-bar.dragging .bar-lens, .sig-group.dragging .bar-lens, .lang-bar.dragging .bar-lens { transition: none; }
       /* FÓRMULA DE COMPASSO SEM ANIMAÇÃO (pedido do Jonas): nas
          duas barras da fórmula (quantidade de tempos e unidade
          de tempo), a seleção troca de forma SECA e imediata — a
@@ -1477,13 +1484,15 @@
       }
       html[data-theme="light"] .metro-dial {
         filter:
-          drop-shadow(0 12px 16px rgba(51, 51, 51, 0.20))
-          drop-shadow(0 3px 5px rgba(51, 51, 51, 0.16));
+          drop-shadow(0 18px 24px rgba(51, 51, 51, 0.30))
+          drop-shadow(0 5px 9px rgba(51, 51, 51, 0.24))
+          drop-shadow(0 1px 3px rgba(51, 51, 51, 0.20));
       }
       html[data-theme="dark"] .metro-dial {
         filter:
-          drop-shadow(0 14px 18px rgba(0, 0, 0, 0.45))
-          drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
+          drop-shadow(0 22px 28px rgba(0, 0, 0, 0.55))
+          drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45))
+          drop-shadow(0 1px 3px rgba(0, 0, 0, 0.40));
       }
       html[data-theme="light"] .seg-lens {
         background: linear-gradient(180deg, rgba(51, 51, 51, 0.06) 0%, rgba(51, 51, 51, 0.09) 55%, rgba(51, 51, 51, 0.12) 100%);
@@ -1505,6 +1514,26 @@
       }
       html[data-theme="light"] .bar-lens { background: rgba(51, 51, 51, 0.10); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45); }
       html[data-theme="dark"] .bar-lens { background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+      /* A lente da barra de idioma usa o vidro da .seg-lens (ver
+         .lang-bar .bar-lens): os temas forçados espelham os dela. */
+      html[data-theme="light"] .lang-bar .bar-lens {
+        background: linear-gradient(180deg, rgba(51, 51, 51, 0.06) 0%, rgba(51, 51, 51, 0.09) 55%, rgba(51, 51, 51, 0.12) 100%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.85),
+          inset 0 -1px 1px rgba(51, 51, 51, 0.14),
+          inset 0 -8px 12px rgba(51, 51, 51, 0.07),
+          0 4px 10px rgba(51, 51, 51, 0.22),
+          0 1px 3px rgba(51, 51, 51, 0.16);
+      }
+      html[data-theme="dark"] .lang-bar .bar-lens {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.07) 55%, rgba(255, 255, 255, 0.05) 100%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.55),
+          inset 0 -1px 1px rgba(0, 0, 0, 0.18),
+          inset 0 -8px 12px rgba(0, 0, 0, 0.10),
+          0 4px 10px rgba(0, 0, 0, 0.35),
+          0 1px 3px rgba(0, 0, 0, 0.25);
+      }
 
       /* ---------- Tela de Ajustes ----------
          MESMO esqueleto das outras telas (decisão do Jonas): a
@@ -1517,29 +1546,29 @@
          preenche a altura inteira no celular. No desktop e na
          paisagem, onde o main é grade de duas colunas, o modo
          ajustes funde as áreas: a coluna lateral ocupa a grade
-         inteira e o painel fica com a tela toda. O painel é só o
-         contêiner transparente das seções empilhadas (o fundo da
-         página é quem aparece atrás — ver a nota das superfícies
-         junto da .settings-panel), com o rodapé (Instagram +
-         crédito) discreto no fim, colado pela margem automática. */
+         inteira e o painel fica com a tela toda. O painel guarda
+         as seções empilhadas, com o rodapé (Instagram + crédito)
+         discreto no fim, colado pela margem automática. */
       main.settings-mode .tuner-zone { display: none; }
       .settings-screen { display: contents; }
       .settings-screen[hidden] { display: none; }
-      /* SUPERFÍCIES DOS AJUSTES (pedido do Jonas): o preto profundo
-         (#000) é SÓ o fundo da página, nunca superfície. Por isso o
-         painel NÃO é mais um cartão: ele fica transparente e quem
-         aparece atrás das seções é o próprio fundo da página (preto
-         no escuro, #eef1f6 no claro), como nas outras telas. Quem
-         carrega a cor de superfície padrão (--surface: #181818 no
-         escuro, branco no claro) são as barras e os cartões dos
-         controles — a barra segmentada do tema, as pílulas de
-         idioma e a barra de redefinir — iguais aos cartões da tela
-         de escolha sobre o fundo. */
+      /* SUPERFÍCIES DOS AJUSTES (v91, pedido do Jonas): as
+         configurações moram num CARTÃO — o cartão principal do
+         esqueleto, do mesmo tamanho e na mesma posição do cartão
+         do visor das outras telas (a .settings-panel é .glass:
+         fundo --surface, #181818 no escuro e branco no claro, e o
+         raio de sempre). Atrás DESSE cartão, o fundo é o da
+         página: preto profundo (#000) no tema escuro, o fundo
+         claro de sempre (#eef1f6) no claro. DENTRO do cartão, as
+         barras dos controles usam o tom de encaixe das barras
+         dentro de cartão (--bg: a barra de tema, a barra de
+         idioma e a de redefinir) — a mesma relação do cartão de
+         opções do metrônomo, cujas células são --bg sobre o
+         cartão --surface. */
       .settings-panel {
         position: relative; flex: 1 1 auto; min-height: 0;
         display: flex; flex-direction: column; gap: 20px;
         padding: 20px 18px 16px; overflow: hidden;
-        background: transparent;
       }
       .settings-title {
         font-size: 21px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15;
@@ -1557,7 +1586,7 @@
          da barra de instrumento — a lente marca a opção ativa e
          desliza entre as três (Claro / Escuro / Automático) pela
          classe .active via :has(), com a mesma mola. */
-      .segmented.seg-theme { position: relative; background: var(--surface); }
+      .segmented.seg-theme { position: relative; background: var(--bg); }
       .segmented.seg-theme button { position: relative; z-index: 1; transition: background .25s var(--spring), color .2s ease, transform .45s var(--spring); }
       .segmented.seg-theme button.active { background: transparent; color: var(--text); transform: scale(1.05); }
       .segmented.seg-theme button.active:active { transform: scale(1.0); }
@@ -1579,23 +1608,75 @@
       }
       .switch-btn[aria-checked="true"] { background: var(--blue); }
       .switch-btn[aria-checked="true"] .switch-knob { transform: translateX(20px); }
-      /* Idioma: pílulas na cor de superfície padrão (--surface),
-         sobre o fundo da página; a vigente em azul cheio, texto
-         branco. Automático + os seis idiomas, pelos nomes nativos. */
-      .lang-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-      .lang-chip {
-        border: none; background: var(--surface); color: var(--text-dim);
-        height: 40px; min-height: 40px; border-radius: 999px; padding: 0 16px;
-        font-size: 14.5px; font-weight: 600; cursor: pointer; font-family: inherit;
-        transition: transform .12s ease, background .15s ease, color .15s ease;
+      /* Idioma (v91, pedido do Jonas): UMA barra horizontal única
+         com TODAS as opções — Automático + os seis idiomas, pelos
+         nomes nativos — na mesma linguagem das outras barras do
+         app: cápsula no tom de encaixe do cartão (--bg), lente de
+         vidro marcando a opção vigente, ARRASTO sobre a barra
+         trocando o idioma com a lente seguindo o dedo (o mesmo
+         mecanismo generalizado da subdivisão: attachSegDrag +
+         syncSegLens sobre a .bar-lens) e toque curto trocando
+         direto pelo clique do botão. As sete opções dividem a
+         barra em partes iguais (é o que o arrasto da lente
+         pressupõe: passo uniforme), então a fonte é menor que a
+         das barras de três opções — e encolhe um pouco mais no
+         celular, pra caberem os nomes inteiros sem cortar. */
+      .lang-bar {
+        position: relative; display: flex; gap: 2px; padding: 3px;
+        border-radius: 999px; background: var(--bg); touch-action: none;
+        /* Sangria discreta de 4px de cada lado: as sete opções
+           ganham um fôlego a mais de largura sem desalinhar o
+           resto do cartão (os rótulos das seções seguem na
+           margem de sempre). */
+        margin: 0 -4px;
       }
-      .lang-chip:active { transform: scale(0.95); }
-      .lang-chip.active { background: var(--blue); color: #ffffff; }
+      /* A lente da barra de idioma é a .bar-lens do mecanismo
+         generalizado (posição/tamanho escritos pelo script), com
+         o VIDRO das barras de cápsula (o da .seg-lens): recuo de
+         3px da caixa da barra, raio de cápsula e o brilho/
+         sombras da peça de vidro — os valores do tema claro e dos
+         temas forçados espelham os da .seg-lens, junto dela. */
+      .lang-bar .bar-lens {
+        top: 3px; bottom: 3px; border-radius: 999px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.07) 55%, rgba(255, 255, 255, 0.05) 100%);
+        -webkit-backdrop-filter: blur(16px) saturate(1.9);
+        backdrop-filter: blur(16px) saturate(1.9);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.55),
+          inset 0 -1px 1px rgba(0, 0, 0, 0.18),
+          inset 0 -8px 12px rgba(0, 0, 0, 0.10),
+          0 4px 10px rgba(0, 0, 0, 0.35),
+          0 1px 3px rgba(0, 0, 0, 0.25);
+      }
+      @media (prefers-color-scheme: light) {
+        .lang-bar .bar-lens {
+          background: linear-gradient(180deg, rgba(51, 51, 51, 0.06) 0%, rgba(51, 51, 51, 0.09) 55%, rgba(51, 51, 51, 0.12) 100%);
+          box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.85),
+            inset 0 -1px 1px rgba(51, 51, 51, 0.14),
+            inset 0 -8px 12px rgba(51, 51, 51, 0.07),
+            0 4px 10px rgba(51, 51, 51, 0.22),
+            0 1px 3px rgba(51, 51, 51, 0.16);
+        }
+      }
+      .lang-bar button {
+        flex: 1 1 0; min-width: 0; min-height: 48px; border: none; border-radius: 999px;
+        background: transparent; color: var(--text-dim);
+        font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit;
+        padding: 0 2px; white-space: nowrap; position: relative; z-index: 1;
+        transition: color .2s ease, transform .45s var(--spring);
+      }
+      .lang-bar button:active { transform: scale(0.95); }
+      .lang-bar button.active { color: var(--text); transform: scale(1.05); }
+      .lang-bar button.active:active { transform: scale(1.0); }
+      @media (max-width: 560px) {
+        .lang-bar button { font-size: 10px; letter-spacing: -0.05em; padding: 0 1px; }
+      }
       /* Redefinir: botão discreto em barra, texto em vermelho
          funcional — um toque volta tema (automático), vibração
          (ligada) e idioma (automático) ao padrão. */
       .settings-reset {
-        border: none; background: var(--surface); color: var(--red);
+        border: none; background: var(--bg); color: var(--red);
         height: 48px; min-height: 48px; border-radius: 16px; width: 100%;
         font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit;
         transition: transform .12s ease, opacity .15s ease;
@@ -1614,23 +1695,6 @@
       .settings-ig svg { width: 17px; height: 17px; display: block; flex: 0 0 auto; }
       .settings-ig:active { opacity: 0.6; }
       .settings-credit { font-size: 12px; color: var(--text-faint); }
-      /* Botão de engrenagem DISCRETO na tela de escolha (o caminho
-         da web; no app, quem abre os Ajustes é o dock nativo via
-         window.__kommaOpenSettings): círculo transparente de
-         44×44 centrado no topo do visor, glifo em cinza apagado —
-         só aparece no estado de espera, que É a tela de escolha. */
-      .settings-gear-btn {
-        display: none;
-        position: absolute; top: 10px; left: calc(50% - 22px); z-index: 2;
-        width: 44px; height: 44px; min-height: 44px; border-radius: 50%;
-        border: none; background: transparent; padding: 0;
-        color: var(--text-faint); cursor: pointer; font-family: inherit;
-        align-items: center; justify-content: center;
-        transition: transform .12s ease;
-      }
-      .display.is-waiting .settings-gear-btn { display: flex; }
-      .settings-gear-btn:active { transform: scale(0.92); }
-      .settings-gear-btn svg { width: 23px; height: 23px; display: block; }
       @media (min-width: 900px) {
         /* Desktop: no modo ajustes a coluna lateral ocupa a grade
            inteira (as duas colunas viram uma só pro painel). */
@@ -1642,7 +1706,7 @@
            inteiro — seções, chips e rodapé — sem cortar nada. */
         .settings-panel { gap: 13px; padding-top: 14px; padding-bottom: 12px; }
         .settings-title { font-size: 19px; padding-top: 3px; }
-        .lang-chip { height: 36px; min-height: 36px; }
+        .lang-bar button { min-height: 42px; }
         .settings-reset { height: 44px; min-height: 44px; }
         .settings-footer { padding-top: 8px; }
       }
@@ -1654,7 +1718,7 @@
         .settings-title { font-size: 18px; padding-top: 2px; }
         .settings-label { margin-bottom: 6px; }
         .segmented.seg-theme button { min-height: 38px; font-size: 13.5px; }
-        .lang-chip { height: 34px; min-height: 34px; font-size: 13.5px; padding: 0 13px; }
+        .lang-bar button { min-height: 38px; }
         .settings-reset { height: 40px; min-height: 40px; }
         .settings-footer { padding-top: 6px; }
       }
@@ -1675,13 +1739,6 @@
         </button>
         <button type="button" class="mode-btn" id="modeMetroBtn" aria-label="Metrônomo">
           <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M29.48 11 L34.52 11 Q37.02 11 37.7 13.4 L48.32 50.6 Q49 53 46.5 53 L17.5 53 Q15 53 15.68 50.6 L26.3 13.4 Q26.98 11 29.48 11 Z M31.9 19 L32.1 19 Q33.02 19 33.52 21.45 L37.89 42.55 Q38.4 45 35.9 45 L28.1 45 Q25.6 45 26.11 42.55 L30.48 21.45 Q30.98 19 31.9 19 Z"/></svg>
-        </button>
-        <!-- Engrenagem discreta dos Ajustes: só aparece na tela de
-             escolha (estado de espera do visor), centrada no topo —
-             é o caminho da WEB pra página de Ajustes; no app, quem
-             abre é o dock nativo, via window.__kommaOpenSettings. -->
-        <button type="button" class="settings-gear-btn" id="settingsGearBtn" aria-label="Ajustes">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
         <div class="waiting-choice">
           <button type="button" class="waiting-btn" id="waitTunerBtn" aria-label="Afinador">
@@ -1801,10 +1858,10 @@
                      topo do disco e sombra leve na base — o volume
                      da peça apoiada no cartão. -->
                 <linearGradient id="dialReliefGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55" />
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.75" />
                   <stop offset="34%" stop-color="#ffffff" stop-opacity="0" />
                   <stop offset="76%" stop-color="#000000" stop-opacity="0" />
-                  <stop offset="100%" stop-color="#000000" stop-opacity="0.10" />
+                  <stop offset="100%" stop-color="#000000" stop-opacity="0.18" />
                 </linearGradient>
               </defs>
               <circle class="dial-face" cx="170" cy="170" r="126" />
@@ -1863,9 +1920,10 @@
            Redefinir ajustes e, discretos no rodapé, o Instagram
            @komma.tuner e o crédito do autor. O "k" do painel volta
            à tela de escolha, como nas outras telas. Nasce
-           escondida; quem mostra é o openSettings do script (a
-           engrenagem da tela de escolha, na web, ou o dock nativo
-           via window.__kommaOpenSettings). -->
+           escondida; quem mostra é o openSettings do script,
+           chamado pelo dock do aplicativo via
+           window.__kommaOpenSettings (v91: a página não tem mais
+           botão próprio de Ajustes — o acesso é só pelo dock). -->
       <div class="settings-screen" id="settingsScreen" hidden>
         <div class="side-col">
         <section class="glass settings-panel" aria-label="Ajustes">
@@ -1891,14 +1949,15 @@
           </div>
           <div class="settings-section">
             <div class="settings-label" id="langLabel">Idioma</div>
-            <div class="lang-grid" id="langGrid" role="group" aria-label="Idioma">
-              <button type="button" class="lang-chip active" data-lang-val="auto">Automático</button>
-              <button type="button" class="lang-chip" data-lang-val="pt">Português</button>
-              <button type="button" class="lang-chip" data-lang-val="en">English</button>
-              <button type="button" class="lang-chip" data-lang-val="es">Español</button>
-              <button type="button" class="lang-chip" data-lang-val="fr">Français</button>
-              <button type="button" class="lang-chip" data-lang-val="de">Deutsch</button>
-              <button type="button" class="lang-chip" data-lang-val="it">Italiano</button>
+            <div class="lang-bar" id="langGrid" role="group" aria-label="Idioma">
+              <span class="bar-lens" aria-hidden="true"></span>
+              <button type="button" class="active" data-lang-val="auto">Automático</button>
+              <button type="button" data-lang-val="pt">Português</button>
+              <button type="button" data-lang-val="en">English</button>
+              <button type="button" data-lang-val="es">Español</button>
+              <button type="button" data-lang-val="fr">Français</button>
+              <button type="button" data-lang-val="de">Deutsch</button>
+              <button type="button" data-lang-val="it">Italiano</button>
             </div>
           </div>
           <div class="settings-section">
@@ -5002,7 +5061,7 @@
         // escolha/afinador, nos caminhos de sempre.
         if (settingsOpen) return;
         var t = e && e.target;
-        if (t && t.closest && t.closest("#waitMetroBtn, #modeMetroBtn, #brandKBtn, #settingsGearBtn")) return;
+        if (t && t.closest && t.closest("#waitMetroBtn, #modeMetroBtn, #brandKBtn")) return;
         // EXPERIMENTO DIAGNÓSTICO (2026-12-11): o DIAPASÃO também é
         // poupado aqui — o toque nele NÃO arma a escuta por este
         // handler global. Quem pede o microfone é o handler de clique
@@ -5530,10 +5589,25 @@
           if (avg > 0) setBpm((60000 / avg) * (metro.den / 4));
         }
         // V76: sem número no dial, o pulso do tap tempo vai pro
-        // disco inteiro (escala breve do SVG do dial).
+        // disco inteiro (escala breve do SVG do dial). V91
+        // (pedido do Jonas): a expansão ficou MAIOR e ELÁSTICA —
+        // o disco cresce depressa até ~1,07, passa um fio do
+        // repouso, volta um tiquinho acima e assenta, em ~460 ms:
+        // a sensação de "apertei uma peça física", somando o
+        // visual ao feedback tátil que já existia. Só no TOQUE
+        // (tap tempo): o giro por arrasto e o flash da lanterna
+        // seguem exatamente como estavam.
         var dialSvg = el("metroDial");
         if (dialSvg && dialSvg.animate && !reduceMotion) {
-          try { dialSvg.animate([{ transform: "scale(1.03)" }, { transform: "scale(1)" }], { duration: 110, easing: "ease-out" }); } catch (e) { /* sem WAAPI: só o andamento muda */ }
+          try {
+            dialSvg.animate([
+              { transform: "scale(1)" },
+              { transform: "scale(1.07)", offset: 0.28 },
+              { transform: "scale(0.995)", offset: 0.55 },
+              { transform: "scale(1.018)", offset: 0.76 },
+              { transform: "scale(1)" }
+            ], { duration: 460, easing: "ease-out" });
+          } catch (e) { /* sem WAAPI: só o andamento muda */ }
         }
       }
       (function dialGestures() {
@@ -6437,9 +6511,10 @@
          do grafo de captura (cancelPendingExitSuspend, a lição da
          v72): a volta dos Ajustes é sempre pra tela de escolha,
          pelo "k" do painel (closeSettingsToChoice → returnToChoice,
-         como nas outras telas). Quem abre: a engrenagem discreta
-         da tela de escolha (web) ou a moldura nativa, pela função
-         window.__kommaOpenSettings (a aba de Ajustes do dock).
+         como nas outras telas). Quem abre: SÓ a moldura nativa,
+         pela função window.__kommaOpenSettings (a aba de Ajustes
+         do dock) — v91 (pedido do Jonas): a página não tem mais
+         botão próprio de engrenagem na tela de escolha.
          Trocar tema/idioma aplica NA HORA e salva na hora; o
          idioma automático segue o aparelho a cada abertura. */
       function hideSettingsScreen() {
@@ -6460,6 +6535,12 @@
           var v = b.dataset.langVal;
           b.classList.toggle("active", v === "auto" ? !settings.lang : v === settings.lang);
         });
+        // A lente da barra de idioma pousa sobre a opção vigente
+        // (v91): syncSettingsUI roda na abertura dos Ajustes, a
+        // cada troca de idioma e no Redefinir — os três momentos
+        // em que a classe .active pode ter mudado com a barra
+        // visível ou prestes a aparecer.
+        syncSegLens(el("langGrid"));
       }
       function applySettingsTexts() {
         var t;
@@ -6484,7 +6565,6 @@
         }
         t = el("settingsReset"); if (t) t.textContent = T.resetSettings;
         t = el("settingsCredit"); if (t) t.textContent = T.credit;
-        t = el("settingsGearBtn"); if (t) t.setAttribute("aria-label", T.dockSettings);
         t = el("settingsHomeBtn"); if (t) t.setAttribute("aria-label", T.backToChoice);
         var panel = document.querySelector(".settings-panel");
         if (panel) panel.setAttribute("aria-label", T.dockSettings);
@@ -6556,15 +6636,6 @@
         // escuta, marca a espera e reporta o modo).
         returnToChoice();
       }
-      // A engrenagem da tela de escolha (web): o pointerdown não
-      // propaga — o handler global não pode armar a escuta no meio
-      // do gesto que abre os Ajustes (ele também poupa o botão).
-      var settingsGearBtn = el("settingsGearBtn");
-      settingsGearBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
-      settingsGearBtn.addEventListener("click", function () {
-        openSettings();
-        playUiClick();
-      });
       // O "k" do painel de Ajustes: volta à tela de escolha.
       var settingsHomeBtn = el("settingsHomeBtn");
       settingsHomeBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
@@ -6625,6 +6696,13 @@
           playUiClick();
         });
       });
+      // O ARRASTO da barra de idioma (v91): o mesmo mecanismo
+      // generalizado das outras barras (attachSegDrag) — a lente
+      // de vidro segue o dedo sobre a barra e, ao soltar, encaixa
+      // na opção mais perto pelo clique dela (o caminho de troca
+      // acima); o toque curto sem arrasto segue pelo clique
+      // normal dos botões.
+      attachSegDrag(el("langGrid"));
       // Redefinir ajustes: tudo ao padrão — tema automático,
       // vibração ligada, idioma automático — aplicado e salvo na
       // hora, sem sair da página.
