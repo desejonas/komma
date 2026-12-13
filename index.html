@@ -3597,6 +3597,28 @@
         display: flex; align-items: center; justify-content: center;
         line-height: 1;
       }
+
+      /* ================= v129 (pedidos do Jonas, 2026-12-13) =================
+         (1) SERRILHADO DO DIAL COM OS CANTOS DE DENTRO
+         ARREDONDADOS: os dois anéis tracejados viraram DENTES
+         de verdade — caminhos PREENCHIDOS gerados pelo script
+         (ver buildDialKnurl, junto do arco do dial): um setor
+         anular por dente, com os dois cantos da aresta INTERNA
+         (a que fica pra dentro do dial, apontando pro centro)
+         quebrados num raio de 1,7 unidades; os cantos de fora
+         seguem retos, como estavam. As classes são as mesmas
+         de sempre, mas quem pinta agora é o preenchimento,
+         nas cores que os traços já tinham na v125 (sombra a
+         0,42, luz a 0,62) — traço nenhum, então as regras de
+         stroke dos blocos antigos ficam sem efeito aqui.
+         (2) ÍCONE DO INSTAGRAM MENOR NO RODAPÉ DOS AJUSTES:
+         o glifo desce de 17px pra 13px e fica ABAIXO da altura
+         do texto "@komma.tuner" (fonte de 13,5px) que ele
+         acompanha — não passa dela. A caixa do link, o vão
+         pro texto e a área de toque não mudam. */
+      .dial-knurl-shade { fill: rgba(18, 18, 22, 0.42); stroke: none; }
+      .dial-knurl-light { fill: rgba(255, 255, 255, 0.62); stroke: none; }
+      .settings-ig svg { width: 13px; height: 13px; }
     </style>
   </head>
   <body>
@@ -3824,9 +3846,20 @@
                    novas: é só textura/geometria da borda, nos
                    mesmos tons e brilhos de sempre — a face segue
                    limpa, a rotação, o tap tempo e o clarão da
-                   batida não mudam. -->
-              <circle class="dial-knurl-shade" cx="170" cy="170" r="121" />
-              <circle class="dial-knurl-light" cx="170" cy="170" r="121" />
+                   batida não mudam.
+                   V129 (pedido do Jonas): os anéis tracejados
+                   viraram DENTES desenhados de verdade — dois
+                   caminhos PREENCHIDOS (um por tom, defasados de
+                   meia casa como antes) que o script monta na
+                   abertura (ver buildDialKnurl): cada dente é um
+                   setor anular com os dois cantos da aresta de
+                   DENTRO (a que aponta pro centro do dial) um
+                   pouco arredondados (raio 1,7); os cantos de
+                   fora seguem retos. As cores são as da v125
+                   (sombra a 0,42, luz a 0,62), agora no
+                   preenchimento (ver o bloco v129 no CSS). -->
+              <path class="dial-knurl-shade" id="dialKnurlShade" d="" />
+              <path class="dial-knurl-light" id="dialKnurlLight" d="" />
               <circle class="dial-glow" id="dialGlow" cx="170" cy="170" r="126" fill="url(#dialGlowGrad)" />
               <path class="dial-arc" id="dialArc" d="" fill="none" />
             </svg>
@@ -4642,7 +4675,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "128";
+      var kommaPageVersionNum = "129";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -8651,6 +8684,19 @@
       function subdivIcon(idx) {
         var S = 0.031;   // escala dos glifos (unidade de fonte → unidade da célula)
         var SR = 0.027;  // escala da pausa de colcheia
+        /* Centro vertical ÚNICO da pausa de colcheia (v129,
+           pedido do Jonas): TODAS as pausas de colcheia das
+           figuras — a solta da "pausa e colcheia" e as que
+           moram dentro das tercinas — saem do mesmo caminho
+           (rest(), na mesma escala SR) e pousam no MESMO
+           centro vertical (21,5), pra nenhuma ler maior,
+           menor ou deslocada em relação às outras. O valor
+           fica entre o centro antigo da pausa solta (20,3) e
+           o das tercinas (22,8); sob a viga das tercinas (cuja
+           base é 13,5), a tinta da pausa — que se estende
+           ±5,74 em volta do centro — começa em 15,76:
+           pendurada sob a viga, sem encostar nela. */
+        var REST_CY = 21.5;
         var HEAD = "M97 -125c-54 0 -97 31 -97 83c0 86 88 167 198 167c57 0 97 -32 97 -83c0 -85 -109 -167 -198 -167z";
         var FLAG = "M238 -790c-5 -17 -22 -23 -28 -19s-16 13 -16 29c0 4 1 9 3 15c17 45 24 92 24 137c0 59 -9 116 -24 150c-36 85 -131 221 -197 233v239c0 12 8 15 19 15c10 0 18 -6 21 -22c16 -96 58 -182 109 -261c63 -100 115 -218 115 -343c0 -78 -26 -173 -26 -173z";
         var REST = "M134 107v-10c33 0 83 60 90 66c6 4 9 4 11 4c2 -1 12 -6 12 -16c-1 -5 -6 -21 -10 -39c0 0 -98 -351 -101 -353c-10 -8 -24 -10 -35 -10c-6 0 -29 1 -29 13c18 66 90 265 93 280c1 4 1 8 1 11c0 5 -1 9 -5 9c-1 0 -3 0 -5 -1c-13 -7 -22 -11 -36 -15c-11 -4 -25 -7 -39 -7c-19 0 -38 6 -54 17c-15 12 -27 30 -27 51c0 37 30 67 67 67s67 -30 67 -67z";
@@ -8672,20 +8718,27 @@
         function stem(cx, top, cy) {
           return '<rect x="' + fmt(stemX(cx)) + '" y="' + fmt(top) + '" width="1.1" height="' + fmt(cy + 1 - top) + '"/>';
         }
-        function beam(x1, x2, top) {
-          return '<rect x="' + fmt(x1) + '" y="' + fmt(top) + '" width="' + fmt(x2 - x1) + '" height="3.9"/>';
+        function beam(x1, x2, top, h) {
+          return '<rect x="' + fmt(x1) + '" y="' + fmt(top) + '" width="' + fmt(x2 - x1) + '" height="' + fmt(h) + '"/>';
         }
         /* Grupo ligado por viga: hastes primeiro (só onde há
            nota), a(s) viga(s) por cima cobrindo o grupo inteiro,
-           cabeças e pausas por último. Nas tercinas a pausa mora
-           pendurada sob a viga (centro em 22,8). */
+           cabeças e pausas por último. A pausa mora pendurada
+           sob a viga, no centro vertical único de todas as
+           figuras (REST_CY). Nas semicolcheias (dbl) as DUAS
+           vigas são mais finas (2,7 contra 3,9 das colcheias e
+           tercinas) e a segunda desce 5,4 em vez de 6,2 — o
+           grupo de quatro lê de relance, sem o bloco pesado
+           que as vigas grossas formavam (v129, pedido do
+           Jonas). */
         function beamed(items, cy, top, dbl) {
           var x1 = stemX(items[0].cx), x2 = stemX(items[items.length - 1].cx) + 1.1;
+          var bh = dbl ? 2.7 : 3.9;
           var out = '';
           items.forEach(function (it) { if (!it.rest) out += stem(it.cx, top - 0.2, cy); });
-          out += beam(x1, x2, top);
-          if (dbl) out += beam(x1, x2, top + 6.2);
-          items.forEach(function (it) { out += it.rest ? rest(it.cx, 22.8) : head(it.cx, cy); });
+          out += beam(x1, x2, top, bh);
+          if (dbl) out += beam(x1, x2, top + 5.4, bh);
+          items.forEach(function (it) { out += it.rest ? rest(it.cx, REST_CY) : head(it.cx, cy); });
           return out;
         }
         /* O "3" da tercina (tuplet3 da fonte, U+E883
@@ -8708,7 +8761,7 @@
         switch (idx) {
           case 0: s += stem(24, 1.9, 29) + head(24, 29); break;
           case 1: s += beamed([N(14.5), N(33.5)], 29, 6.6, false); break;
-          case 2: s += rest(12.5, 20.3) + stem(30.5, 2.2, 29) + glyph(FLAG, stemX(30.5) + 1.1, 2.2, S) + head(30.5, 29); break;
+          case 2: s += rest(12.5, REST_CY) + stem(30.5, 2.2, 29) + glyph(FLAG, stemX(30.5) + 1.1, 2.2, S) + head(30.5, 29); break;
           case 3: s += beamed([N(10.3), N(24), N(37.7)], 30.5, 9.6, false) + three(28.15, 3.4, false); break;
           case 4: s += beamed([R(10.3), N(24), N(37.7)], 30.5, 9.6, false) + three(28.15, 3.4, true, 9.8, 46.5); break;
           case 5: s += beamed([N(10.3), R(24), N(37.7)], 30.5, 9.6, false) + three(28.15, 3.4, false); break;
@@ -8717,6 +8770,51 @@
         }
         return s + '</svg>';
       }
+      /* ---------- Serrilhado do dial: os dentes desenhados
+         (v129, pedido do Jonas) ----------
+         Os dois anéis do serrilhado eram círculos TRACEJADOS
+         (stroke-dasharray): cada casa do tracejado é um dente
+         de cantos retos, e não há como arredondar só os cantos
+         de dentro de um traço. Agora cada anel é um CAMINHO
+         PREENCHIDO com 72 dentes de verdade — um setor anular
+         por dente (raio externo 126,5, interno 115,5: a mesma
+         faixa do traço de 11 sobre o anel de r=121) — com os
+         dois cantos da aresta INTERNA (a que fica pra dentro
+         do dial) quebrados num raio de 1,7 unidades por um
+         arco quadrático em cada canto; os cantos de fora
+         seguem retos. O anel de luz é defasado de meia casa
+         (2,5°), como o dashoffset de antes, pra cada dente
+         ler luz de um lado e sombra do outro. Os caminhos são
+         montados UMA vez, na abertura, e escritos nos dois
+         <path> do SVG (#dialKnurlShade/#dialKnurlLight); as
+         cores moram no CSS (bloco v129). */
+      function buildDialKnurl() {
+        var shadeEl = el("dialKnurlShade"), lightEl = el("dialKnurlLight");
+        if (!shadeEl || !lightEl) return;
+        var CX = 170, CY = 170, RO = 126.5, RI = 115.5, CR = 1.7;
+        var half = (5.28 / 121) / 2;   // meio ângulo de cada dente (a casa de 5,28 do tracejado)
+        var beta = CR / RI;            // recuo angular do canto arredondado, ao longo da aresta interna
+        function pt(r, a) {
+          return (CX + r * Math.cos(a)).toFixed(2) + " " + (CY + r * Math.sin(a)).toFixed(2);
+        }
+        function ring(phaseDeg) {
+          var d = "", phase = phaseDeg * Math.PI / 180, step = Math.PI * 2 / 72;
+          for (var i = 0; i < 72; i++) {
+            var c = phase + i * step, a0 = c - half, a1 = c + half;
+            d += "M" + pt(RO, a0) +
+              "A" + RO + " " + RO + " 0 0 1 " + pt(RO, a1) +   // aresta externa, reta
+              "L" + pt(RI + CR, a1) +                          // desce a lateral do dente
+              "Q" + pt(RI, a1) + " " + pt(RI, a1 - beta) +     // canto de dentro arredondado
+              "A" + RI + " " + RI + " 0 0 0 " + pt(RI, a0 + beta) + // aresta interna
+              "Q" + pt(RI, a0) + " " + pt(RI + CR, a0) +       // outro canto de dentro
+              "Z";                                             // sobe a lateral e fecha
+          }
+          return d;
+        }
+        shadeEl.setAttribute("d", ring(0));
+        lightEl.setAttribute("d", ring(2.5));
+      }
+      buildDialKnurl();
       /* ---------- Dial: arco do andamento (sem tiques — o disco
          é liso, pedido do Jonas) ---------- */
       function dialPolar(r, deg) {
@@ -8941,22 +9039,25 @@
       }
       /* Pulso da batida (hierarquia visual): nada de piscar a tela
          inteira — o número no centro do dial e o arco NÃO pulsam.
-         O FLASH DO DIAL nas batidas comuns é um véu branco que
-         acende sobre a face clara com ataque rápido (pico em ~12%
-         da animação) e some em ~300 ms, com o pico de opacidade
-         PROPORCIONAL ao nível do acento — médio ≈ 0,6, fraco
-         ≈ 0,35 e a batida muda/subdivisão (nível 0) mantém só um
-         sopro de ≈ 0,15. Nas batidas FORTES (nível 3, o primeiro
-         tempo no padrão) o flash vira LANTERNA (pedido do Jonas,
-         2026-12-12 — "brilho cem por cento, só a bola branca,
-         bem luminoso, neon"): a bola branca sólida (o gradiente
-         radial do #dialGlow, branco puro opaco) ataca rápido até
-         100%, SEGURA o brilho máximo num platô de ~38% da
-         duração e só então apaga, em ~460 ms no total — e junto
-         acende o HALO: o box-shadow branco do #dialHalo (o
-         círculo do tamanho exato do disco, atrás do dial) com a
-         MESMA curva, que é o que dá a leitura de luz acesa. Só a
-         bola e o halo colado nela brilham; nada mais clareia.
+         O FLASH DO DIAL é a LANTERNA em TODA batida que soa
+         (v129, pedido do Jonas — o brilho forte e intenso em
+         todos os lugares em que ele é ativado, nos tempos
+         fortes E nos fracos, e no dial): a bola branca sólida
+         (o gradiente radial do #dialGlow, branco puro opaco)
+         ataca rápido até 100%, SEGURA o brilho máximo num
+         platô de ~38% da duração e só então apaga, em ~460 ms
+         no total — SEM degrau de intensidade por nível de
+         acento (até a v128 o pico era proporcional ao nível:
+         médio ≈ 0,6–0,78, fraco ≈ 0,35–0,52; o Jonas pediu o
+         clarão cheio em todos) — e junto acende o HALO: o
+         box-shadow branco do #dialHalo (o círculo do tamanho
+         exato do disco, atrás do dial) com a MESMA curva, que
+         é o que dá a leitura de luz acesa. Só a bola e o halo
+         colado nela brilham; nada mais clareia. A batida muda
+         (nível 0) NÃO soa — não é tempo forte nem fraco — e
+         mantém só o sopro de ≈ 0,25 no dial, que marca a
+         passagem do tempo sem acender a lanterna; na coluna
+         ela não pisca (ver o bloco do clarão da coluna).
          NO TEMA CLARO (pedido do Jonas), a bola e o halo do DIAL
          são AZUIS #1877F2 — o branco some sobre o disco claro —
          com a mesma curva, tempos e intensidade: a cor da bola
@@ -8976,9 +9077,10 @@
          sólida + halo, ~460 ms) saiu: era um pulso de outra
          natureza, que não casava com o do botão. Fora do pulso,
          quem marca a coluna da vez é só o número em azul (a
-         classe .now). O DIAL não entra nessa conversa: o flash
-         dele continua variando por nível, como descrito acima,
-         e as subdivisões não mexem nele. Com movimento
+         classe .now). O DIAL não entra nessa conversa de
+         escala: o flash dele é a lanterna cheia descrita
+         acima, igual pra todo tempo que soa, e as subdivisões
+         não mexem nele. Com movimento
          reduzido, nenhum dos dois pulsa — só o número da coluna
          da vez anda. */
       function metroVisualPulse(beat, level, opts) {
@@ -9005,9 +9107,11 @@
         var glow = el("dialGlow");
         if (glow && glow.animate && !reduceMotion) {
           try {
-            if (!isSub && level >= 3) {
-              // Lanterna: ataque rápido, PLATÔ no brilho máximo
-              // (de 10% a 48% dos ~460 ms) e apagada no fim.
+            if (!isSub && level >= 1) {
+              // Lanterna CHEIA em toda batida que soa (v129):
+              // ataque rápido, PLATÔ no brilho máximo (de 10% a
+              // 48% dos ~460 ms) e apagada no fim — a mesma
+              // curva pra forte, média e fraca, sem degrau.
               glow.animate([
                 { opacity: 0 },
                 { opacity: 1, offset: 0.10 },
@@ -9035,10 +9139,12 @@
                 ], { duration: 460, easing: "ease-out" });
               }
             } else if (!isSub) {
-              var glowPeak = level === 2 ? 0.78 : level === 1 ? 0.52 : 0.25;
+              // Batida muda (nível 0): não soa, então não é a
+              // lanterna — só o sopro de 0,25 que marca a
+              // passagem do tempo no dial.
               glow.animate([
                 { opacity: 0 },
-                { opacity: glowPeak, offset: 0.12 },
+                { opacity: 0.25, offset: 0.12 },
                 { opacity: 0 }
               ], { duration: 300, easing: "ease-out" });
             }
@@ -9052,9 +9158,12 @@
            segmento de índice level−1, o mais alto dos acesos.
            Os segmentos NÃO selecionados (os cinza) ficam como
            estão, sem luz nenhuma; a batida muda (nível 0) não
-           pisca, porque não toca. Intensidade pela força, como
-           no dial: forte = lanterna cheia com platô (460 ms),
-           média ≈ 0,6 e fraca ≈ 0,35 (300 ms). */
+           pisca, porque não toca. Intensidade CHEIA em todo
+           tempo que soa (v129, pedido do Jonas): forte, média
+           e fraca piscam com a mesma lanterna do dial — cor
+           cheia, halo cheio e platô de 460 ms, sem o degrau
+           por nível que havia até a v128 (média ≈ 0,6, fraca
+           ≈ 0,35, em 300 ms). */
         if (!isSub && level > 0 && !reduceMotion) {
           try {
             var fCard = cards[beat];
@@ -9066,24 +9175,15 @@
                 !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
               var fRGB = fLight ? "24, 119, 242" : "255, 255, 255";
               var fBase = getComputedStyle(fSeg).backgroundColor;
-              var fPeak = level >= 3 ? 1 : level === 2 ? 0.6 : 0.35;
-              var fTarget = level >= 3 ? "rgb(" + fRGB + ")" : "rgba(" + fRGB + ", " + fPeak + ")";
-              var fHalo = "0 0 18px 4px rgba(" + fRGB + ", " + (level >= 3 ? 0.9 : fPeak * 0.8) + ")";
+              var fTarget = "rgb(" + fRGB + ")";
+              var fHalo = "0 0 18px 4px rgba(" + fRGB + ", 0.9)";
               var fOff = "0 0 0 0 rgba(" + fRGB + ", 0)";
-              if (level >= 3) {
-                fSeg.animate([
-                  { backgroundColor: fBase, boxShadow: fOff },
-                  { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.10 },
-                  { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.48 },
-                  { backgroundColor: fBase, boxShadow: fOff }
-                ], { duration: 460, easing: "ease-out" });
-              } else {
-                fSeg.animate([
-                  { backgroundColor: fBase, boxShadow: fOff },
-                  { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.12 },
-                  { backgroundColor: fBase, boxShadow: fOff }
-                ], { duration: 300, easing: "ease-out" });
-              }
+              fSeg.animate([
+                { backgroundColor: fBase, boxShadow: fOff },
+                { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.10 },
+                { backgroundColor: fTarget, boxShadow: fHalo, offset: 0.48 },
+                { backgroundColor: fBase, boxShadow: fOff }
+              ], { duration: 460, easing: "ease-out" });
             }
           } catch (e) { /* sem WAAPI: a batida se lê no dial e no número azul */ }
         }
