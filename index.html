@@ -84,6 +84,22 @@
           appReady = true;
           maybeReveal();
         };
+        /* AJUSTES PEDIDOS ANTES DA MONTAGEM (v90 — a aba de Ajustes
+           do dock nativo "não levava a lugar nenhum"): o gancho de
+           verdade, window.__kommaOpenSettings, só nasce no script
+           principal — e a moldura chama UMA vez, sem tentar de novo.
+           Um toque na aba durante a carga da página (ou durante a
+           troca invisível de página que a moldura faz por baixo da
+           tela de escolha) caía no vazio e o pedido se perdia pra
+           sempre. Este gancho provisório nasce AQUI, no head, antes
+           de tudo: ele só ANOTA o pedido, e o script principal, ao
+           terminar de montar, abre os Ajustes se houver anotação.
+           Quando o script principal monta, ele troca este gancho
+           pela abertura de verdade. */
+        window.__kommaOpenSettingsPending = false;
+        window.__kommaOpenSettings = function () {
+          window.__kommaOpenSettingsPending = true;
+        };
         /* Sinal 2: fontes carregadas (sem a API, o sinal já nasce dado). */
         if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === "function") {
           document.fonts.ready.then(function () {
@@ -6488,20 +6504,50 @@
           metroMain.classList.remove("metro-mode");
           metroScreen.hidden = true;
         }
-        // A escuta PAUSA como nas outras saídas de tela, com a
-        // captura mantida viva — e o suspend agendado da pausa é
-        // cancelado, como na escolha e no metrônomo (v67/v72).
-        stopListeningForLeave(true);
-        cancelPendingExitSuspend();
+        // A TELA ABRE PRIMEIRO (v90): a troca visual acontece ANTES
+        // da pausa da escuta. Até a v89 a pausa rodava primeiro — se
+        // qualquer passo do caminho do áudio/microfone falhasse no
+        // ambiente nativo (captura viva, contexto em estado
+        // intermediário), a exceção subia e a navegação morria junto,
+        // em silêncio: a aba de Ajustes do dock "não levava a lugar
+        // nenhum". Agora a pausa roda protegida, DEPOIS da tela
+        // aberta — e o report dela (setWaitingInvite →
+        // reportKommaMode) já enxerga settingsOpen e reporta
+        // "settings", como deve ser.
         settingsOpen = true;
         metroMain.classList.add("settings-mode");
         el("settingsScreen").hidden = false;
         syncSettingsUI();
         reportKommaMode();
+        // A escuta PAUSA como nas outras saídas de tela, com a
+        // captura mantida viva — e o suspend agendado da pausa é
+        // cancelado, como na escolha e no metrônomo (v67/v72).
+        try {
+          stopListeningForLeave(true);
+          cancelPendingExitSuspend();
+        } catch (e) { /* a pausa falhou no ambiente: a tela de Ajustes segue aberta */ }
       }
       /* Gancho pra moldura nativa: a aba de Ajustes do dock chama
-         esta função pra abrir a página de Ajustes. */
-      window.__kommaOpenSettings = openSettings;
+         esta função pra abrir a página de Ajustes. É uma entrada
+         DELIBERADA (o toque numa aba), não um toque no meio de uma
+         transição: ela cancela a reconferência de volta pendente em
+         vez de ser descartada por ela (o descarte silencioso da
+         v81 era um dos jeitos de o toque "não levar a lugar
+         nenhum") e confere o resultado — se a abertura não valeu,
+         tenta UMA vez mais em seguida. Um pedido anotado antes da
+         montagem (o gancho provisório do head) é atendido pelo fim
+         da montagem, ver o fim do script. */
+      window.__kommaOpenSettings = function () {
+        window.__kommaOpenSettingsPending = false;
+        cancelModeReturnRecheck();
+        openSettings();
+        if (!settingsOpen) {
+          setTimeout(function () {
+            cancelModeReturnRecheck();
+            openSettings();
+          }, 300);
+        }
+      };
       function closeSettingsToChoice() {
         if (!settingsOpen) return;
         hideSettingsScreen();
@@ -6790,6 +6836,14 @@
         window.__kommaAppReady();
       } else {
         document.documentElement.classList.remove("booting");
+      }
+      // Pedido de Ajustes que chegou DURANTE a carga (v90): a aba
+      // do dock tocada com a página ainda montando — o gancho
+      // provisório do head só anotou o pedido; quem abre é agora,
+      // com o app montado.
+      if (window.__kommaOpenSettingsPending) {
+        window.__kommaOpenSettingsPending = false;
+        window.__kommaOpenSettings();
       }
       document.documentElement.style.backgroundColor = "";
     </script>
