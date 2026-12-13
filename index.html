@@ -457,6 +457,30 @@
       .mode-btn:active { transform: scale(0.92); }
       .mode-btn svg { width: 36.6px; height: 36.6px; display: block; }
       .display.is-waiting .mode-btn { display: none; }
+      /* Botão de ENGRENAGEM da tela de escolha — SÓ NA WEB ABERTA
+         (restaurado a pedido do Jonas): dentro do app, o acesso
+         aos Ajustes é só pelo dock nativo e este botão NÃO existe
+         na prática; na página aberta no navegador (sem a moldura),
+         ele é o único caminho pros Ajustes. Quem decide é o
+         script: sem o canal window.webkit.messageHandlers
+         .kommaEventos (que só a moldura registra), o <html> ganha
+         a classe "web-open" e a regra abaixo mostra o botão —
+         só na tela de escolha (visor em espera, onde o botão de
+         modo do canto está escondido e o canto é dele). Visual
+         discreto, o dos botões do canto do visor: caixa de 44×44
+         na mesma posição espelhada do "k", glifo em --text-dim,
+         sem fundo, e o mesmo afundar ao apertar. */
+      .gear-btn {
+        position: absolute; top: 10px; right: 12px; z-index: 2;
+        width: 44px; height: 44px; min-height: 44px; border-radius: 50%;
+        border: none; background: transparent; padding: 0;
+        color: var(--text-dim); cursor: pointer; font-family: inherit;
+        display: none; align-items: center; justify-content: center;
+        transition: transform .12s ease;
+      }
+      .gear-btn:active { transform: scale(0.92); }
+      .gear-btn svg { width: 25px; height: 25px; display: block; }
+      html.web-open .display.is-waiting .gear-btn { display: flex; }
       .note-row { display: flex; align-items: baseline; justify-content: center; gap: 6px; }
       .note-letter {
         font-size: 68px; font-weight: 700; letter-spacing: -0.03em; line-height: 1;
@@ -1560,9 +1584,11 @@
       .settings-screen[hidden] { display: none; }
       /* ESTILO iOS DOS AJUSTES (pedido do Jonas, com a captura do
          app Ajustes do iOS como referência): a tela NÃO mora mais
-         num cartão único — o título grande "Ajustes" vai em
-         negrito no topo, direto sobre o fundo da página (preto
-         #000 no escuro, #eef1f6 no claro), e cada ajuste vive num
+         num cartão único — o título "Ajustes" vai no topo, direto
+         sobre o fundo da página (preto #000 no escuro, #eef1f6 no
+         claro), MENOR, como cabeçalho simples na MESMA LINHA do
+         botão "k" (pedido do Jonas: ~20px, alinhado à esquerda,
+         ao lado do k), e cada ajuste vive num
          CARTÃO DE GRUPO próprio na superfície padrão (--surface:
          #181818 no escuro, branco no claro), com o raio generoso
          de sempre (--radius) e as margens do esqueleto (o painel
@@ -1573,7 +1599,7 @@
          bastante pra sentar ao lado dele, na mesma faixa.
          Dentro dos grupos, cada linha segue o padrão da
          referência: quadradinho de ícone colorido chapado
-         (29px, cantos de ~7px, glifo branco) + rótulo à
+         (24px, cantos de ~6px, glifo branco) + rótulo à
          esquerda, controle à direita ou logo abaixo do rótulo
          (as barras), e as linhas de um mesmo grupo se separam
          por um divisor fino de 1px na cor do trilho
@@ -1587,7 +1613,7 @@
         padding: 12px 0 2px;
       }
       .settings-title {
-        font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1;
+        font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1;
         text-align: left; padding-left: 58px; min-height: 44px;
         display: flex; align-items: center;
       }
@@ -1596,13 +1622,13 @@
         overflow: hidden; flex: 0 0 auto;
       }
       .settings-item { padding: 13px 16px; }
-      .settings-divider { height: 1px; background: var(--track-idle); margin-left: 57px; }
+      .settings-divider { height: 1px; background: var(--track-idle); margin-left: 52px; }
       .settings-line { display: flex; align-items: center; gap: 12px; }
       .settings-icon {
-        width: 29px; height: 29px; border-radius: 7px; flex: 0 0 auto;
+        width: 24px; height: 24px; border-radius: 6px; flex: 0 0 auto;
         display: flex; align-items: center; justify-content: center;
       }
-      .settings-icon svg { width: 19px; height: 19px; display: block; }
+      .settings-icon svg { width: 16px; height: 16px; display: block; }
       .settings-icon-theme { background: var(--blue); }
       .settings-icon-vibration { background: #8b5cf6; }
       .settings-icon-lang { background: var(--blue); }
@@ -1643,25 +1669,32 @@
       /* Idioma (v91, pedido do Jonas): UMA barra horizontal única
          com TODAS as opções — Automático + os seis idiomas, pelos
          nomes nativos — na mesma linguagem das outras barras do
-         app: cápsula no tom de encaixe do cartão (--bg), lente de
-         vidro marcando a opção vigente, ARRASTO sobre a barra
-         trocando o idioma com a lente seguindo o dedo (o mesmo
-         mecanismo generalizado da subdivisão: attachSegDrag +
-         syncSegLens sobre a .bar-lens) e toque curto trocando
-         direto pelo clique do botão. As sete opções dividem a
-         barra em partes iguais (é o que o arrasto da lente
-         pressupõe: passo uniforme), então a fonte é menor que a
-         das barras de três opções — e encolhe um pouco mais no
-         celular, pra caberem os nomes inteiros sem cortar. */
+         app: cápsula no tom de encaixe do cartão (--bg) e lente
+         de vidro marcando a opção vigente (syncSegLens sobre a
+         .bar-lens, com a largura da opção ativa). BARRA ROLÁVEL
+         (pedido do Jonas): as sete opções NÃO se comprimem mais
+         pra caber — cada uma mantém a largura natural do nome
+         inteiro e a barra ROLA na horizontal (overflow-x, dedo
+         ou mouse; ver o bloco da rolagem no script), com a opção
+         selecionada trazida à vista ao abrir os Ajustes e ao
+         selecionar. O gesto de arrastar-para-selecionar desta
+         barra foi substituído pela rolagem (nas outras barras
+         do app, nada muda); o toque curto segue selecionando
+         direto pelo clique do botão. A lente mora DENTRO do
+         conteúdo rolável, então acompanha a opção selecionada
+         mesmo com a barra rolada. Sem barra de rolagem visível. */
       .lang-bar {
         position: relative; display: flex; gap: 2px; padding: 3px;
-        border-radius: 999px; background: var(--bg); touch-action: none;
-        /* Sangria discreta de 4px de cada lado: as sete opções
+        border-radius: 999px; background: var(--bg);
+        overflow-x: auto; overflow-y: hidden; touch-action: pan-x;
+        scrollbar-width: none;
+        /* Sangria discreta de 4px de cada lado: as opções
            ganham um fôlego a mais de largura sem desalinhar o
            resto do cartão (os rótulos das seções seguem na
            margem de sempre). */
         margin: 0 -4px;
       }
+      .lang-bar::-webkit-scrollbar { display: none; }
       /* A lente da barra de idioma é a .bar-lens do mecanismo
          generalizado (posição/tamanho escritos pelo script), com
          o VIDRO das barras de cápsula (o da .seg-lens): recuo de
@@ -1692,18 +1725,15 @@
         }
       }
       .lang-bar button {
-        flex: 1 1 0; min-width: 0; min-height: 48px; border: none; border-radius: 999px;
+        flex: 0 0 auto; min-height: 48px; border: none; border-radius: 999px;
         background: transparent; color: var(--text-dim);
-        font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit;
-        padding: 0 2px; white-space: nowrap; position: relative; z-index: 1;
+        font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+        padding: 0 12px; white-space: nowrap; position: relative; z-index: 1;
         transition: color .2s ease, transform .45s var(--spring);
       }
       .lang-bar button:active { transform: scale(0.95); }
       .lang-bar button.active { color: var(--text); transform: scale(1.05); }
       .lang-bar button.active:active { transform: scale(1.0); }
-      @media (max-width: 560px) {
-        .lang-bar button { font-size: 10px; letter-spacing: -0.05em; padding: 0 1px; }
-      }
       /* Redefinir: grupo próprio com a linha de AÇÃO no padrão
          iOS — texto centralizado em azul Komma sobre o cartão do
          grupo (o grupo dá o fundo e o raio; o botão é só o
@@ -1746,7 +1776,7 @@
         /* Retrato baixo: o painel compacta os respiros pra caber
            inteiro — grupos, barras e rodapé — sem cortar nada. */
         .settings-panel { gap: 14px; padding-top: 10px; padding-bottom: 2px; }
-        .settings-title { font-size: 29px; }
+        .settings-title { font-size: 19px; }
         .settings-item { padding: 10px 14px; }
         .lang-bar button { min-height: 42px; }
         .settings-reset { height: 46px; min-height: 46px; }
@@ -1757,11 +1787,11 @@
            as métricas compactas da paisagem pra caber na altura. */
         main.settings-mode { grid-template-areas: "side side" "side side" "side side"; }
         .settings-panel { gap: 10px; padding: 8px 0 6px; }
-        .settings-title { font-size: 24px; min-height: 38px; padding-left: 52px; }
+        .settings-title { font-size: 18px; min-height: 38px; padding-left: 52px; }
         .settings-item { padding: 8px 12px; }
-        .settings-icon { width: 26px; height: 26px; border-radius: 6px; }
-        .settings-icon svg { width: 17px; height: 17px; }
-        .settings-divider { margin-left: 50px; }
+        .settings-icon { width: 22px; height: 22px; border-radius: 5px; }
+        .settings-icon svg { width: 15px; height: 15px; }
+        .settings-divider { margin-left: 46px; }
         .settings-item .segmented, .settings-item .lang-bar { margin-top: 8px; }
         .segmented.seg-theme button { min-height: 38px; font-size: 13.5px; }
         .lang-bar button { min-height: 38px; }
@@ -1785,6 +1815,14 @@
         </button>
         <button type="button" class="mode-btn" id="modeMetroBtn" aria-label="Metrônomo">
           <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M29.48 11 L34.52 11 Q37.02 11 37.7 13.4 L48.32 50.6 Q49 53 46.5 53 L17.5 53 Q15 53 15.68 50.6 L26.3 13.4 Q26.98 11 29.48 11 Z M31.9 19 L32.1 19 Q33.02 19 33.52 21.45 L37.89 42.55 Q38.4 45 35.9 45 L28.1 45 Q25.6 45 26.11 42.55 L30.48 21.45 Q30.98 19 31.9 19 Z"/></svg>
+        </button>
+        <!-- Engrenagem da tela de escolha: nasce escondida e só
+             aparece na WEB ABERTA (sem a moldura nativa) — ver a
+             regra html.web-open junto do CSS e a fiação no fim do
+             script. Dentro do app ela nunca aparece: lá os
+             Ajustes são só pelo dock. -->
+        <button type="button" class="gear-btn" id="choiceSettingsBtn" aria-label="Ajustes">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><rect x="10.8" y="1.8" width="2.4" height="5" rx="1"/><rect x="10.8" y="1.8" width="2.4" height="5" rx="1" transform="rotate(45 12 12)"/><rect x="10.8" y="1.8" width="2.4" height="5" rx="1" transform="rotate(90 12 12)"/><rect x="10.8" y="1.8" width="2.4" height="5" rx="1" transform="rotate(135 12 12)"/><rect x="10.8" y="1.8" width="2.4" height="5" rx="1" transform="rotate(180 12 12)"/><rect x="10.8" y="1.8" width="2.4" height="5" rx="1" transform="rotate(225 12 12)"/><rect x="10.8" y="1.8" width="2.4" height="5" rx="1" transform="rotate(270 12 12)"/><rect x="10.8" y="1.8" width="2.4" height="5" rx="1" transform="rotate(315 12 12)"/><path fill-rule="evenodd" d="M12 5.6a6.4 6.4 0 1 0 0 12.8 6.4 6.4 0 0 0 0-12.8zm0 3.4a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></g></svg>
         </button>
         <div class="waiting-choice">
           <button type="button" class="waiting-btn" id="waitTunerBtn" aria-label="Afinador">
@@ -1967,9 +2005,9 @@
            @komma.tuner e o crédito do autor. O "k" do painel volta
            à tela de escolha, como nas outras telas. Nasce
            escondida; quem mostra é o openSettings do script,
-           chamado pelo dock do aplicativo via
-           window.__kommaOpenSettings (v91: a página não tem mais
-           botão próprio de Ajustes — o acesso é só pelo dock). -->
+           chamado via window.__kommaOpenSettings — pelo dock do
+           aplicativo e, SÓ na web aberta (sem a moldura), pela
+           engrenagem restaurada na tela de escolha. -->
       <div class="settings-screen" id="settingsScreen" hidden>
         <div class="side-col">
         <section class="settings-panel" aria-label="Ajustes">
@@ -2591,6 +2629,7 @@
         el("modeMetroBtn").setAttribute("aria-label", T.metronome);
         el("waitTunerBtn").setAttribute("aria-label", T.tunerName);
         el("waitMetroBtn").setAttribute("aria-label", T.metronome);
+        var gearBtnLbl = el("choiceSettingsBtn"); if (gearBtnLbl) gearBtnLbl.setAttribute("aria-label", T.dockSettings);
         el("metroForkBtn").setAttribute("aria-label", T.tunerName);
         var metroDisp = document.querySelector(".metro-display"); if (metroDisp) metroDisp.setAttribute("aria-label", T.metronome);
         var a4Card = document.querySelector(".a4-card"); if (a4Card) a4Card.setAttribute("aria-label", T.a4Card);
@@ -5256,7 +5295,7 @@
         // escolha/afinador, nos caminhos de sempre.
         if (settingsOpen) return;
         var t = e && e.target;
-        if (t && t.closest && t.closest("#waitMetroBtn, #modeMetroBtn, #brandKBtn")) return;
+        if (t && t.closest && t.closest("#waitMetroBtn, #modeMetroBtn, #brandKBtn, #choiceSettingsBtn")) return;
         // EXPERIMENTO DIAGNÓSTICO (2026-12-11): o DIAPASÃO também é
         // poupado aqui — o toque nele NÃO arma a escuta por este
         // handler global. Quem pede o microfone é o handler de clique
@@ -6313,7 +6352,14 @@
         if (!lens || !btns.length) return;
         var idx = 0;
         for (var i = 0; i < btns.length; i++) if (btns[i].classList.contains("active")) idx = i;
-        lens.style.width = btns[0].offsetWidth + "px";
+        // A largura é a da opção ATIVA: nas barras de opções
+        // iguais é a mesma de sempre; na barra de idioma rolável,
+        // onde cada opção tem a largura natural do seu nome, a
+        // lente abraça exatamente a opção selecionada — e, como
+        // ela mora dentro do conteúdo rolável (posição pelo
+        // offsetLeft, que não muda com a rolagem), acompanha a
+        // opção mesmo com a barra rolada.
+        lens.style.width = btns[idx].offsetWidth + "px";
         lens.style.transform = "translateX(" + btns[idx].offsetLeft + "px)";
       }
       function attachSegDrag(container) {
@@ -6706,10 +6752,11 @@
          do grafo de captura (cancelPendingExitSuspend, a lição da
          v72): a volta dos Ajustes é sempre pra tela de escolha,
          pelo "k" do painel (closeSettingsToChoice → returnToChoice,
-         como nas outras telas). Quem abre: SÓ a moldura nativa,
-         pela função window.__kommaOpenSettings (a aba de Ajustes
-         do dock) — v91 (pedido do Jonas): a página não tem mais
-         botão próprio de engrenagem na tela de escolha.
+         como nas outras telas). Quem abre: a entrada deliberada
+         window.__kommaOpenSettings — chamada pela aba de Ajustes
+         do dock da moldura e, SÓ na web aberta (sem o canal da
+         moldura), pela engrenagem da tela de escolha (restaurada
+         a pedido do Jonas; dentro do app ela não aparece).
          Trocar tema/idioma aplica NA HORA e salva na hora; o
          idioma automático segue o aparelho a cada abertura. */
       function hideSettingsScreen() {
@@ -6734,8 +6781,33 @@
         // (v91): syncSettingsUI roda na abertura dos Ajustes, a
         // cada troca de idioma e no Redefinir — os três momentos
         // em que a classe .active pode ter mudado com a barra
-        // visível ou prestes a aparecer.
+        // visível ou prestes a aparecer. E a barra ROLÁVEL traz a
+        // opção vigente à vista nesses mesmos momentos (ver
+        // scrollLangBarToActive, junto da fiação da barra).
         syncSegLens(el("langGrid"));
+        scrollLangBarToActive();
+      }
+      /* Barra de idioma rolável: centra a opção selecionada na
+         parte visível da barra (ou a traz à vista, limitada às
+         pontas). Sem efeito com a barra escondida (largura 0 —
+         os Ajustes fechados) ou quando tudo já cabe sem rolar. */
+      function scrollLangBarToActive() {
+        var bar = el("langGrid");
+        if (!bar || !bar.clientWidth) return;
+        var active = bar.querySelector("button.active");
+        if (!active) return;
+        var max = bar.scrollWidth - bar.clientWidth;
+        if (max <= 0) return;
+        var target = active.offsetLeft - (bar.clientWidth - active.offsetWidth) / 2;
+        if (target < 0) target = 0;
+        if (target > max) target = max;
+        var reduce = false;
+        try { reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { /* sem matchMedia: rola suave */ }
+        try {
+          bar.scrollTo({ left: target, behavior: reduce ? "auto" : "smooth" });
+        } catch (e) {
+          bar.scrollLeft = target;
+        }
       }
       function applySettingsTexts() {
         var t;
@@ -6930,13 +7002,66 @@
           playUiClick();
         });
       });
-      // O ARRASTO da barra de idioma (v91): o mesmo mecanismo
-      // generalizado das outras barras (attachSegDrag) — a lente
-      // de vidro segue o dedo sobre a barra e, ao soltar, encaixa
-      // na opção mais perto pelo clique dela (o caminho de troca
-      // acima); o toque curto sem arrasto segue pelo clique
-      // normal dos botões.
-      attachSegDrag(el("langGrid"));
+      // A ROLAGEM da barra de idioma (pedido do Jonas — substitui
+      // o arrastar-para-selecionar da v91 SÓ nesta barra; nas
+      // outras barras do app o attachSegDrag segue como está):
+      // no toque, a rolagem é a nativa do navegador (overflow-x +
+      // touch-action: pan-x no CSS) — arrastar rola a barra e o
+      // toque curto continua selecionando pelo clique dos botões
+      // acima. Pro mouse, dois complementos: a roda vertical
+      // sobre a barra vira rolagem horizontal dela, e arrastar
+      // com o botão pressionado rola pelo deslocamento (com
+      // limiar de movimento e supressão do clique que segue um
+      // arrasto de verdade, pra rolar nunca selecionar sem
+      // querer). A opção selecionada é trazida à vista por
+      // scrollLangBarToActive, chamada de syncSettingsUI.
+      (function () {
+        var bar = el("langGrid");
+        if (!bar) return;
+        bar.addEventListener("wheel", function (e) {
+          var delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+          if (!delta) return;
+          var max = bar.scrollWidth - bar.clientWidth;
+          if (max <= 0) return;
+          var target = bar.scrollLeft + delta;
+          if (target < 0) target = 0;
+          if (target > max) target = max;
+          if (target === bar.scrollLeft) return;
+          bar.scrollLeft = target;
+          e.preventDefault();
+        }, { passive: false });
+        if (!window.PointerEvent) return;
+        var drag = null, suppressClick = false;
+        bar.addEventListener("pointerdown", function (e) {
+          if (!e.isPrimary || e.pointerType !== "mouse" || e.button !== 0) return;
+          drag = { id: e.pointerId, startX: e.clientX, startLeft: bar.scrollLeft, moved: false };
+        });
+        bar.addEventListener("pointermove", function (e) {
+          if (!drag || e.pointerId !== drag.id) return;
+          var dx = e.clientX - drag.startX;
+          if (!drag.moved && Math.abs(dx) > 5) {
+            drag.moved = true;
+            try { bar.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: a rolagem segue enquanto o ponteiro estiver sobre a barra */ }
+          }
+          if (drag.moved) bar.scrollLeft = drag.startLeft - dx;
+        });
+        function endDrag(e) {
+          if (!drag || e.pointerId !== drag.id) return;
+          if (drag.moved) {
+            suppressClick = true;
+            setTimeout(function () { suppressClick = false; }, 350);
+          }
+          drag = null;
+        }
+        bar.addEventListener("pointerup", endDrag);
+        bar.addEventListener("pointercancel", endDrag);
+        bar.addEventListener("click", function (e) {
+          if (!suppressClick) return;
+          suppressClick = false;
+          e.stopPropagation();
+          e.preventDefault();
+        }, true);
+      })();
       // Redefinir ajustes: tudo ao padrão — tema automático,
       // vibração ligada, idioma automático — aplicado e salvo na
       // hora, sem sair da página.
@@ -7103,6 +7228,36 @@
         if (wasSounding) setTimeout(playUiClick, 150);
         else playUiClick();
       });
+      // ENGRENAGEM DA TELA DE ESCOLHA — SÓ NA WEB ABERTA (pedido
+      // do Jonas): desde a v91 o acesso aos Ajustes é só pelo dock
+      // do app, e a página aberta no navegador ficou sem nenhum
+      // caminho pra eles. A regra: o botão aparece SOMENTE sem a
+      // moldura nativa — a condição é a AUSÊNCIA do canal
+      // window.webkit.messageHandlers.kommaEventos, que só a
+      // moldura registra; navegador comum não tem, e o <html>
+      // ganha a classe "web-open" que o CSS usa pra mostrar o
+      // botão (só na tela de escolha). Dentro do app, sem classe,
+      // o botão segue inexistente. O clique abre os Ajustes pela
+      // MESMA entrada deliberada do dock (__kommaOpenSettings),
+      // e o pointerdown não propaga nem arma a escuta (o botão
+      // também está na lista de poupados do handler global).
+      (function () {
+        var gearBtn = el("choiceSettingsBtn");
+        if (!gearBtn) return;
+        var hasNativeShell = false;
+        try {
+          var hh = window.webkit && window.webkit.messageHandlers;
+          hasNativeShell = !!(hh && hh.kommaEventos);
+        } catch (e) { hasNativeShell = false; }
+        if (hasNativeShell) return;
+        document.documentElement.classList.add("web-open");
+        gearBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+        gearBtn.addEventListener("click", function (e) {
+          e.stopPropagation(); e.preventDefault();
+          window.__kommaOpenSettings();
+          playUiClick();
+        });
+      })();
       /* (O mecanismo de altura standalone da v39 — classe "standalone"
          e variável --app-h medidas por window.innerHeight — foi
          REMOVIDO na v41: o main agora é position: fixed com
