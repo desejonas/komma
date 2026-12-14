@@ -6793,7 +6793,7 @@
          da v149, época/clique nativo/botão casa da v150,
          persistência, lente, dial e dicas de uso:
          INTOCADOS. */
-      var kommaPageVersionNum = "151";
+      var kommaPageVersionNum = "152";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -11456,12 +11456,39 @@
         // nós locais (sem postar nada), e se a página sobrevive
         // ao pagehide, o retrato (__kommaEstadoSomNativo)
         // reconstrói o espelho na volta ao primeiro plano.
+        /* ================= v152 (pedidos do Jonas, 2026-12-14) =================
+           Mudança ÚNICA sobre a v151: na rota de som NATIVO,
+           o pagehide NÃO descarta mais o espelho do tom.
+           PROVA (console do Run da VM78): um tomParar
+           EXECUTADO na fase limiar da saída (o app passando
+           por .inactive no gesto de sair), com
+           estaSoando=false já na entrada do segundo plano e
+           NENHUMA linha de relancamentoFundo — o som já
+           chegava morto ao fundo. MECANISMO: na rota do app,
+           o pagehide dispara quando o app sai de cena ou a
+           tela bloqueia SEM a página morrer (achado já
+           registrado no comentário da v142) — e esta função
+           APAGAVA o estado sonoro da página
+           (toneNodes/playingKey/dragTone): a página voltava
+           acreditando que nada soa, divergindo do motor da
+           casca, que segue tocando. CORREÇÃO: o descarte do
+           estado sonoro abaixo roda SÓ fora da rota de som
+           nativo, atrás do !kommaNativeSound() — na rota do
+           app o espelho do tom NÃO é descartado e a página
+           volta com o som marcado como estava; a liberação
+           de CAPTURA desta função (stopNativeListening,
+           stampCaptureRelease, teardownMicGraph e o
+           fechamento do contexto) segue rodando nas duas
+           rotas, intocada; na rota web nada muda (o guarda é
+           falso e as mesmas linhas rodam). */
         // Nós que viviam no contexto que vai fechar: descartados.
-        toneNodes = null;
-        playingKey = null;
-        dragTone = null;
-        uiClickNoise = null;
-        if (dragIdleTimer) { clearTimeout(dragIdleTimer); dragIdleTimer = null; }
+        if (!kommaNativeSound()) {
+          toneNodes = null;
+          playingKey = null;
+          dragTone = null;
+          uiClickNoise = null;
+          if (dragIdleTimer) { clearTimeout(dragIdleTimer); dragIdleTimer = null; }
+        }
         // Fecha o contexto de áudio se ele existir.
         if (audioCtx) {
           var ctxToClose = audioCtx;
