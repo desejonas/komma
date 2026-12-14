@@ -386,7 +386,7 @@
           --tick: rgba(51, 51, 51, 0.20);
           --tick-major: rgba(51, 51, 51, 0.38);
           --needle: rgba(51, 51, 51, 0.66);
-          --dial-face: rgba(51, 51, 51, 0.66); /* v147, item 3a: o repouso do dial no claro é o cinza dos símbolos (o --text do claro) — era #dde2ea */
+          --dial-face: rgba(51, 51, 51, 0.16); /* v147, item 3a: o repouso do dial no claro era o cinza dos símbolos (o --text do claro) — v148, item 4: passa a ser o cinza dos segmentos de acento não selecionados, o literal exato do --track-idle claro acima */
           --dial-ink: rgba(51, 51, 51, 0.50);
           --thumb-shadow: 0 0 0 1px rgba(51, 51, 51, 0.16), 0 1px 4px rgba(51, 51, 51, 0.22);
         }
@@ -687,7 +687,7 @@
            web — verificado: não há outro .gear-icon). */
         width: 25px; height: 25px; display: block; pointer-events: none;
       }
-      html.web-open .display.is-waiting .gear-btn:not(.gear-btn-head) { display: flex; pointer-events: auto; }
+      html.web-open .display.is-waiting .gear-btn:not(.gear-btn-head), html.dock-oculto .display.is-waiting .gear-btn:not(.gear-btn-head) { display: flex; pointer-events: auto; }
       /* ENGRENAGEM NO LUGAR DO "K" NAS TELAS DE AFINAÇÃO E
          METRÔNOMO — SÓ NA WEB (v141, item 21): no navegador,
          nessas duas telas o botão do canto esquerdo deixa de
@@ -700,10 +700,16 @@
          (sem web-open) nada muda: o "k" fica nas duas telas
          e estas engrenagens nunca aparecem. Na tela de
          ESCOLHA (visor em espera) também nada muda: lá a web
-         já tem a engrenagem do canto direito e o "k" fica. */
+         já tem a engrenagem do canto direito e o "k" fica.
+         v148, item 6: as regras ganham a GÊMEA dock-oculto na
+         mesma declaração — no app, quando a moldura esconde o
+         Dock (paisagem) e põe a classe dock-oculto no <html>
+         (ver __kommaDockOculto no script), as engrenagens
+         aparecem como na web; sem a classe, o app segue sem
+         engrenagem nenhuma, como sempre. */
       .gear-btn-head { right: auto; left: 12px; }
-      html.web-open .display:not(.is-waiting) .gear-btn-head { display: flex; pointer-events: auto; }
-      html.web-open .display:not(.is-waiting) .brand-k-btn { display: none; }
+      html.web-open .display:not(.is-waiting) .gear-btn-head, html.dock-oculto .display:not(.is-waiting) .gear-btn-head { display: flex; pointer-events: auto; }
+      html.web-open .display:not(.is-waiting) .brand-k-btn, html.dock-oculto .display:not(.is-waiting) .brand-k-btn { display: none; }
       /* A regra da engrenagem da ESCOLHA (html.web-open
          .display.is-waiting .gear-btn) exclui as .gear-btn-head
          pelo :not() — sem isso elas vazavam pra tela de
@@ -1910,8 +1916,15 @@
          negativa devolve os mesmos 2px ao layout: as células
          ficam exatamente onde estão, a altura líquida da tira
          não muda e a altura travada de .metro-options fica
-         intocada em todos os formatos. */
-      .sub-bar, .sig-group { position: relative; touch-action: none; padding: 1px 0; margin: -1px 0; }
+         intocada em todos os formatos.
+         v148, item 2: o MESMO truque se estende à HORIZONTAL —
+         padding/margin viram dos dois eixos (1px de cada lado):
+         a caixa de margem (o que o layout vê) não muda em
+         tamanho nem posição em eixo nenhum, e a caixa de
+         recorte ganha 1px de cada lado, pro anel da
+         primeira/última célula não ser cortado nas
+         extremidades da tira. */
+      .sub-bar, .sig-group { position: relative; touch-action: none; padding: 1px; margin: -1px; }
       .bar-lens {
         position: absolute; top: 0; bottom: 0; left: 0; z-index: 0;
         border: none; border-radius: 12px; pointer-events: none;
@@ -1927,52 +1940,16 @@
         will-change: transform;
       }
       .lang-bar.dragging .bar-lens { transition: none; }
-      /* LENTE DAS BARRAS DO METRÔNOMO COM A MOLA DOS AJUSTES
-         (v134, pedido do Jonas — revoga a regra antiga de "sem
-         transição nenhuma"): em repouso, a lente da subdivisão
-         e das duas barras da fórmula desliza com a MESMA
-         transição de mola das barras dos Ajustes; durante o
-         arrasto ela acompanha o dedo SEM transição (a classe
-         .dragging no contêiner, como nas barras irmãs). */
-      .sub-bar .bar-lens, .sig-group .bar-lens { transition: transform .45s var(--spring), width .45s var(--spring); }
-      /* v147, itens 4a+4c: a lente DESTAS barras acompanha as
-         células — raio em pílula (999px, como o delas; a
-         .bar-lens global segue 12px, pois a barra de idioma
-         está fora do escopo) e a caixa abraçando a célula
-         ativa dentro do respiro da tira (top/bottom de 1px,
-         o padding do item 4c), sem sobrar 1px acima/abaixo. */
-      .sub-bar .bar-lens, .sig-group .bar-lens { border-radius: 999px; top: 1px; bottom: 1px; }
-      .sub-bar.dragging .bar-lens, .sig-group.dragging .bar-lens { transition: none; }
-      /* v142, item 12 — SEM CAIXA NO ARRASTO (pedido do Jonas):
-         durante o arrasto NESTAS barras (subdivisão e as duas
-         da fórmula), a lente SOME — nada de realce translúcido
-         seguindo o dedo (era a caixa meio transparente sob o
-         dedo: o fundo rgba da .bar-lens, ainda por cima
-         esticado em scaleX pelo paintLens, com os cantos
-         deformados pelo esticamento). O gesto fica só com os
-         TIQUES TÁTEIS ao cruzar de opção (o paintLens segue
-         calculando o índice e disparando o buzz — ele não
-         pinta nada por si; quem pintava era a lente) e as
-         células ficam na aparência de repouso o tempo todo:
-         nenhuma célula muda no caminho; a seleção continua
-         acontecendo SÓ ao soltar, pelo clique do botão sob o
-         dedo, como sempre. Ao soltar, a lente reaparece já no
-         pouso da opção escolhida (sob a célula azul ativa, o
-         fundo de reserva de sempre) e desliza com a mola nas
-         trocas por toque, como nas irmãs. Cantos: sem a caixa
-         esticada sob o dedo e com o relevo SEM PROJEÇÃO das
-         células (item 19 da v141), nada no gesto deforma os
-         arredondamentos — nem na seleção, nem na rolagem
-         reveladora. Escopo: só as barras do metrônomo; nas
-         outras barras de lente (instrumentos, Ajustes) a
-         lente segue visível no arrasto — auditado a pedido,
-         sem alteração. */
-      /* v147, item 4d1: a folha some DE VEZ no arrasto — além
-         da opacidade, visibility: hidden (a opacidade sozinha
-         deixava a transição de retorno da lente vazar no fim
-         do gesto; durante o gesto ela não pode aparecer em
-         hipótese nenhuma). */
-      .sub-bar.dragging .bar-lens, .sig-group.dragging .bar-lens { opacity: 0; visibility: hidden; }
+      /* v148, item 3: as barras do metrônomo NÃO têm mais
+         lente — a seleção é só o preenchimento azul da célula;
+         no arrasto, nada segue o dedo (só os tiques táteis e a
+         rolagem de borda). As quatro regras escopadas da lente
+         destas barras saíram com ela: a de transition com a
+         mola, a de border-radius 999px com top/bottom de 1px,
+         a de transition:none no .dragging e a de
+         opacity:0/visibility:hidden no .dragging. A .bar-lens
+         GLOBAL e as regras da .lang-bar ficam INTOCADAS: a
+         barra de idioma mantém a lente dela. */
       .sub-bar-cell, .sig-bar-opt { position: relative; z-index: 1; }
       /* REGRA DE COR DA SUBDIVISÃO (pedido do Jonas): os
          SÍMBOLOS e os números (o "3" dos tercetos) são BRANCOS
@@ -2264,7 +2241,7 @@
         --tick: rgba(51, 51, 51, 0.20);
         --tick-major: rgba(51, 51, 51, 0.38);
         --needle: rgba(51, 51, 51, 0.66);
-        --dial-face: rgba(51, 51, 51, 0.66); /* v147, item 3a: idem ao automático — o repouso do dial no claro é o cinza dos símbolos */
+        --dial-face: rgba(51, 51, 51, 0.16); /* v147, item 3a: idem ao automático — v148, item 4: o cinza dos segmentos não selecionados (o --track-idle claro) */
         --dial-ink: rgba(51, 51, 51, 0.50);
         --thumb-shadow: 0 0 0 1px rgba(51, 51, 51, 0.16), 0 1px 4px rgba(51, 51, 51, 0.22);
         color-scheme: light;
@@ -4286,9 +4263,12 @@
          onde não há Dock); no app ele é display: none, sem
          deslocar o cabeçalho (o botão é absoluto). As regras
          de posição e de tema dele seguem valendo pra web,
-         intocadas. */
+         intocadas.
+         v148, item 6: a regra ganha a gêmea dock-oculto na
+         mesma declaração — no app com o Dock escondido
+         (paisagem), o botão de voltar também aparece. */
       .settings-back-btn { display: none; }
-      html.web-open .settings-back-btn { display: flex; }
+      html.web-open .settings-back-btn, html.dock-oculto .settings-back-btn { display: flex; }
 
       /* ================= v135 (pedidos do Jonas, 2026-12-13) =================
          (1) RAIO DO HALO DO DIAL MENOR (script, metroVisualPulse
@@ -6546,7 +6526,61 @@
          Detecção, portão de sensibilidade (v145), mola de
          exibição (v146), layout, textos, Ajustes, Minimalismo
          e o TEMA ESCURO inteiro: INTOCADOS. */
-      var kommaPageVersionNum = "147";
+      /* ================= v148 (pedidos do Jonas, 2026-12-14) =================
+         Oito correções dos testes do Jonas no aparelho sobre a
+         v147. (1) LATÊNCIA DOS DOIS SÍMBOLOS DA INICIAL: a troca
+         de tela acontece NA HORA, no pointerdown, e o
+         acompanhamento (som de clique, renders pesados, posts
+         pra casca) vem DEPOIS da primeira pintura, pelo ajudante
+         novo afterNextPaint (rAF duplo; sem rAF, setTimeout de
+         50 ms): o unlockAudio passa a poupar também #waitMetroBtn
+         e #modeMetroBtn; o openMetronome se divide em fase
+         imediata (guardas + troca de tela) e fase adiada (buzz,
+         paradas de captura, renderMetroAll, reportKommaMode); e
+         os playUiClick de navegação do diapasão e do metrônomo
+         saem da tarefa do toque. (2) CÉLULAS CORTADAS NAS
+         EXTREMIDADES: o respiro de soma zero das tiras
+         .sub-bar/.sig-group vira dos DOIS eixos (padding: 1px;
+         margin: -1px) — o anel da primeira/última célula não é
+         mais cortado na horizontal. (3) FORA A LENTE DAS BARRAS
+         DO METRÔNOMO: a seleção é só o preenchimento azul da
+         célula; os renders não criam mais .bar-lens nestas
+         barras, o arrasto vira cálculo puro de índice (tiques e
+         rolagem de borda — nada segue o dedo) e as quatro regras
+         CSS escopadas da lente saem; a barra de idioma mantém a
+         lente dela. (4) CINZA DE REPOUSO DO DIAL NO CLARO = o
+         cinza dos segmentos de acento não selecionados:
+         --dial-face do claro (mídia e tema forçado) vira
+         rgba(51, 51, 51, 0.16), o literal exato do --track-idle
+         claro — substitui o "cinza dos símbolos" da v147. (5)
+         SERRILHADO DENTRO DA BORDA NOS DOIS TEMAS:
+         buildDialKnurl monta os dentes com RO = 126 (era
+         126,5) — a aresta externa pousa exatamente na borda da
+         face (r=126), sobre a faixa do bisel. (6) ENGRENAGEM
+         NA PAISAGEM DO APP: gancho novo
+         window.__kommaDockOculto(oculto) alterna a classe
+         dock-oculto no <html>; as quatro regras do cromo web
+         ganham a gêmea dock-oculto na mesma declaração
+         (engrenagens e botão de voltar dos Ajustes), e os
+         handlers das três engrenagens passam a ser ligados
+         SEMPRE, nas duas rotas (a classe web-open segue só na
+         rota web). Sem chamada da moldura, comportamento
+         idêntico ao de hoje. (7) A PAUSA DA TERCEIRA
+         SUBDIVISÃO MAIS CENTRADA: no case 2 do subdivIcon,
+         rest(12.5, REST_CY) vira rest(16.7, REST_CY) — a pausa
+         pousa em x=14,42 pós-shift, a posição de grade da
+         primeira colcheia da figura de duas colcheias. (8) RAIO
+         DE LUMINOSIDADE IGUAL NOS DOIS TEMAS: em
+         dialTouchLight, o ramo claro vira "0 0 20px 9px
+         rgba(24, 119, 242, 0.55)" — a geometria do escuro, só
+         a cor difere; REVOGA a contenção do claro da v141/v142.
+         Detecção (YIN das duas rotas), portão de sensibilidade
+         (v145), mola de exibição (v146), persistência de
+         ajustes, textos das 9 línguas, layout e alturas
+         travadas, a alternância chapada do claro
+         (metroAltToggle) e a lanterna do escuro
+         (metroVisualPulse): INTOCADOS. */
+      var kommaPageVersionNum = "148";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -9428,6 +9462,24 @@
         if (!settings.vibration) return;
         if (!("vibrate" in navigator)) return;
         try { navigator.vibrate(pattern); } catch (e) { /* plataforma sem vibração */ }
+      }
+      /* v148, item 1b: agenda fn pra DEPOIS da primeira pintura
+         (requestAnimationFrame duplo: o primeiro quadro é o da
+         pintura, o segundo roda já com ela na tela; sem rAF
+         disponível, setTimeout de 50 ms). É a régua da latência
+         da tela inicial: a troca de tela acontece NA HORA, no
+         pointerdown; o acompanhamento (som de clique, renders
+         pesados, posts pra casca) vem por aqui, depois da
+         pintura — nunca dentro da tarefa do toque, que é o que
+         segurava a primeira pintura na v147. */
+      function afterNextPaint(fn) {
+        if (typeof window.requestAnimationFrame === "function") {
+          window.requestAnimationFrame(function () {
+            window.requestAnimationFrame(function () { fn(); });
+          });
+        } else {
+          setTimeout(fn, 50);
+        }
       }
       /* Feedback tátil em TODOS os botões do app: um pulso FIRME
          E CHEIO (25 ms) a cada toque — vibração dos cliques
@@ -12472,7 +12524,16 @@
         // nem o desbloqueio do contexto roda — nada de áudio é criado
         // ou retomado antes do getUserMedia direto do botão. O
         // contexto nasce depois que o stream chega, no .then dele.
-        if (e && e.target && e.target.closest && e.target.closest("#waitTunerBtn")) return;
+        // v148, item 1a: a poupança se estende aos botões do
+        // METRÔNOMO (#waitMetroBtn e #modeMetroBtn): eles não
+        // precisam do contexto desbloqueado pra NAVEGAR — rodar
+        // o ensureCtx() aqui, na captura, ANTES do handler do
+        // botão e na mesma tarefa, era o agravante que o
+        // diapasão não tinha (ele é poupado desde o experimento)
+        // e que fazia o metrônomo atrasar e pedir dois toques;
+        // quem precisa de áudio o retoma no próprio caminho,
+        // como o diapasão já faz.
+        if (e && e.target && e.target.closest && e.target.closest("#waitTunerBtn, #waitMetroBtn, #modeMetroBtn")) return;
         var ctx = ensureCtx();
         if (ctx.state === "running") return;
         try {
@@ -13210,7 +13271,19 @@
         switch (idx) {
           case 0: fig = stem(24, 1.9, 29) + head(24, 29); break;
           case 1: fig = beamed([N(14.5), N(33.5)], 29, 6.6, false); break;
-          case 2: fig = rest(12.5, REST_CY) + stem(30.5, 2.2, 29) + glyph(FLAG, stemX(30.5) + 1.1, 2.2, S) + head(30.5, 29); break;
+          /* v148, item 7: a pausa sobe de 12,5 pra 16,7 —
+             medido na fonte: o glifo REST tem o centro de tinta
+             exato na âncora (rest() é fiel), mas com 12,5 a
+             pausa pousava com centro de tinta em x=10,22
+             pós-shift, encostada na esquerda (a cabeça da mesma
+             figura pousa em 28,22 e o centro da célula é 24).
+             Com 16,7 ela pousa em x=14,42 pós-shift: a posição
+             de grade da primeira colcheia da figura de duas
+             colcheias (case 1, cabeça em 14,43 pós-shift) —
+             mesma posição rítmica, leitura centrada. A nota
+             (head em 30,5), a haste, a bandeira, o REST_CY e o
+             FIG_SHIFT não mudam. */
+          case 2: fig = rest(16.7, REST_CY) + stem(30.5, 2.2, 29) + glyph(FLAG, stemX(30.5) + 1.1, 2.2, S) + head(30.5, 29); break;
           case 3: fig = beamed([N(10.3), N(24), N(37.7)], 30.5, 9.6, false) + three(28.15, 3.4, false); break;
           /* v135: o colchete do "3" termina no fim da figura
              (42,4, onde a viga e a última haste terminam) em vez
@@ -13239,8 +13312,7 @@
          de cantos retos, e não há como arredondar só os cantos
          de dentro de um traço. Agora cada anel é um CAMINHO
          PREENCHIDO com 72 dentes de verdade — um setor anular
-         por dente (raio externo 126,5, interno 115,5: a mesma
-         faixa do traço de 11 sobre o anel de r=121) — com os
+         por dente (raio externo 126, interno 115,5) — com os
          dois cantos da aresta INTERNA (a que fica pra dentro
          do dial) quebrados num raio de 1,7 unidades por um
          arco quadrático em cada canto; os cantos de fora
@@ -13249,11 +13321,20 @@
          ler luz de um lado e sombra do outro. Os caminhos são
          montados UMA vez, na abertura, e escritos nos dois
          <path> do SVG (#dialKnurlShade/#dialKnurlLight); as
-         cores moram no CSS (bloco v129). */
+         cores moram no CSS (bloco v129).
+         v148, item 5: o raio externo era 126,5 — a faixa do
+         ANTIGO anel tracejado (traço de 11 sobre r=121) — e
+         avançava MEIA UNIDADE além da borda da face (r=126):
+         no escuro o excedente some sobre o cartão preto, mas
+         no claro ele desenhava um anel escuro FORA do disco.
+         Com RO = 126, a aresta externa dos dentes pousa
+         EXATAMENTE na borda da face, sobre a faixa do bisel
+         (anel de r=121 com traço de 10: 116–126), nos dois
+         temas; no escuro nada visível muda. */
       function buildDialKnurl() {
         var shadeEl = el("dialKnurlShade"), lightEl = el("dialKnurlLight");
         if (!shadeEl || !lightEl) return;
-        var CX = 170, CY = 170, RO = 126.5, RI = 115.5, CR = 1.7;
+        var CX = 170, CY = 170, RO = 126, RI = 115.5, CR = 1.7;
         var half = (5.28 / 121) / 2;   // meio ângulo de cada dente (a casa de 5,28 do tracejado)
         var beta = CR / RI;            // recuo angular do canto arredondado, ao longo da aresta interna
         function pt(r, a) {
@@ -13456,8 +13537,16 @@
               // (A piscada no claro não tem mais halo — item 10;
               // a luz ao TOQUE no claro segue existindo, com
               // este raio novo.)
+              // v148, item 8: RAIO UNIFICADO (pedido do Jonas) —
+              // a contenção do claro das notas acima (itens 20
+              // da v141 e 9 da v142) está REVOGADA: o ramo claro
+              // usa a MESMA geometria do escuro (20px/9px); só a
+              // cor difere entre temas (azul com alfa 0,55 no
+              // claro, branco cheio no escuro). Escopo: só esta
+              // sombra — a lanterna da batida e o clarão da
+              // coluna não mudam.
               halo.style.boxShadow = tLight
-                ? "0 0 12px 4px rgba(24, 119, 242, 0.55)"
+                ? "0 0 20px 9px rgba(24, 119, 242, 0.55)"
                 : "0 0 20px 9px rgba(255, 255, 255, 1)";
             }
           } else {
@@ -14665,9 +14754,9 @@
       function renderSubBar() {
         var bar = el("subBar");
         bar.innerHTML = "";
-        var lens0 = document.createElement("span");
-        lens0.className = "bar-lens"; lens0.setAttribute("aria-hidden", "true");
-        bar.appendChild(lens0);
+        // v148, item 3a: SEM lente nesta barra — a seleção é só
+        // o preenchimento azul da célula (ver a nota da v148
+        // junto das regras CSS das barras).
         SUBDIVS.forEach(function (sd, i) {
           var b = document.createElement("button");
           b.type = "button";
@@ -14684,7 +14773,6 @@
           });
           bar.appendChild(b);
         });
-        syncSegLens(bar);
       }
       function setTimeSig(n, d) {
         metro.num = n;
@@ -14704,11 +14792,8 @@
         var nums = el("sigNumsBar"), dens = el("sigDensBar");
         nums.innerHTML = "";
         dens.innerHTML = "";
-        [nums, dens].forEach(function (g) {
-          var l = document.createElement("span");
-          l.className = "bar-lens"; l.setAttribute("aria-hidden", "true");
-          g.appendChild(l);
-        });
+        // v148, item 3a: SEM lente nos dois grupos — idem à
+        // barra de subdivisão.
         for (var n = 1; n <= 8; n++) {
           (function (v) {
             var b = document.createElement("button");
@@ -14729,8 +14814,6 @@
           b.addEventListener("click", function () { playUiClick(); setTimeSig(metro.num, v); });
           dens.appendChild(b);
         });
-        syncSegLens(nums);
-        syncSegLens(dens);
       }
 
       /* ---------- Lente das barras do metrônomo ----------
@@ -14741,7 +14824,10 @@
          botão). Em repouso a lente desliza até a ativa com a
          mola do CSS; no ARRASTO (attachMetroLensDrag, logo
          abaixo — v134) ela acompanha o dedo e encaixa ao
-         soltar, como nas barras dos Ajustes. */
+         soltar, como nas barras dos Ajustes.
+         v148, item 3: as barras do metrônomo NÃO têm mais
+         lente — esta função FICA só pra barra de idioma
+         (lang-bar/lang-track), que mantém a lente dela. */
       function syncSegLens(container) {
         if (!container) return;
         var lens = container.querySelector(".bar-lens");
@@ -14801,13 +14887,24 @@
          recriados (os renders trocam só o miolo — botões e
          lente são relidos a cada pointerdown), e a captura do
          ponteiro é do contêiner. O touch-action: none das
-         barras (CSS) impede a disputa com qualquer rolagem. */
+         barras (CSS) impede a disputa com qualquer rolagem.
+         v148, item 3b: a LENTE SAIU destas barras — o arrasto
+         segue existindo (tiques táteis ao cruzar de opção,
+         rolagem reveladora pela zona de borda, seleção ao
+         soltar pelo clique do botão), mas NADA visual segue o
+         dedo: o antigo paintLens virou trackDrag, cálculo puro
+         de índice sob o dedo, sem escrever estilo em elemento
+         nenhum. Onde este bloco fala de lente no caminho do
+         arrasto, leia-se o desenho pré-v148. */
       function attachMetroLensDrag(container) {
         if (!container || !window.PointerEvent) return;
         var drag = null;
         var suppressClick = false;
-        function paintLens(clientX) {
-          var mets = drag.mets, lens = drag.lens;
+        // v148, item 3b: cálculo PURO do índice sob o dedo —
+        // mesma matemática dos centros (mets, frac, underI) e o
+        // buzz(8) ao trocar de índice; sem lente, sem estilo.
+        function trackDrag(clientX) {
+          var mets = drag.mets;
           var rect = container.getBoundingClientRect();
           var x = clientX - rect.left + container.scrollLeft;
           var first = mets[0].center, last = mets[mets.length - 1].center;
@@ -14819,11 +14916,6 @@
           var frac = c1.center > c0.center ? (x - c0.center) / (c1.center - c0.center) : 0;
           if (frac < 0) frac = 0;
           if (frac > 1) frac = 1;
-          var leftEdge = c0.left + (c1.left - c0.left) * frac;
-          var wdt = c0.width + (c1.width - c0.width) * frac;
-          var stretch = 1 + 0.09 * Math.sin(Math.PI * frac);
-          lens.style.width = wdt + "px";
-          lens.style.transform = "translateX(" + leftEdge + "px) scaleX(" + stretch.toFixed(3) + ")";
           var underI = frac >= 0.5 ? i + 1 : i;
           drag.idx = underI;
           if (underI !== drag.curIdx) { drag.curIdx = underI; buzz(8); }
@@ -14832,8 +14924,8 @@
         var EDGE = 44; // zona de borda que dispara a rolagem reveladora (v138, item 4)
         // Rolagem reveladora enquanto o arrasto dura: com o
         // dedo parado dentro da zona de borda, o contêiner anda
-        // em ritmo proporcional à penetração na zona e a lente
-        // é repintada a cada quadro — ela continua sob o dedo,
+        // em ritmo proporcional à penetração na zona e o índice
+        // sob o dedo é recalculado a cada quadro (trackDrag),
         // sobre opções cada vez mais distantes (o mesmo
         // autoTick das barras de instrumento e de idioma).
         function autoTick() {
@@ -14847,7 +14939,7 @@
             var penL = (rect.left + EDGE) - drag.lastX;
             if (penR > 0 && container.scrollLeft < max) container.scrollLeft = Math.min(max, container.scrollLeft + Math.min(14, 3 + penR * 0.3));
             else if (penL > 0 && container.scrollLeft > 0) container.scrollLeft = Math.max(0, container.scrollLeft - Math.min(14, 3 + penL * 0.3));
-            if (container.scrollLeft !== before) paintLens(drag.lastX);
+            if (container.scrollLeft !== before) trackDrag(drag.lastX);
           }
           rafId = requestAnimationFrame(autoTick);
         }
@@ -14869,14 +14961,13 @@
           if (!e.isPrimary) return;
           if (e.pointerType === "mouse" && e.button !== 0) return;
           var btns = Array.prototype.slice.call(container.querySelectorAll("button"));
-          var lens = container.querySelector(".bar-lens");
-          if (!lens || btns.length < 2) return;
+          if (btns.length < 2) return; // v148, item 3b: sem lente pra ler — a guarda é só a das opções
           var mets = btns.map(function (b) {
             return { left: b.offsetLeft, width: b.offsetWidth, center: b.offsetLeft + b.offsetWidth / 2 };
           });
           var cur = 0;
           btns.forEach(function (b, i) { if (b.classList.contains("active")) cur = i; });
-          drag = { id: e.pointerId, startX: e.clientX, lastX: e.clientX, moved: false, btns: btns, mets: mets, lens: lens, idx: cur, curIdx: cur };
+          drag = { id: e.pointerId, startX: e.clientX, lastX: e.clientX, moved: false, btns: btns, mets: mets, idx: cur, curIdx: cur };
           // SEM captura no pointerdown (a mesma correção das
           // barras irmãs): ela é tomada ao confirmar o arrasto,
           // pra o clique simples cair no botão e selecionar.
@@ -14890,7 +14981,7 @@
             container.classList.add("dragging");
             rafId = requestAnimationFrame(autoTick);
           }
-          if (drag.moved) paintLens(e.clientX);
+          if (drag.moved) trackDrag(e.clientX);
         });
         function endDrag(e, commit) {
           if (!drag || e.pointerId !== drag.id) return;
@@ -14908,7 +14999,10 @@
             suppressClick = true;
             setTimeout(function () { suppressClick = false; }, 350);
           } else if (wasMoved) {
-            syncSegLens(container); // cancelado no meio: a lente volta à opção vigente, com a mola
+            // v148, item 3b: cancelado no meio — sem lente, não
+            // há nada pra ressincronizar (a chamada syncSegLens
+            // daqui saiu com ela); a seleção simplesmente não
+            // muda.
           }
           // v147, item 4d2: a classe .dragging só cai NO FIM da
           // função — depois de a seleção já ter renderizado no
@@ -14916,6 +15010,9 @@
           // ressincronizada no de cancelamento): a lente
           // reaparece já pousada na opção nova, sem deslizar
           // visível sobre a antiga.
+          // v148, item 3b: sem lente nestas barras, nada
+          // reaparece — a classe segue caindo por último, por
+          // paridade com as irmãs.
           container.classList.remove("dragging");
         }
         container.addEventListener("pointerup", function (e) { endDrag(e, true); });
@@ -15004,6 +15101,13 @@
          bloco do contexto acordado, abaixo), pra ele nunca cair
          sobre o grafo de captura vivo. */
       function openMetronome() {
+        // v148, item 1c: DUAS FASES — a troca de tela é IMEDIATA
+        // (síncrona, nesta tarefa do toque: as guardas, os
+        // fechamentos e o destravamento da tela) e o
+        // acompanhamento vem DEPOIS da primeira pintura
+        // (afterNextPaint, no fim da função): a primeira pintura
+        // não espera mais o renderMetroAll inteiro nem as
+        // paradas de captura desta abertura.
         stopTunerRender(); // v146: o laço de renderização do afinador nunca roda com o metrônomo aberto
         if (metroOpen) return;
         // Reconferência da volta em curso (v81, ver
@@ -15015,31 +15119,42 @@
         // Vindo dos Ajustes (o dock nativo pode trocar de aba com a
         // página de Ajustes aberta): fecha os Ajustes antes de abrir.
         hideSettingsScreen();
-        buzz([18, 35, 18]); // troca de modo: pulso de confirmação (v77)
-        if (kommaNativeCapture()) stopNativeListening(); // rota nativa (v132): sair do afinador posta o "parar" da casca
-        stopListeningForLeave(true, true);
-        // O CONTEXTO NÃO DORME NO METRÔNOMO (v67 — a causa provável
-        // do "track ended"): a pausa acima agenda o suspend pra
-        // 250 ms, mas o metrônomo toca pelo MESMO contexto — o
-        // metroStart o retomaria em seguida, e esse ciclo
-        // suspende→retoma SOBRE O GRAFO DE CAPTURA VIVO (trilhas só
-        // desativadas, fonte ainda ligada) é a passagem em que o
-        // iOS encerra a trilha do microfone: no teste do Jonas, era
-        // só o metrônomo TOCAR e voltar que a escuta voltava morta.
-        // Com a tela do metrônomo aberta, então, o suspend pendente
-        // é cancelado e o contexto segue acordado (é o estado
-        // natural de quem vai tocar cliques); o fade do tom não é
-        // cortado, porque o suspend nunca foi imediato. E o
-        // contexto segue acordado também na saída pra tela de
-        // escolha (ver exitMetronome e returnToChoice, v72). E se
-        // mesmo assim o sistema encerrar a trilha, a reaquisição
-        // automática (v67) religa a escuta na volta, sem toque.
-        cancelPendingExitSuspend();
         metroOpen = true;
         metroMain.classList.add("metro-mode");
         metroScreen.hidden = false;
-        renderMetroAll();
-        reportKommaMode();
+        // FASE ADIADA (v148, item 1c): tudo que vinha DEPOIS da
+        // troca de tela — o pulso, as paradas de captura, o
+        // cancelamento do suspend, o render inteiro e o post
+        // pra casca — roda DEPOIS da primeira pintura, pela
+        // régua do afterNextPaint. A ordem interna é EXATAMENTE
+        // a de sempre; a guarda inicial impede rodar se o
+        // metrônomo já tiver sido fechado no intervalo entre as
+        // duas fases.
+        afterNextPaint(function () {
+          if (!metroOpen) return;
+          buzz([18, 35, 18]); // troca de modo: pulso de confirmação (v77)
+          if (kommaNativeCapture()) stopNativeListening(); // rota nativa (v132): sair do afinador posta o "parar" da casca
+          stopListeningForLeave(true, true);
+          // O CONTEXTO NÃO DORME NO METRÔNOMO (v67 — a causa provável
+          // do "track ended"): a pausa acima agenda o suspend pra
+          // 250 ms, mas o metrônomo toca pelo MESMO contexto — o
+          // metroStart o retomaria em seguida, e esse ciclo
+          // suspende→retoma SOBRE O GRAFO DE CAPTURA VIVO (trilhas só
+          // desativadas, fonte ainda ligada) é a passagem em que o
+          // iOS encerra a trilha do microfone: no teste do Jonas, era
+          // só o metrônomo TOCAR e voltar que a escuta voltava morta.
+          // Com a tela do metrônomo aberta, então, o suspend pendente
+          // é cancelado e o contexto segue acordado (é o estado
+          // natural de quem vai tocar cliques); o fade do tom não é
+          // cortado, porque o suspend nunca foi imediato. E o
+          // contexto segue acordado também na saída pra tela de
+          // escolha (ver exitMetronome e returnToChoice, v72). E se
+          // mesmo assim o sistema encerrar a trilha, a reaquisição
+          // automática (v67) religa a escuta na volta, sem toque.
+          cancelPendingExitSuspend();
+          renderMetroAll();
+          reportKommaMode();
+        });
       }
       /* ===== RECONFERÊNCIA DA VOLTA AO AFINADOR (v81) =====
          O defeito (relato do Jonas): trocando VÁRIAS VEZES e rápido
@@ -15612,6 +15727,19 @@
         returnToChoice();
         if (wasSoundingTuner) setTimeout(playUiClick, 150);
         else playUiClick();
+      };
+      /* Gancho pra moldura nativa (v148, item 6): quando o Dock
+         do sistema sai da tela (aparelho na horizontal, altura
+         compacta), a moldura chama __kommaDockOculto(true) e a
+         página responde com a classe dock-oculto no <html> — é
+         ela que mostra as engrenagens e o botão de voltar dos
+         Ajustes no app, como no navegador (ver as gêmeas
+         dock-oculto nas regras do cromo web, no CSS). Quando o
+         Dock volta, a moldura chama __kommaDockOculto(false) e
+         tudo some. Sem chamada nenhuma, o comportamento é
+         idêntico ao de sempre: no app, sem engrenagem. */
+      window.__kommaDockOculto = function (oculto) {
+        document.documentElement.classList.toggle("dock-oculto", !!oculto);
       };
       /* ================= DESTINOS EXTERNOS (widgets e atalhos) =================
          Gancho pra moldura nativa: os widgets e atalhos do app
@@ -16408,15 +16536,23 @@
         // diapasão só arma a escuta nativa (posta o "iniciar") e
         // o afinador abre; o clique soa como retorno do aperto,
         // como nos demais controles. NENHUM getUserMedia aqui.
-        if (kommaNativeCapture()) { startNativeListening(); playUiClick(); return; }
+        // v148, item 1d: o playUiClick sai da tarefa do toque e
+        // soa DEPOIS da primeira pintura (afterNextPaint) — o
+        // startNativeListening NÃO é reestruturado: o post
+        // "iniciar" segue síncrono dentro dele, como primeira
+        // operação do gesto (exigência do experimento de
+        // 2026-12-11 intacta).
+        if (kommaNativeCapture()) { startNativeListening(); afterNextPaint(function () { playUiClick(); }); return; }
         // Captura já concedida e MANTIDA viva nesta página (a escuta
         // só estava pausada na tela de escolha): tocar no diapasão de
         // novo NÃO faz pedido novo — reativa as trilhas, retoma o
         // contexto e a análise, sem getUserMedia e sem
         // InvalidStateError neste caminho. O click soa como
         // retorno do aperto, como nos demais controles.
+        // v148, item 1d: idem ao ramo nativo — o clique soa
+        // DEPOIS da primeira pintura, fora da tarefa do toque.
         if (micEverGranted && streamAlive() && reactivateHeldCapture()) {
-          playUiClick();
+          afterNextPaint(function () { playUiClick(); });
           return;
         }
         // Captura mantida morta ou silenciada (v69 — a volta pelo
@@ -16531,10 +16667,13 @@
         // Passagem sequenciada (v59): com um tom soando, ele sai
         // no fade curto dentro de openMetronome e o click só soa
         // depois (~150 ms) — nunca por cima do tom.
+        // v148, item 1e: SEM tom soando, o clique também sai da
+        // tarefa do toque — soa depois da primeira pintura
+        // (afterNextPaint); o ramo com tom mantém os 150 ms.
         var wasSounding = !!toneNodes;
         openMetronome();
         if (wasSounding) setTimeout(playUiClick, 150);
-        else playUiClick();
+        else afterNextPaint(function () { playUiClick(); });
       });
       // Cartão do metrônomo na tela de escolha: abre o metrônomo.
       var waitMetroBtn = el("waitMetroBtn");
@@ -16555,20 +16694,24 @@
         waitMetroPtrNavAt = Date.now();
         cancelModeReturnRecheck();
         // Mesma passagem sequenciada do botão do canto (v59).
+        // v148, item 1e: sem tom soando, o clique soa depois da
+        // primeira pintura (afterNextPaint), fora desta tarefa.
         var wasSounding = !!toneNodes;
         openMetronome();
         if (wasSounding) setTimeout(playUiClick, 150);
-        else playUiClick();
+        else afterNextPaint(function () { playUiClick(); });
       });
       waitMetroBtn.addEventListener("click", function (e) {
         e.stopPropagation(); e.preventDefault();
         if (Date.now() - waitMetroPtrNavAt < 1000) { waitMetroPtrNavAt = 0; return; }
         cancelModeReturnRecheck();
         // Mesma passagem sequenciada do botão do canto (v59).
+        // v148, item 1e: idem ao pointerdown — sem tom soando, o
+        // clique soa depois da primeira pintura.
         var wasSounding = !!toneNodes;
         openMetronome();
         if (wasSounding) setTimeout(playUiClick, 150);
-        else playUiClick();
+        else afterNextPaint(function () { playUiClick(); });
       });
       // ENGRENAGEM DA TELA DE ESCOLHA — SÓ NA WEB ABERTA (pedido
       // do Jonas): desde a v91 o acesso aos Ajustes é só pelo dock
@@ -16583,6 +16726,12 @@
       // MESMA entrada deliberada do dock (__kommaOpenSettings),
       // e o pointerdown não propaga nem arma a escuta (o botão
       // também está na lista de poupados do handler global).
+      // v148, item 6: a visibilidade ganha um SEGUNDO gatilho —
+      // a classe dock-oculto, posta pela moldura quando o Dock
+      // some na paisagem do app (ver __kommaDockOculto). Por
+      // isso os handlers das três engrenagens passam a ser
+      // ligados SEMPRE, nas duas rotas; a classe web-open
+      // continua sendo posta só na rota web, como sempre.
       (function () {
         var gearBtn = el("choiceSettingsBtn");
         if (!gearBtn) return;
@@ -16591,8 +16740,15 @@
           var hh = window.webkit && window.webkit.messageHandlers;
           hasNativeShell = !!(hh && hh.kommaEventos);
         } catch (e) { hasNativeShell = false; }
-        if (hasNativeShell) return;
-        document.documentElement.classList.add("web-open");
+        // v148, item 6c: a classe web-open segue posta SÓ na
+        // rota web (sem moldura), como sempre — mas os handlers
+        // das três engrenagens são ligados SEMPRE, nas duas
+        // rotas: no app, a classe dock-oculto (paisagem sem
+        // Dock) é o segundo gatilho de visibilidade, e
+        // engrenagem visível precisa de handler vivo. No app em
+        // retrato as engrenagens seguem invisíveis pelo CSS —
+        // handler ligado em botão invisível é inócuo.
+        if (!hasNativeShell) document.documentElement.classList.add("web-open");
         gearBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
         gearBtn.addEventListener("click", function (e) {
           e.stopPropagation(); e.preventDefault();
