@@ -6480,7 +6480,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "145";
+      var kommaPageVersionNum = "146";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -6995,24 +6995,40 @@
       var rafId = null;
       var freqHistory = [];
       var displayCents = 0;
-      /* SUAVIZAÇÃO DE EXIBIÇÃO (v145, item 2 — o "delay pequeno"
-         do Jonas): shownCents é o cents EXIBIDO — displayCents
-         (que já carrega a suavização de leitura e o ímã do
-         centro) filtrado por MAIS um estágio, só do lado da
-         exibição: uma exponencial com constante de tempo de
-         ~140 ms sobre o dt real entre leituras, pra agulha
-         DESLIZAR até o valor em vez de pular a cada leitura, e
-         dar pra ver o pouso na afinação. Agulha, selo do desvio,
-         traço, cor dos cartões de corda e háptica leem TODOS
-         shownCents (fonte única: o que se vê é o que conta);
-         a detecção (frequência/nota) não muda. shownMidi é a
+      /* ================= v146 (pedido do Jonas, 2026-12-14) =================
+         SUAVIZAÇÃO DE EXIBIÇÃO — o movimento da régua como um
+         pincel com estabilização (a referência do Jonas: o
+         pincel do Procreate): sem degraus e sem "teletransporte"
+         entre leituras, na AGULHA e no TRAÇO. shownCents é o
+         cents EXIBIDO — displayCents (que já carrega a
+         suavização de leitura e o ímã do centro, INTOCADOS)
+         filtrado por MAIS um estágio, só do lado da exibição.
+         Na v145 esse estágio era uma exponencial integrada
+         DENTRO do updateDisplay: ela só andava quando chegava
+         leitura nova (~85 ms na rota nativa, variável na web),
+         então entre leituras o valor sentava e a cada leitura a
+         velocidade saltava — o degrau que o Jonas recusou.
+         Agora o estágio é uma MOLA CRITICAMENTE AMORTECIDA
+         (SmoothDamp: shownTarget é o alvo que a mola persegue,
+         shownVel a velocidade que ela carrega, em cents/s;
+         DISPLAY_SPRING_TIME é o smoothTime, em segundos)
+         integrada QUADRO A QUADRO pelo laço contínuo de
+         renderização (tunerRenderFrame, ~60×/s): cada leitura
+         nova só muda o ALVO — a trajetória CURVA com
+         velocidade contínua em vez de reiniciar. Quem escreve
+         na tela a partir do exibido é o renderShown(); a
+         detecção (frequência/nota) não muda. shownMidi é a
          nota a que o exibido pertence: mudou a nota, o exibido
          SALTA direto pro valor novo (sem arrastar de uma nota
-         pra outra ao tocar uma corda nova). */
+         pra outra ao tocar uma corda nova). Agulha, selo do
+         desvio, traço, cor dos cartões de corda e háptica leem
+         TODOS shownCents (fonte única: o que se vê é o que
+         conta). */
       var shownCents = 0;
       var shownMidi = -1;
-      var shownCentsAt = 0;
-      var DISPLAY_SMOOTH_TAU_MS = 140;
+      var shownTarget = 0;   // o alvo que a mola persegue (o displayCents da leitura mais recente)
+      var shownVel = 0;      // velocidade da mola, em cents/s
+      var DISPLAY_SPRING_TIME = 0.13; // o smoothTime da mola, em SEGUNDOS
       var tunerTrace = false;    // vista do cartão da régua (v137, item 5): false = régua, true = traço — mora na sessão (tuner.trace)
       var lastNoteAt = 0;        // quando a última nota válida foi detectada
       var noteShown = false;     // o display está mostrando uma nota detectada
@@ -9438,6 +9454,129 @@
         } catch (e) { /* sem WAAPI: segue só com o ímã da leitura */ }
       }
 
+      /* ============ EXIBIÇÃO DO AFINADOR (v146) ============
+         Tudo que se escreve na tela a partir do valor EXIBIDO
+         mora no renderShown() — ele lê shownCents/shownMidi
+         correntes e é chamado QUADRO A QUADRO pelo laço de
+         renderização (e uma vez de forma síncrona na troca de
+         nota, dentro do updateDisplay, pro quadro da nota nova
+         já nascer certo). BARATO por quadro: a posição da
+         agulha é a única escrita de todo quadro; o texto do
+         selo só é reescrito quando muda (lastShownBadgeText) e
+         as classes e o cartão da corda só quando o par (nota,
+         estado) muda (lastShownPairKey). Nenhuma leitura de
+         layout neste caminho — a única exceção é o drawTrace,
+         que já media o trilho. */
+      var lastShownBadgeText = null; // último texto que o renderShown escreveu no selo do desvio
+      var lastShownPairKey = "";     // último par (nota, estado) cujas classes o renderShown escreveu
+      function shownState() {
+        var absC = Math.abs(shownCents);
+        return absC <= 5 ? "tuned" : (absC <= 20 ? "near" : "far");
+      }
+      /* A MOLA (v146): um passo da mola criticamente amortecida
+         (SmoothDamp, com velocidade carregada) que move o
+         shownCents em direção ao shownTarget. O dt vem do laço
+         de renderização (o tempo real entre quadros), grampeado
+         em 100 ms — uma pausa longa não vira salto. O pouso é
+         EXATO: perto do alvo e quase parado, o exibido assenta
+         no alvo e a velocidade zera (nada de tremida eterna em
+         volta do valor). */
+      function stepShownSpring(dtMs) {
+        var dt = dtMs;
+        if (dt < 0) dt = 0;
+        if (dt > 100) dt = 100;
+        dt = dt / 1000;
+        var omega = 2 / DISPLAY_SPRING_TIME;
+        var x = omega * dt;
+        var exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+        var change = shownCents - shownTarget;
+        var temp = (shownVel + omega * change) * dt;
+        shownVel = (shownVel - omega * temp) * exp;
+        shownCents = shownTarget + (change + temp) * exp;
+        if (Math.abs(shownTarget - shownCents) < 0.05 && Math.abs(shownVel) < 5) {
+          shownCents = shownTarget;
+          shownVel = 0;
+        }
+      }
+      function renderShown() {
+        if (shownMidi < 0) return;
+        var state = shownState();
+        var absC = Math.abs(shownCents);
+        // A posição da agulha é a única escrita por quadro.
+        var clamped = Math.max(-50, Math.min(50, shownCents));
+        needle.style.left = ((clamped + 50)) + "%";
+        // O selo do desvio: o texto só é reescrito quando muda.
+        var badgeText = deviationText(shownCents, freqFromMidi(shownMidi)); // v139, item 13: o alvo da nota, pro ramo Hz — sobre o valor EXIBIDO
+        if (badgeText !== lastShownBadgeText) {
+          lastShownBadgeText = badgeText;
+          centsReadout.textContent = badgeText;
+        }
+        // Classes e o cartão da corda detectada só quando o par
+        // (nota, estado) muda — cartão e visor nunca divergem.
+        var pairKey = shownMidi + ":" + state;
+        if (pairKey !== lastShownPairKey) {
+          lastShownPairKey = pairKey;
+          centsReadout.className = "cents-badge " + state;
+          needle.className = "needle on " + state;
+          noteLetter.className = "note-letter" + (state === "tuned" ? " tuned" : "");
+          meterZone.classList.toggle("tuned", state === "tuned");
+          markDetectedString(shownMidi, state);
+        }
+        updateHaptics(absC, shownMidi);
+        proximityGuide(shownCents, shownMidi);
+        // O anúncio do leitor de tela só na mudança de
+        // (nota, estado) — e o noteParts só é calculado aí.
+        var liveKey = shownMidi + ":" + state;
+        if (liveKey !== lastLiveKey) {
+          lastLiveKey = liveKey;
+          var lr = el("liveReadout");
+          if (lr) {
+            var lp = noteParts(writtenMidi(shownMidi));
+            lr.textContent = lp.name + " — " + (state === "tuned" ? T.tunedWord : (shownCents > 0 ? T.highWord : T.lowWord));
+          }
+        }
+      }
+      /* LAÇO CONTÍNUO DE RENDERIZAÇÃO (v146): o coração do
+         movimento de pincel — roda em requestAnimationFrame
+         enquanto a tela do afinador está ativa, integra a mola
+         pelo tempo real entre quadros, redesenha o exibido e
+         alimenta o traço COM O VALOR EXIBIDO DESTE QUADRO (a
+         cabeça do traço é o próprio shownCents a cada quadro,
+         não a leitura crua). A janela de 6 s do traço desliza
+         por tempo decorrido aqui também (drawTrace por quadro,
+         quando a vista do traço está ligada). O laço NUNCA roda
+         com o metrônomo ou os Ajustes abertos: quem abre essas
+         telas chama stopTunerRender(), e o portão no topo de
+         cada quadro é a rede de segurança de todos os caminhos
+         de saída. */
+      var tunerRenderRaf = 0;
+      var tunerRenderLast = 0;
+      function startTunerRender() {
+        if (tunerRenderRaf) return; // idempotente: laço já armado não arma de novo
+        tunerRenderLast = performance.now();
+        tunerRenderRaf = requestAnimationFrame(tunerRenderFrame);
+      }
+      function stopTunerRender() {
+        if (tunerRenderRaf) cancelAnimationFrame(tunerRenderRaf);
+        tunerRenderRaf = 0;
+      }
+      function tunerRenderFrame(now) {
+        tunerRenderRaf = 0;
+        if (metroOpen || settingsOpen) { stopTunerRender(); return; } // a tela do afinador não está ativa
+        var dt = now - tunerRenderLast;
+        tunerRenderLast = now;
+        if (noteShown && !toneNodes) {
+          stepShownSpring(dt);
+          renderShown();
+          // Amostra pro TRAÇO (v137, item 5): nasce AGORA, por
+          // quadro, do valor exibido — a mesma fonte única que
+          // move a agulha.
+          tracePush(shownCents, shownState());
+        }
+        if (tunerTrace) drawTrace();
+        tunerRenderRaf = requestAnimationFrame(tunerRenderFrame);
+      }
+
       function setDisplayIdle() {
         if (displayEl) displayEl.classList.remove("is-waiting");
         syncChoiceCard();
@@ -9446,9 +9585,12 @@
         reportKommaMode(); // saiu da espera: o modo passa a ser o da tela vigente (afinador, metrônomo ou ajustes)
         noteShown = false;
         lastDisplayMidi = -1;
-        shownCents = 0; // v145, item 2: o repouso zera o exibido e desarma a nota dele — a próxima nota entra com salto direto
+        shownCents = 0; // v146: o repouso zera o exibido, o alvo e a velocidade da mola, e desarma a nota dele — a próxima nota entra com salto direto
+        shownTarget = 0;
+        shownVel = 0;
         shownMidi = -1;
-        shownCentsAt = 0;
+        lastShownBadgeText = null; // o repouso reescreve o selo e as classes por conta própria: os caches do renderShown nascem limpos pra próxima nota
+        lastShownPairKey = "";
         resetHaptics();
         noteLetter.innerHTML = '<span class="idle-bar" aria-hidden="true"></span>'; // v141, item 16: a barra de repouso desenhada (pílula), no lugar do caractere "–"
         noteLetter.className = "note-letter idle";
@@ -9459,6 +9601,7 @@
         meterZone.classList.remove("tuned");
         markDetectedString(-1);
         traceReset(); // repouso: o traço volta à linha de base vazia
+        startTunerRender(); // v146: o laço segue armado no repouso (a janela do traço desliza e o próximo quadro de nota já nasce no laço)
       }
 
       /* Estado de espera do microfone por toque: a classe is-waiting
@@ -9504,62 +9647,33 @@
           needleLockOn = false;
         }
 
-        /* SUAVIZAÇÃO DE EXIBIÇÃO (v145, item 2): o estágio novo
-           mora POR CIMA da suavização de leitura e do ímã acima
-           (nenhum dos dois sai): shownCents persegue displayCents
-           com a exponencial de τ ≈ 140 ms sobre o dt real entre
-           leituras (o dt é grampeado em 300 ms pra uma pausa
-           longa não virar salto disfarçado). Mudou a NOTA, o
-           exibido salta direto — corda nova não arrasta a agulha
-           da nota anterior. Daqui pra baixo TUDO lê shownCents:
-           agulha, selo do desvio, estado/cor, háptica, guia de
-           proximidade, anúncio e o traço. */
-        var nowShownMs = Date.now();
-        if (midi !== shownMidi) {
+        /* SUAVIZAÇÃO DE EXIBIÇÃO (v146): o estágio novo mora
+           POR CIMA da suavização de leitura e do ímã acima
+           (nenhum dos dois sai): a leitura só fixa o ALVO da
+           mola (shownTarget = displayCents) — quem move o
+           exibido é a mola, integrada quadro a quadro pelo laço
+           de renderização (stepShownSpring no tunerRenderFrame),
+           e quem escreve na tela a partir dele é o renderShown().
+           Mudou a NOTA, o exibido SALTA direto pro valor novo —
+           corda nova não arrasta a agulha da nota anterior — e o
+           renderShown síncrono faz o quadro da nota nova já
+           nascer certo, sem arrastar. O nome da nota e o Hz
+           medido seguem escritos por leitura, aqui mesmo. */
+        shownTarget = displayCents;
+        var noteJumped = midi !== shownMidi;
+        if (noteJumped) {
           shownMidi = midi;
           shownCents = displayCents;
-        } else {
-          var dtShownMs = nowShownMs - shownCentsAt;
-          if (dtShownMs < 0) dtShownMs = 0;
-          if (dtShownMs > 300) dtShownMs = 300;
-          shownCents += (displayCents - shownCents) * (1 - Math.exp(-dtShownMs / DISPLAY_SMOOTH_TAU_MS));
-          if (Math.abs(displayCents - shownCents) < 0.05) shownCents = displayCents; // pouso exato: a cauda exponencial não fica tremendo em volta do valor
+          shownVel = 0;
+          shownTarget = displayCents;
         }
-        shownCentsAt = nowShownMs;
 
         lastDisplayMidi = midi;
         var p = noteParts(writtenMidi(midi));
         noteLetter.innerHTML = p.letter + "<small>" + p.octave + "</small>";
-        var absC = Math.abs(shownCents);
-        var state = absC <= 5 ? "tuned" : (absC <= 20 ? "near" : "far");
-        noteLetter.className = "note-letter" + (state === "tuned" ? " tuned" : "");
-
         freqReadout.textContent = fmtHz(freq);
-        centsReadout.textContent = deviationText(shownCents, freqFromMidi(midi)); // v139, item 13: o alvo da nota, pro ramo Hz — v145, item 2: sobre o valor EXIBIDO
-        centsReadout.className = "cents-badge " + state;
-
-        var clamped = Math.max(-50, Math.min(50, shownCents));
-        needle.style.left = ((clamped + 50)) + "%";
-        needle.className = "needle on " + state;
-        meterZone.classList.toggle("tuned", state === "tuned");
-
-        updateHaptics(absC, midi);
-        proximityGuide(shownCents, midi);
-        var liveKey = midi + ":" + state;
-        if (liveKey !== lastLiveKey) {
-          lastLiveKey = liveKey;
-          var lr = el("liveReadout");
-          if (lr) lr.textContent = p.name + " — " + (state === "tuned" ? T.tunedWord : (shownCents > 0 ? T.highWord : T.lowWord));
-        }
-        // O cartão da corda/nota detectada segue ESTE estado:
-        // verde se afinada, vermelha se desafinada (ver
-        // markDetectedString).
-        markDetectedString(midi, state);
-        // Amostra pro TRAÇO (v137, item 5): a mesma leitura
-        // suavizada que move a agulha, com o estado dela —
-        // v145, item 2: o valor EXIBIDO (shownCents), a fonte
-        // única da exibição.
-        tracePush(shownCents, state);
+        if (noteJumped) renderShown();
+        startTunerRender(); // v146: o laço contínuo garante o movimento entre leituras
       }
 
       /* ================= TRAÇO DA NOTA (v137, item 5) =================
@@ -9572,17 +9686,17 @@
          botão novo, e o toque não conflita com handler nenhum
          da área (a régua não tinha gesto próprio; os handlers
          globais de pointerdown só retomam áudio/escuta, como em
-         qualquer toque na página). As amostras nascem no
-         updateDisplay; o laço de desenho mantém o TEMPO correndo
+         qualquer toque na página). As amostras nascem no laço
+         de renderização (v146: uma por quadro, do valor EXIBIDO
+         — ver tunerRenderFrame), que mantém o TEMPO correndo
          (a janela de 6 s desliza e a linha encolhe da esquerda
          mesmo sem amostra nova) e, em repouso (sem nota há mais
          de 2 s, o mesmo repouso do visor), as amostras somem e
          fica só a linha de base — o espírito do retângulo idle
          da régua. A vista persiste na sessão (tuner.trace). */
       var TRACE_WINDOW_MS = 6000;
-      var traceSamples = [];   // { t, c, s } — instante, cents suavizado, estado
-      var traceState = "far";  // estado da leitura mais recente (a cor da linha)
-      var traceRaf = 0;
+      var traceSamples = [];   // { t, c, s } — instante, cents exibido, estado
+      var traceState = "far";  // estado da amostra mais recente (a cor da linha)
       function tracePush(cents, state) {
         traceState = state;
         var now = performance.now();
@@ -9635,31 +9749,53 @@
         // A curva: amostras dentro da janela de 6 s, x = tempo.
         var now = performance.now();
         while (traceSamples.length && now - traceSamples[0].t > TRACE_WINDOW_MS) traceSamples.shift();
-        if (traceSamples.length > 1) {
+        var pts = [];
+        traceSamples.forEach(function (s) {
+          pts.push({ x: w - (now - s.t) / TRACE_WINDOW_MS * w, y: y(s.c) });
+        });
+        // CABEÇA VIVA (v146): um ponto final na borda direita
+        // com o valor exibido NESTE quadro — a ponta do traço
+        // nunca fica parada entre amostras, ela é o próprio
+        // shownCents deslizando.
+        if (noteShown && shownMidi >= 0 && !toneNodes) {
+          var headY = y(shownCents);
+          var lastPt = pts.length ? pts[pts.length - 1] : null;
+          if (!lastPt || lastPt.x !== w || lastPt.y !== headY) pts.push({ x: w, y: headY });
+        }
+        if (pts.length > 1) {
           ctx.strokeStyle = cols[traceState] || cols.far;
           ctx.lineWidth = 2;
           ctx.lineJoin = "round";
           ctx.lineCap = "round";
           ctx.beginPath();
-          traceSamples.forEach(function (s, i) {
-            var x = w - (now - s.t) / TRACE_WINDOW_MS * w;
-            var yy = y(s.c);
-            if (i === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
-          });
+          // TRAÇADO DE PINCEL (v146): curva CONTÍNUA por
+          // suavização de pontos médios — cada ponto
+          // intermediário vira o controle de uma quadrática que
+          // pousa no ponto médio até o próximo, sem canto e sem
+          // segmento reto entre amostras. Com só 2 pontos, uma
+          // linha reta.
+          ctx.moveTo(pts[0].x, pts[0].y);
+          if (pts.length === 2) {
+            ctx.lineTo(pts[1].x, pts[1].y);
+          } else {
+            for (var pi = 1; pi < pts.length - 1; pi++) {
+              var mx = (pts[pi].x + pts[pi + 1].x) / 2;
+              var my = (pts[pi].y + pts[pi + 1].y) / 2;
+              ctx.quadraticCurveTo(pts[pi].x, pts[pi].y, mx, my);
+            }
+            ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+          }
           ctx.stroke();
         }
-      }
-      function traceLoop() {
-        traceRaf = 0;
-        if (!tunerTrace) return;
-        drawTrace();
-        traceRaf = requestAnimationFrame(traceLoop);
       }
       function applyTraceView() {
         var meter = el("meterCard");
         if (meter) meter.classList.toggle("trace-on", !!tunerTrace);
-        if (tunerTrace) { if (!traceRaf) traceRaf = requestAnimationFrame(traceLoop); }
-        else if (traceRaf) { cancelAnimationFrame(traceRaf); traceRaf = 0; }
+        // v146: quem desenha o traço por quadro é o laço de
+        // renderização (tunerRenderFrame) — ligar a vista só
+        // alterna a classe e garante o laço armado. (O laço
+        // próprio do traço, traceLoop/traceRaf, foi aposentado.)
+        if (tunerTrace) startTunerRender();
       }
       function setTraceView(on) {
         tunerTrace = !!on;
@@ -14786,6 +14922,7 @@
          bloco do contexto acordado, abaixo), pra ele nunca cair
          sobre o grafo de captura vivo. */
       function openMetronome() {
+        stopTunerRender(); // v146: o laço de renderização do afinador nunca roda com o metrônomo aberto
         if (metroOpen) return;
         // Reconferência da volta em curso (v81, ver
         // scheduleModeReturnRecheck): o toque de troca NÃO empilha
@@ -15256,6 +15393,7 @@
         if (panel) panel.setAttribute("aria-label", T.dockSettings);
       }
       function openSettings() {
+        stopTunerRender(); // v146: o laço de renderização do afinador nunca roda com os Ajustes abertos
         if (settingsOpen) return;
         // v144: captura a tela de ORIGEM agora, ANTES de
         // qualquer desmontagem (o metrônomo é fechado mais
