@@ -44,7 +44,7 @@
              ("light", "dark" ou "" para automático) pra moldura
              nativa acompanhar, e o atributo data-theme no <html> é
              o que o CSS usa pra sobrepor o prefers-color-scheme. */
-          var savedSettings = { theme: "", vibration: true, lang: "auto", sound: true, notes: "auto", deviation: "cents", minimal: false, shortcuts: null, training: null, tuningsHintSeen: false };
+          var savedSettings = { theme: "", vibration: true, lang: "auto", sound: true, notes: "auto", deviation: "cents", sensitivity: "normal", minimal: false, shortcuts: null, training: null, tuningsHintSeen: false };
           var savedSession = null;
           try {
             var rawSaved = window.localStorage ? window.localStorage.getItem("komma-settings-v1") : null;
@@ -65,6 +65,11 @@
                    neste script, antes da primeira pintura, pra
                    abertura não piscar os elementos cortados. */
                 if (parsedSaved.deviation === "cents" || parsedSaved.deviation === "kommas" || parsedSaved.deviation === "hz") savedSettings.deviation = parsedSaved.deviation; // v139, item 13: o terceiro valor, "hz"
+                /* SENSIBILIDADE DE CAPTAÇÃO (v145, item 1): campo
+                   só da página, como o desvio — "low" | "normal" |
+                   "high", com "normal" de fábrica (os limiares de
+                   detecção de sempre, intactos). */
+                if (parsedSaved.sensitivity === "low" || parsedSaved.sensitivity === "normal" || parsedSaved.sensitivity === "high") savedSettings.sensitivity = parsedSaved.sensitivity;
                 if (typeof parsedSaved.minimal === "boolean") savedSettings.minimal = parsedSaved.minimal;
                 /* DICA DAS AFINAÇÕES JÁ VISTA (v139, item 9):
                    campo só da página, como o desvio e o
@@ -1035,13 +1040,13 @@
          na paisagem — ver as media queries junto das regras dos
          Ajustes). A barra de Idioma usa as mesmas medidas de
          texto e respiro (ver .lang-bar button). */
-      .segmented.seg-inst button, .segmented.seg-theme button, .segmented.seg-notes button, .segmented.seg-dev button {
+      .segmented.seg-inst button, .segmented.seg-theme button, .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-sens button {
         position: relative; z-index: 1;
         min-height: 42px;
         transition: background .25s var(--spring), color .2s ease, transform .45s var(--spring);
       }
-      .segmented.seg-inst button.active, .segmented.seg-theme button.active, .segmented.seg-notes button.active, .segmented.seg-dev button.active { background: transparent; color: var(--text); transform: scale(1.05); }
-      .segmented.seg-inst button.active:active, .segmented.seg-theme button.active:active, .segmented.seg-notes button.active:active, .segmented.seg-dev button.active:active { transform: scale(1.0); }
+      .segmented.seg-inst button.active, .segmented.seg-theme button.active, .segmented.seg-notes button.active, .segmented.seg-dev button.active, .segmented.seg-sens button.active { background: transparent; color: var(--text); transform: scale(1.05); }
+      .segmented.seg-inst button.active:active, .segmented.seg-theme button.active:active, .segmented.seg-notes button.active:active, .segmented.seg-dev button.active:active, .segmented.seg-sens button.active:active { transform: scale(1.0); }
       @media (prefers-color-scheme: light) {
         .seg-lens {
           /* Tema claro, chapado e fosco: só o preenchimento
@@ -2341,7 +2346,7 @@
          dentro de cartão do resto do app. */
       .settings-panel {
         position: relative; flex: 1 1 auto; min-height: 0;
-        display: flex; flex-direction: column; gap: 8px;
+        display: flex; flex-direction: column; gap: 6px; /* v145, item 1: 8px → 6px — absorção do cartão Sensibilidade */
         padding: 6px 0 0;
       }
       /* Vão entre os cartões dos Ajustes = 8px, MAIS COMPACTO
@@ -2516,7 +2521,7 @@
          Nos formatos compactos a mesma conta vale com os
          valores deles (retrato baixo: 14 + 9 = 23px; paisagem:
          12 + 12 = 24px — ver as media queries). */
-      .settings-item { padding: 8px 23px 8px 16px; }
+      .settings-item { padding: 6px 23px 6px 16px; } /* v145, item 1: respiro vertical 8px → 6px — absorção do cartão Sensibilidade (a simetria horizontal de 23px não muda) */
       .settings-divider { height: 1px; background: var(--track-idle); margin-left: 50px; }
       .settings-line { display: flex; align-items: center; gap: 12px; }
       .settings-icon {
@@ -2530,6 +2535,7 @@
       .settings-icon-sound { background: #ff6482; }
       .settings-icon-notes { background: #ff9f0a; }
       .settings-icon-dev { background: #34c759; } /* v139, item 14: o quadrado verde do cartão Desvio */
+      .settings-icon-sens { background: #64d2ff; } /* v145, item 1: o quadrado azul-claro do cartão Sensibilidade */
       .settings-label { font-size: 17px; font-weight: 400; line-height: 1.2; }
       .settings-row-text { min-width: 0; }
       .settings-row-title { font-size: 17px; font-weight: 400; line-height: 1.2; }
@@ -2537,7 +2543,7 @@
       .settings-line .switch-btn { margin-left: auto; }
       /* As barras de controle (tema e idioma) sentam logo abaixo
          do rótulo da sua linha, na largura inteira do grupo. */
-      .settings-item .segmented, .settings-item .lang-bar { margin-top: 6px; }
+      .settings-item .segmented, .settings-item .lang-bar { margin-top: 4px; } /* v145, item 1: 6px → 4px — absorção do cartão Sensibilidade */
       /* Altura do componente de barras DENTRO dos cartões dos
          Ajustes: 42px — a MESMA da barra de instrumento do
          afinador, hoje escrita na regra compartilhada do
@@ -3015,7 +3021,7 @@
         .settings-item { padding: 3px 23px 3px 14px; } /* v141, item 11: direita = 14 + 9 (margin do ícone) = 23px, igual à esquerda */
         .settings-label { line-height: 1.1; }
         .settings-sub { line-height: 1.1; margin-top: 0; }
-        .settings-item .segmented, .settings-item .lang-bar { margin-top: 4px; }
+        .settings-item .segmented, .settings-item .lang-bar { margin-top: 3px; } /* v145, item 1: 4px → 3px neste formato — absorção do cartão Sensibilidade */
         .lang-bar button { min-height: 34px; }
         .settings-item .segmented button { min-height: 34px; }
         /* Barra de instrumento na mesma altura compacta das
@@ -3066,7 +3072,7 @@
         .settings-sub { line-height: 1.1; margin-top: 0; }
         .settings-item .segmented, .settings-item .lang-bar { margin-top: 3px; }
         .settings-item .segmented { padding: 2px; }
-        .segmented.seg-theme button, .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-inst button { min-height: 34px; font-size: 13.5px; }
+        .segmented.seg-theme button, .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-sens button, .segmented.seg-inst button { min-height: 34px; font-size: 13.5px; }
         .lang-bar button { min-height: 34px; font-size: 13.5px; padding: 0 4px; } /* v141, item 12: respiro do terço fixo */
         .settings-reset, .settings-action { height: 34px; min-height: 34px; }
         /* Rodapé em LINHA ÚNICA na paisagem (v137, item 11):
@@ -3369,7 +3375,7 @@
          colunas, como o painel fazia. */
       .settings-cards {
         position: relative; flex: 0 0 auto; min-width: 0;
-        display: flex; flex-direction: column; gap: 6px;
+        display: flex; flex-direction: column; gap: 4px; /* v145, item 1: 6px → 4px — parte da absorção do cartão Sensibilidade, pra página seguir sem rolar em todos os formatos */
       }
       @media (orientation: landscape) and (max-height: 540px) {
         .settings-cards {
@@ -4409,6 +4415,17 @@
       .segmented.seg-dev .seg-lens { width: calc((100% - 10px) / 3); } /* v139, item 13: três posições (Cents · Kommas · Hz) */
       .segmented.seg-dev:has(> button[data-dev-val="kommas"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
       .segmented.seg-dev:has(> button[data-dev-val="hz"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
+      /* Barra de SENSIBILIDADE (v145, item 1): a mesma peça das
+         barras dos Ajustes — trilho de encaixe --bg, lente
+         chapada de um terço da barra (três terços iguais:
+         Baixa · Normal · Alta) pousando pela classe .active via
+         :has(), com a mesma mola e o mesmo arrasto
+         (attachSegStyleDrag). */
+      .segmented.seg-sens { position: relative; background: var(--bg); touch-action: none; }
+      .segmented.seg-sens.dragging .seg-lens { transition: none; }
+      .segmented.seg-sens .seg-lens { width: calc((100% - 10px) / 3); }
+      .segmented.seg-sens:has(> button[data-sens-val="normal"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
+      .segmented.seg-sens:has(> button[data-sens-val="high"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
       .segmented.seg-notes .seg-lens { width: calc((100% - 10px) / 3); }
       .segmented.seg-notes:has(> button[data-notes-val="letters"].active) .seg-lens { transform: translateX(calc(100% + 2px)); }
       .segmented.seg-notes:has(> button[data-notes-val="solfege"].active) .seg-lens { transform: translateX(calc(200% + 4px)); }
@@ -4521,12 +4538,12 @@
          aparelho e ficam iguais por construção, com os botões
          (42px/34px) e a lente (top/bottom 3px, 2px na paisagem)
          funcionando como sempre dentro da caixa fixa. */
-      .segmented.seg-notes, .segmented.seg-dev { height: 48px; }
+      .segmented.seg-notes, .segmented.seg-dev, .segmented.seg-sens { height: 48px; }
       @media (max-height: 660px) and (orientation: portrait) {
-        .segmented.seg-notes, .segmented.seg-dev { height: 40px; }
+        .segmented.seg-notes, .segmented.seg-dev, .segmented.seg-sens { height: 40px; }
       }
       @media (orientation: landscape) and (max-height: 540px) {
-        .segmented.seg-notes, .segmented.seg-dev { height: 38px; }
+        .segmented.seg-notes, .segmented.seg-dev, .segmented.seg-sens { height: 38px; }
       }
       /* (4) BARRAS DO METRÔNOMO ROLÁVEIS: sem barra de rolagem
          visível nas três (a subdivisão e as duas da fórmula),
@@ -4692,21 +4709,21 @@
          explícita derivada (barra − padding vertical) e a
          lente acompanhando. Os valores novos moram nas
          mesmas regras abaixo. */
-      .segmented.seg-notes, .segmented.seg-dev, .segmented.seg-theme, .lang-bar { height: 24px; }
-      .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-theme button { height: 18px; min-height: 18px; }
+      .segmented.seg-notes, .segmented.seg-dev, .segmented.seg-sens, .segmented.seg-theme, .lang-bar { height: 24px; }
+      .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-sens button, .segmented.seg-theme button { height: 18px; min-height: 18px; }
       .lang-track { height: 100%; }
       .lang-bar button { height: 18px; min-height: 18px; }
       .lang-bar .bar-lens { height: 18px; }
       @media (max-height: 660px) and (orientation: portrait) {
-        .segmented.seg-notes, .segmented.seg-dev, .segmented.seg-theme, .lang-bar { height: 24px; }
-        .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-theme button { height: 18px; min-height: 18px; }
+        .segmented.seg-notes, .segmented.seg-dev, .segmented.seg-sens, .segmented.seg-theme, .lang-bar { height: 24px; }
+        .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-sens button, .segmented.seg-theme button { height: 18px; min-height: 18px; }
         .lang-bar button { height: 18px; min-height: 18px; }
         .lang-bar .bar-lens { height: 18px; }
       }
       @media (orientation: landscape) and (max-height: 540px) {
-        .segmented.seg-notes, .segmented.seg-dev, .segmented.seg-theme, .lang-bar { height: 24px; }
-        .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-theme button { height: 18px; min-height: 18px; }
-        .segmented.seg-notes .seg-lens, .segmented.seg-dev .seg-lens, .segmented.seg-theme .seg-lens { top: 2px; bottom: 2px; }
+        .segmented.seg-notes, .segmented.seg-dev, .segmented.seg-sens, .segmented.seg-theme, .lang-bar { height: 24px; }
+        .segmented.seg-notes button, .segmented.seg-dev button, .segmented.seg-sens button, .segmented.seg-theme button { height: 18px; min-height: 18px; }
+        .segmented.seg-notes .seg-lens, .segmented.seg-dev .seg-lens, .segmented.seg-sens .seg-lens, .segmented.seg-theme .seg-lens { top: 2px; bottom: 2px; }
         .lang-track { padding: 2px; }
         .lang-bar button { height: 18px; min-height: 18px; }
         .lang-bar .bar-lens { height: 18px; }
@@ -5625,6 +5642,38 @@
               </div>
             </div>
           </div>
+          <!-- Grupo: Sensibilidade (v145, item 1 — pedido do
+               Jonas): a sensibilidade de CAPTAÇÃO do microfone,
+               em cartão próprio logo depois do Desvio (os dois
+               ajustes do afinador ficam vizinhos), no padrão da
+               casa — ícone de seção (microfone, na família dos
+               demais), título + linha de descrição (a .settings-sub
+               que o Minimalismo esconde, como nas outras seções)
+               e a barra segmentada de lente em TRÊS terços iguais
+               (Baixa · Normal · Alta), a mesma peça das barras de
+               Notas/Desvio/Tema. O ajuste é um PORTÃO sobre a
+               detecção aceita nas duas rotas (ver sensProfile e
+               os portões no YIN e no __kommaNotaNativa): Normal
+               (o padrão de fábrica) são os limiares de sempre,
+               intactos. Mora só na página, como o desvio — não
+               entra no payload da casca. -->
+          <div class="settings-group">
+            <div class="settings-item">
+              <div class="settings-line">
+                <span class="settings-icon settings-icon-sens" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9.2" y="3" width="5.6" height="10.6" rx="2.8" fill="#ffffff" stroke="none"/><path d="M6.1 11.2a5.9 5.9 0 0 0 11.8 0"/><path d="M12 17.1v2.9"/></svg></span>
+                <div class="settings-row-text">
+                  <div class="settings-row-title" id="sensLabel">Sensibilidade</div>
+                  <div class="settings-sub" id="sensSub">Captação do microfone</div>
+                </div>
+              </div>
+              <div class="segmented seg-sens" id="sensSeg" role="group" aria-label="Sensibilidade">
+                <span class="seg-lens" aria-hidden="true"></span>
+                <button type="button" data-sens-val="low">Baixa</button>
+                <button type="button" data-sens-val="normal" class="active">Normal</button>
+                <button type="button" data-sens-val="high">Alta</button>
+              </div>
+            </div>
+          </div>
           <!-- CADA SEÇÃO NO SEU PRÓPRIO CARTÃO (pedido do Jonas):
                Som, Vibração, Notas, Tema, Idioma e Redefinir, um
                grupo por seção, todos com o mesmo vão de 11px
@@ -5797,9 +5846,9 @@
           vibration: "Vibração", vibrationSub: "Feedback tátil", language: "Idioma", langAuto: "Automático",
           sound: "Som", soundSub: "Clique dos toques",
           resetSettings: "Redefinir Ajustes", credit: "Desenvolvido por Jonas Araújo",
-          shortcuts: "Atalhos", scPlay: "Tocar/Parar", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Aperte uma tecla…", scSpace: "Espaço", trainingWord: "Treino", trainMode: "Modo", trainOff: "Desligado", trainAccel: "Aceleração", trainMute: "Compassos mudos", trainStep: "Degrau (BPM)", trainEvery: "A cada (compassos)", trainTarget: "Alvo (BPM)", trainPlay: "Toca (compassos)", trainSilent: "Silencia (compassos)", tips: "Dicas de uso", tipsExit: "Sair das dicas", tipA4Cards: "Toque para ouvir o Lá; o último cartão tocado vira a referência do afinador.", tipGoTuner: "Abre o afinador.", tipGoMetro: "Abre o metrônomo.", tipBrandK: "Volta à tela inicial.", tipGear: "Abre os Ajustes.", tipBack: "Volta da tela de Ajustes.", tipMic: "Toque para ativar a escuta do microfone ou tentar de novo.", tipMeter: "Mostra a nota detectada e o desvio; toque no cartão para alternar entre a régua e o traço da afinação.", tipA4Slider: "Arraste para ajustar o Lá de referência; ele encaixa nas frequências históricas (392, 415, 430, 435, 442 e 466 Hz).", tipA4Step: "Ajusta o Lá de referência de 1 em 1 Hz.", tipStringCard: "Toque para ouvir o tom da corda; toque de novo para parar.", tipWindCard: "Toque para ouvir a nota escrita; o som sai na altura real do instrumento.", tipInstBar: "Escolha o instrumento; nos instrumentos com pontinho, o toque longo abre a roda de afinações e o toque duplo volta à afinação padrão.", tipWheel: "Roda de afinações: role até a afinação desejada e toque na linha do centro para aplicar.", tipOctave: "Troca a oitava dos tons de referência; toque duplo no número volta à oitava central.", tipDial: "Gire o dial para mudar o andamento; toque nele no ritmo para marcar o tempo (tap tempo).", tipBpmPill: "Ajusta o andamento de 1 em 1 BPM; toque duplo no número volta a 100.", tipPlay: "Toca ou para o metrônomo; o toque longo abre a folha de Treino.", tipAccents: "Toque nas faixas de cada tempo para escolher o acento: forte, média, fraca ou muda.", tipSubdiv: "Divide cada tempo em figuras menores: colcheias, tercinas, semicolcheias.", tipFormula: "Define a fórmula de compasso: quantos tempos e qual figura vale um tempo.", tipTrain: "Folha de Treino: acelera o andamento aos poucos ou alterna compassos com som e compassos mudos.", tipSetSound: "Liga ou desliga o clique sonoro dos toques na tela.", tipSetHaptics: "Liga ou desliga o feedback tátil dos controles.", tipSetMinimal: "Minimalismo: esconde os detalhes e deixa só o essencial em cada tela.", tipSetNotes: "Como as notas são nomeadas: Automático segue o idioma; Letras ou Solfejo fixam o sistema.", tipSetDeviation: "A unidade do desvio no afinador: cents, kommas ou Hz.", tipSetTheme: "O tema do app: Automático segue o aparelho; Escuro ou Claro fixam o tema.", tipSetLang: "O idioma da interface: Automático segue o aparelho; arraste a lente para fixar um idioma.", tipShortcuts: "Abre os atalhos de teclado do metrônomo, para ver ou trocar as teclas.", tipReset: "Redefine todos os ajustes ao padrão de fábrica.", tipTipsEntry: "Ativa o modo de dicas: com ele ligado, tocar num controle mostra a explicação em vez de executar a ação.",
+          shortcuts: "Atalhos", scPlay: "Tocar/Parar", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Aperte uma tecla…", scSpace: "Espaço", trainingWord: "Treino", trainMode: "Modo", trainOff: "Desligado", trainAccel: "Aceleração", trainMute: "Compassos mudos", trainStep: "Degrau (BPM)", trainEvery: "A cada (compassos)", trainTarget: "Alvo (BPM)", trainPlay: "Toca (compassos)", trainSilent: "Silencia (compassos)", tips: "Dicas de uso", tipsExit: "Sair das dicas", tipA4Cards: "Toque para ouvir o Lá; o último cartão tocado vira a referência do afinador.", tipGoTuner: "Abre o afinador.", tipGoMetro: "Abre o metrônomo.", tipBrandK: "Volta à tela inicial.", tipGear: "Abre os Ajustes.", tipBack: "Volta da tela de Ajustes.", tipMic: "Toque para ativar a escuta do microfone ou tentar de novo.", tipMeter: "Mostra a nota detectada e o desvio; toque no cartão para alternar entre a régua e o traço da afinação.", tipA4Slider: "Arraste para ajustar o Lá de referência; ele encaixa nas frequências históricas (392, 415, 430, 435, 442 e 466 Hz).", tipA4Step: "Ajusta o Lá de referência de 1 em 1 Hz.", tipStringCard: "Toque para ouvir o tom da corda; toque de novo para parar.", tipWindCard: "Toque para ouvir a nota escrita; o som sai na altura real do instrumento.", tipInstBar: "Escolha o instrumento; nos instrumentos com pontinho, o toque longo abre a roda de afinações e o toque duplo volta à afinação padrão.", tipWheel: "Roda de afinações: role até a afinação desejada e toque na linha do centro para aplicar.", tipOctave: "Troca a oitava dos tons de referência; toque duplo no número volta à oitava central.", tipDial: "Gire o dial para mudar o andamento; toque nele no ritmo para marcar o tempo (tap tempo).", tipBpmPill: "Ajusta o andamento de 1 em 1 BPM; toque duplo no número volta a 100.", tipPlay: "Toca ou para o metrônomo; o toque longo abre a folha de Treino.", tipAccents: "Toque nas faixas de cada tempo para escolher o acento: forte, média, fraca ou muda.", tipSubdiv: "Divide cada tempo em figuras menores: colcheias, tercinas, semicolcheias.", tipFormula: "Define a fórmula de compasso: quantos tempos e qual figura vale um tempo.", tipTrain: "Folha de Treino: acelera o andamento aos poucos ou alterna compassos com som e compassos mudos.", tipSetSound: "Liga ou desliga o clique sonoro dos toques na tela.", tipSetHaptics: "Liga ou desliga o feedback tátil dos controles.", tipSetMinimal: "Minimalismo: esconde os detalhes e deixa só o essencial em cada tela.", tipSetNotes: "Como as notas são nomeadas: Automático segue o idioma; Letras ou Solfejo fixam o sistema.", tipSetDeviation: "A unidade do desvio no afinador: cents, kommas ou Hz.", tipSetSensitivity: "A sensibilidade da captação do microfone: Baixa pede um som mais forte e limpo; Alta capta sons mais fracos.", tipSetTheme: "O tema do app: Automático segue o aparelho; Escuro ou Claro fixam o tema.", tipSetLang: "O idioma da interface: Automático segue o aparelho; arraste a lente para fixar um idioma.", tipShortcuts: "Abre os atalhos de teclado do metrônomo, para ver ou trocar as teclas.", tipReset: "Redefine todos os ajustes ao padrão de fábrica.", tipTipsEntry: "Ativa o modo de dicas: com ele ligado, tocar num controle mostra a explicação em vez de executar a ação.",
           notes: "Notas", notesLetters: "Letras", notesSolfege: "Solfejo", quickA: "Lá rápido",
-          deviationWord: "Desvio", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismo",
+          deviationWord: "Desvio", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismo", sensitivityWord: "Sensibilidade", sensSub: "Captação do microfone", sensLow: "Baixa", sensNormal: "Normal", sensHigh: "Alta",
           tuningWord: "Afinação", tunStd: "Padrão", tuningsHint: "Segure o nome do instrumento para ver as afinações especiais",
           tunBiber02: "Biber — A Visitação", tunBiber03: "Biber — A Natividade", tunBiber04: "Biber — A Apresentação", tunBiber05: "Biber — Jesus no Templo",
           tunBiber06: "Biber — A Agonia no Horto", tunBiber07: "Biber — A Flagelação", tunBiber08: "Biber — A Coroação de Espinhos", tunBiber09: "Biber — O Caminho da Cruz",
@@ -5834,9 +5883,9 @@
           vibration: "Vibration", vibrationSub: "Haptic feedback", language: "Language", langAuto: "Automatic",
           sound: "Sound", soundSub: "Tap click",
           resetSettings: "Reset settings", credit: "Developed by Jonas Araújo",
-          shortcuts: "Shortcuts", scPlay: "Play/Stop", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Press a key…", scSpace: "Space", trainingWord: "Training", trainMode: "Mode", trainOff: "Off", trainAccel: "Speed up", trainMute: "Silent bars", trainStep: "Step (BPM)", trainEvery: "Every (bars)", trainTarget: "Target (BPM)", trainPlay: "Play (bars)", trainSilent: "Silent (bars)", tips: "Usage tips", tipsExit: "Exit tips", tipA4Cards: "Tap to hear the A; the last card tapped becomes the tuner's reference.", tipGoTuner: "Opens the tuner.", tipGoMetro: "Opens the metronome.", tipBrandK: "Returns to the home screen.", tipGear: "Opens Settings.", tipBack: "Leaves the Settings screen.", tipMic: "Tap to turn on microphone listening or to try again.", tipMeter: "Shows the detected note and its deviation; tap the card to switch between the ruler and the pitch trace.", tipA4Slider: "Drag to adjust the reference A; it snaps to the historical pitches (392, 415, 430, 435, 442 and 466 Hz).", tipA4Step: "Adjusts the reference A in 1 Hz steps.", tipStringCard: "Tap to hear the string's tone; tap again to stop.", tipWindCard: "Tap to hear the written note; the sound comes out at the instrument's real pitch.", tipInstBar: "Choose the instrument; on instruments with a dot, a long press opens the tuning wheel and a double tap returns to the standard tuning.", tipWheel: "Tuning wheel: scroll to the tuning and tap the center row to apply it.", tipOctave: "Changes the octave of the reference tones; double-tap the number to return to the center octave.", tipDial: "Turn the dial to change the tempo; tap it in rhythm to set the tempo by tapping (tap tempo).", tipBpmPill: "Adjusts the tempo in 1 BPM steps; double-tap the number to return to 100.", tipPlay: "Plays or stops the metronome; a long press opens the Training sheet.", tipAccents: "Tap the bands of each beat to choose its accent: strong, medium, weak or muted.", tipSubdiv: "Divides each beat into smaller figures: eighth notes, triplets, sixteenth notes.", tipFormula: "Sets the time signature: how many beats and which figure counts as one beat.", tipTrain: "Training sheet: speeds the tempo up gradually or alternates sounding and silent bars.", tipSetSound: "Turns the sound of on-screen taps on or off.", tipSetHaptics: "Turns the controls' haptic feedback on or off.", tipSetMinimal: "Minimalism: hides the details and leaves only the essentials on each screen.", tipSetNotes: "How notes are named: Automatic follows the language; Letters or Solfège fix the system.", tipSetDeviation: "The deviation unit in the tuner: cents, kommas or Hz.", tipSetTheme: "The app theme: Automatic follows the device; Dark or Light fix the theme.", tipSetLang: "The interface language: Automatic follows the device; drag the lens to fix a language.", tipShortcuts: "Opens the metronome's keyboard shortcuts, to view or change the keys.", tipReset: "Resets all settings to the factory defaults.", tipTipsEntry: "Turns tips mode on: while it is on, tapping a control shows its explanation instead of performing the action.",
+          shortcuts: "Shortcuts", scPlay: "Play/Stop", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Press a key…", scSpace: "Space", trainingWord: "Training", trainMode: "Mode", trainOff: "Off", trainAccel: "Speed up", trainMute: "Silent bars", trainStep: "Step (BPM)", trainEvery: "Every (bars)", trainTarget: "Target (BPM)", trainPlay: "Play (bars)", trainSilent: "Silent (bars)", tips: "Usage tips", tipsExit: "Exit tips", tipA4Cards: "Tap to hear the A; the last card tapped becomes the tuner's reference.", tipGoTuner: "Opens the tuner.", tipGoMetro: "Opens the metronome.", tipBrandK: "Returns to the home screen.", tipGear: "Opens Settings.", tipBack: "Leaves the Settings screen.", tipMic: "Tap to turn on microphone listening or to try again.", tipMeter: "Shows the detected note and its deviation; tap the card to switch between the ruler and the pitch trace.", tipA4Slider: "Drag to adjust the reference A; it snaps to the historical pitches (392, 415, 430, 435, 442 and 466 Hz).", tipA4Step: "Adjusts the reference A in 1 Hz steps.", tipStringCard: "Tap to hear the string's tone; tap again to stop.", tipWindCard: "Tap to hear the written note; the sound comes out at the instrument's real pitch.", tipInstBar: "Choose the instrument; on instruments with a dot, a long press opens the tuning wheel and a double tap returns to the standard tuning.", tipWheel: "Tuning wheel: scroll to the tuning and tap the center row to apply it.", tipOctave: "Changes the octave of the reference tones; double-tap the number to return to the center octave.", tipDial: "Turn the dial to change the tempo; tap it in rhythm to set the tempo by tapping (tap tempo).", tipBpmPill: "Adjusts the tempo in 1 BPM steps; double-tap the number to return to 100.", tipPlay: "Plays or stops the metronome; a long press opens the Training sheet.", tipAccents: "Tap the bands of each beat to choose its accent: strong, medium, weak or muted.", tipSubdiv: "Divides each beat into smaller figures: eighth notes, triplets, sixteenth notes.", tipFormula: "Sets the time signature: how many beats and which figure counts as one beat.", tipTrain: "Training sheet: speeds the tempo up gradually or alternates sounding and silent bars.", tipSetSound: "Turns the sound of on-screen taps on or off.", tipSetHaptics: "Turns the controls' haptic feedback on or off.", tipSetMinimal: "Minimalism: hides the details and leaves only the essentials on each screen.", tipSetNotes: "How notes are named: Automatic follows the language; Letters or Solfège fix the system.", tipSetDeviation: "The deviation unit in the tuner: cents, kommas or Hz.", tipSetSensitivity: "Microphone pickup sensitivity: Low asks for a stronger, cleaner sound; High picks up quieter sounds.", tipSetTheme: "The app theme: Automatic follows the device; Dark or Light fix the theme.", tipSetLang: "The interface language: Automatic follows the device; drag the lens to fix a language.", tipShortcuts: "Opens the metronome's keyboard shortcuts, to view or change the keys.", tipReset: "Resets all settings to the factory defaults.", tipTipsEntry: "Turns tips mode on: while it is on, tapping a control shows its explanation instead of performing the action.",
           notes: "Notes", notesLetters: "Letters", notesSolfege: "Solfege", quickA: "Quick A",
-          deviationWord: "Deviation", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalism",
+          deviationWord: "Deviation", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalism", sensitivityWord: "Sensitivity", sensSub: "Microphone pickup", sensLow: "Low", sensNormal: "Normal", sensHigh: "High",
           tuningWord: "Tuning", tunStd: "Standard", tuningsHint: "Hold the instrument name to see the special tunings",
           tunBiber02: "Biber — The Visitation", tunBiber03: "Biber — The Nativity", tunBiber04: "Biber — The Presentation", tunBiber05: "Biber — The Finding in the Temple",
           tunBiber06: "Biber — The Agony in the Garden", tunBiber07: "Biber — The Scourging", tunBiber08: "Biber — The Crown of Thorns", tunBiber09: "Biber — Carrying the Cross",
@@ -5871,9 +5920,9 @@
           vibration: "Vibración", vibrationSub: "Respuesta háptica", language: "Idioma", langAuto: "Automático",
           sound: "Sonido", soundSub: "Clic de los toques",
           resetSettings: "Restablecer ajustes", credit: "Desarrollado por Jonas Araújo",
-          shortcuts: "Atajos", scPlay: "Reproducir/Detener", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Pulsa una tecla…", scSpace: "Espacio", trainingWord: "Entrenamiento", trainMode: "Modo", trainOff: "Desactivado", trainAccel: "Aceleración", trainMute: "Compases en silencio", trainStep: "Paso (BPM)", trainEvery: "Cada (compases)", trainTarget: "Objetivo (BPM)", trainPlay: "Suena (compases)", trainSilent: "Silencio (compases)", tips: "Consejos de uso", tipsExit: "Salir de los consejos", tipA4Cards: "Toca para oír el La; la última tarjeta tocada se convierte en la referencia del afinador.", tipGoTuner: "Abre el afinador.", tipGoMetro: "Abre el metrónomo.", tipBrandK: "Vuelve a la pantalla inicial.", tipGear: "Abre los Ajustes.", tipBack: "Sale de la pantalla de Ajustes.", tipMic: "Toca para activar la escucha del micrófono o para intentarlo de nuevo.", tipMeter: "Muestra la nota detectada y la desviación; toca la tarjeta para alternar entre la regla y el trazo de la afinación.", tipA4Slider: "Arrastra para ajustar el La de referencia; encaja en las frecuencias históricas (392, 415, 430, 435, 442 y 466 Hz).", tipA4Step: "Ajusta el La de referencia de 1 en 1 Hz.", tipStringCard: "Toca para oír el tono de la cuerda; toca de nuevo para detenerlo.", tipWindCard: "Toca para oír la nota escrita; el sonido sale en la altura real del instrumento.", tipInstBar: "Elige el instrumento; en los instrumentos con punto, la pulsación larga abre la rueda de afinaciones y el doble toque vuelve a la afinación estándar.", tipWheel: "Rueda de afinaciones: desplázate hasta la afinación y toca la fila central para aplicarla.", tipOctave: "Cambia la octava de los tonos de referencia; el doble toque en el número vuelve a la octava central.", tipDial: "Gira el dial para cambiar el tempo; tócalo al ritmo para marcar el tempo con toques (tap tempo).", tipBpmPill: "Ajusta el tempo de 1 en 1 BPM; el doble toque en el número vuelve a 100.", tipPlay: "Reproduce o detiene el metrónomo; la pulsación larga abre la hoja de Entrenamiento.", tipAccents: "Toca las franjas de cada tiempo para elegir el acento: fuerte, medio, débil o mudo.", tipSubdiv: "Divide cada tiempo en figuras menores: corcheas, tresillos, semicorcheas.", tipFormula: "Define el compás: cuántos tiempos y qué figura vale un tiempo.", tipTrain: "Hoja de Entrenamiento: acelera el tempo poco a poco o alterna compases con sonido y compases mudos.", tipSetSound: "Activa o desactiva el clic sonoro de los toques en la pantalla.", tipSetHaptics: "Activa o desactiva la respuesta táctil de los controles.", tipSetMinimal: "Minimalismo: oculta los detalles y deja solo lo esencial en cada pantalla.", tipSetNotes: "Cómo se nombran las notas: Automático sigue el idioma; Letras o Solfeo fijan el sistema.", tipSetDeviation: "La unidad de la desviación en el afinador: cents, kommas o Hz.", tipSetTheme: "El tema de la app: Automático sigue el dispositivo; Oscuro o Claro fijan el tema.", tipSetLang: "El idioma de la interfaz: Automático sigue el dispositivo; arrastra la lente para fijar un idioma.", tipShortcuts: "Abre los atajos de teclado del metrónomo, para ver o cambiar las teclas.", tipReset: "Restablece todos los ajustes a los valores de fábrica.", tipTipsEntry: "Activa el modo de consejos: con él activo, tocar un control muestra su explicación en lugar de ejecutar la acción.",
+          shortcuts: "Atajos", scPlay: "Reproducir/Detener", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Pulsa una tecla…", scSpace: "Espacio", trainingWord: "Entrenamiento", trainMode: "Modo", trainOff: "Desactivado", trainAccel: "Aceleración", trainMute: "Compases en silencio", trainStep: "Paso (BPM)", trainEvery: "Cada (compases)", trainTarget: "Objetivo (BPM)", trainPlay: "Suena (compases)", trainSilent: "Silencio (compases)", tips: "Consejos de uso", tipsExit: "Salir de los consejos", tipA4Cards: "Toca para oír el La; la última tarjeta tocada se convierte en la referencia del afinador.", tipGoTuner: "Abre el afinador.", tipGoMetro: "Abre el metrónomo.", tipBrandK: "Vuelve a la pantalla inicial.", tipGear: "Abre los Ajustes.", tipBack: "Sale de la pantalla de Ajustes.", tipMic: "Toca para activar la escucha del micrófono o para intentarlo de nuevo.", tipMeter: "Muestra la nota detectada y la desviación; toca la tarjeta para alternar entre la regla y el trazo de la afinación.", tipA4Slider: "Arrastra para ajustar el La de referencia; encaja en las frecuencias históricas (392, 415, 430, 435, 442 y 466 Hz).", tipA4Step: "Ajusta el La de referencia de 1 en 1 Hz.", tipStringCard: "Toca para oír el tono de la cuerda; toca de nuevo para detenerlo.", tipWindCard: "Toca para oír la nota escrita; el sonido sale en la altura real del instrumento.", tipInstBar: "Elige el instrumento; en los instrumentos con punto, la pulsación larga abre la rueda de afinaciones y el doble toque vuelve a la afinación estándar.", tipWheel: "Rueda de afinaciones: desplázate hasta la afinación y toca la fila central para aplicarla.", tipOctave: "Cambia la octava de los tonos de referencia; el doble toque en el número vuelve a la octava central.", tipDial: "Gira el dial para cambiar el tempo; tócalo al ritmo para marcar el tempo con toques (tap tempo).", tipBpmPill: "Ajusta el tempo de 1 en 1 BPM; el doble toque en el número vuelve a 100.", tipPlay: "Reproduce o detiene el metrónomo; la pulsación larga abre la hoja de Entrenamiento.", tipAccents: "Toca las franjas de cada tiempo para elegir el acento: fuerte, medio, débil o mudo.", tipSubdiv: "Divide cada tiempo en figuras menores: corcheas, tresillos, semicorcheas.", tipFormula: "Define el compás: cuántos tiempos y qué figura vale un tiempo.", tipTrain: "Hoja de Entrenamiento: acelera el tempo poco a poco o alterna compases con sonido y compases mudos.", tipSetSound: "Activa o desactiva el clic sonoro de los toques en la pantalla.", tipSetHaptics: "Activa o desactiva la respuesta táctil de los controles.", tipSetMinimal: "Minimalismo: oculta los detalles y deja solo lo esencial en cada pantalla.", tipSetNotes: "Cómo se nombran las notas: Automático sigue el idioma; Letras o Solfeo fijan el sistema.", tipSetDeviation: "La unidad de la desviación en el afinador: cents, kommas o Hz.", tipSetSensitivity: "La sensibilidad de captación del micrófono: Baja pide un sonido más fuerte y limpio; Alta capta sonidos más débiles.", tipSetTheme: "El tema de la app: Automático sigue el dispositivo; Oscuro o Claro fijan el tema.", tipSetLang: "El idioma de la interfaz: Automático sigue el dispositivo; arrastra la lente para fijar un idioma.", tipShortcuts: "Abre los atajos de teclado del metrónomo, para ver o cambiar las teclas.", tipReset: "Restablece todos los ajustes a los valores de fábrica.", tipTipsEntry: "Activa el modo de consejos: con él activo, tocar un control muestra su explicación en lugar de ejecutar la acción.",
           notes: "Notas", notesLetters: "Letras", notesSolfege: "Solfeo", quickA: "La rápido",
-          deviationWord: "Desviación", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismo",
+          deviationWord: "Desviación", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismo", sensitivityWord: "Sensibilidad", sensSub: "Captación del micrófono", sensLow: "Baja", sensNormal: "Normal", sensHigh: "Alta",
           tuningWord: "Afinación", tunStd: "Estándar", tuningsHint: "Mantén pulsado el nombre del instrumento para ver las afinaciones especiales",
           tunBiber02: "Biber — La Visitación", tunBiber03: "Biber — La Natividad", tunBiber04: "Biber — La Presentación", tunBiber05: "Biber — Jesús en el Templo",
           tunBiber06: "Biber — La Agonía en el Huerto", tunBiber07: "Biber — La Flagelación", tunBiber08: "Biber — La Coronación de Espinas", tunBiber09: "Biber — Jesús con la Cruz",
@@ -5908,9 +5957,9 @@
           vibration: "Vibration", vibrationSub: "Retour haptique", language: "Langue", langAuto: "Automatique",
           sound: "Son", soundSub: "Clic des touchers",
           resetSettings: "Réinitialiser les réglages", credit: "Développé par Jonas Araújo",
-          shortcuts: "Raccourcis", scPlay: "Lecture/Arrêt", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Appuyez sur une touche…", scSpace: "Espace", trainingWord: "Entraînement", trainMode: "Mode", trainOff: "Désactivé", trainAccel: "Accélération", trainMute: "Mesures silencieuses", trainStep: "Pas (BPM)", trainEvery: "Tous les (mesures)", trainTarget: "Objectif (BPM)", trainPlay: "Joue (mesures)", trainSilent: "Silence (mesures)", tips: "Conseils d'utilisation", tipsExit: "Quitter les conseils", tipA4Cards: "Touchez pour entendre le La ; la dernière carte touchée devient la référence de l'accordeur.", tipGoTuner: "Ouvre l'accordeur.", tipGoMetro: "Ouvre le métronome.", tipBrandK: "Revient à l'écran d'accueil.", tipGear: "Ouvre les Réglages.", tipBack: "Quitte l'écran des Réglages.", tipMic: "Touchez pour activer l'écoute du microphone ou pour réessayer.", tipMeter: "Affiche la note détectée et l'écart ; touchez la carte pour alterner entre la règle et le tracé de l'accord.", tipA4Slider: "Faites glisser pour régler le La de référence ; il s'enclenche sur les fréquences historiques (392, 415, 430, 435, 442 et 466 Hz).", tipA4Step: "Règle le La de référence de 1 Hz en 1 Hz.", tipStringCard: "Touchez pour entendre le son de la corde ; touchez à nouveau pour l'arrêter.", tipWindCard: "Touchez pour entendre la note écrite ; le son sort à la hauteur réelle de l'instrument.", tipInstBar: "Choisissez l'instrument ; sur les instruments avec un point, l'appui long ouvre la roue des accordages et le double toucher revient à l'accordage standard.", tipWheel: "Roue des accordages : faites défiler jusqu'à l'accordage et touchez la ligne centrale pour l'appliquer.", tipOctave: "Change l'octave des sons de référence ; double toucher sur le nombre pour revenir à l'octave centrale.", tipDial: "Tournez le cadran pour changer le tempo ; touchez-le en rythme pour marquer le tempo (tap tempo).", tipBpmPill: "Règle le tempo de 1 BPM en 1 BPM ; double toucher sur le nombre pour revenir à 100.", tipPlay: "Lance ou arrête le métronome ; l'appui long ouvre la feuille d'Entraînement.", tipAccents: "Touchez les bandes de chaque temps pour choisir l'accent : fort, moyen, faible ou muet.", tipSubdiv: "Divise chaque temps en figures plus petites : croches, triolets, doubles croches.", tipFormula: "Définit la mesure : combien de temps et quelle figure vaut un temps.", tipTrain: "Feuille d'Entraînement : accélère le tempo peu à peu ou alterne mesures sonores et mesures silencieuses.", tipSetSound: "Active ou désactive le clic sonore des touchers à l'écran.", tipSetHaptics: "Active ou désactive le retour tactile des commandes.", tipSetMinimal: "Minimalisme : masque les détails et ne laisse que l'essentiel sur chaque écran.", tipSetNotes: "Comment les notes sont nommées : Automatique suit la langue ; Lettres ou Solfège fixent le système.", tipSetDeviation: "L'unité de l'écart dans l'accordeur : cents, kommas ou Hz.", tipSetTheme: "Le thème de l'app : Automatique suit l'appareil ; Sombre ou Clair fixent le thème.", tipSetLang: "La langue de l'interface : Automatique suit l'appareil ; faites glisser la loupe pour fixer une langue.", tipShortcuts: "Ouvre les raccourcis clavier du métronome, pour voir ou changer les touches.", tipReset: "Réinitialise tous les réglages aux valeurs d'usine.", tipTipsEntry: "Active le mode conseils : quand il est actif, toucher une commande affiche son explication au lieu d'exécuter l'action.",
+          shortcuts: "Raccourcis", scPlay: "Lecture/Arrêt", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Appuyez sur une touche…", scSpace: "Espace", trainingWord: "Entraînement", trainMode: "Mode", trainOff: "Désactivé", trainAccel: "Accélération", trainMute: "Mesures silencieuses", trainStep: "Pas (BPM)", trainEvery: "Tous les (mesures)", trainTarget: "Objectif (BPM)", trainPlay: "Joue (mesures)", trainSilent: "Silence (mesures)", tips: "Conseils d'utilisation", tipsExit: "Quitter les conseils", tipA4Cards: "Touchez pour entendre le La ; la dernière carte touchée devient la référence de l'accordeur.", tipGoTuner: "Ouvre l'accordeur.", tipGoMetro: "Ouvre le métronome.", tipBrandK: "Revient à l'écran d'accueil.", tipGear: "Ouvre les Réglages.", tipBack: "Quitte l'écran des Réglages.", tipMic: "Touchez pour activer l'écoute du microphone ou pour réessayer.", tipMeter: "Affiche la note détectée et l'écart ; touchez la carte pour alterner entre la règle et le tracé de l'accord.", tipA4Slider: "Faites glisser pour régler le La de référence ; il s'enclenche sur les fréquences historiques (392, 415, 430, 435, 442 et 466 Hz).", tipA4Step: "Règle le La de référence de 1 Hz en 1 Hz.", tipStringCard: "Touchez pour entendre le son de la corde ; touchez à nouveau pour l'arrêter.", tipWindCard: "Touchez pour entendre la note écrite ; le son sort à la hauteur réelle de l'instrument.", tipInstBar: "Choisissez l'instrument ; sur les instruments avec un point, l'appui long ouvre la roue des accordages et le double toucher revient à l'accordage standard.", tipWheel: "Roue des accordages : faites défiler jusqu'à l'accordage et touchez la ligne centrale pour l'appliquer.", tipOctave: "Change l'octave des sons de référence ; double toucher sur le nombre pour revenir à l'octave centrale.", tipDial: "Tournez le cadran pour changer le tempo ; touchez-le en rythme pour marquer le tempo (tap tempo).", tipBpmPill: "Règle le tempo de 1 BPM en 1 BPM ; double toucher sur le nombre pour revenir à 100.", tipPlay: "Lance ou arrête le métronome ; l'appui long ouvre la feuille d'Entraînement.", tipAccents: "Touchez les bandes de chaque temps pour choisir l'accent : fort, moyen, faible ou muet.", tipSubdiv: "Divise chaque temps en figures plus petites : croches, triolets, doubles croches.", tipFormula: "Définit la mesure : combien de temps et quelle figure vaut un temps.", tipTrain: "Feuille d'Entraînement : accélère le tempo peu à peu ou alterne mesures sonores et mesures silencieuses.", tipSetSound: "Active ou désactive le clic sonore des touchers à l'écran.", tipSetHaptics: "Active ou désactive le retour tactile des commandes.", tipSetMinimal: "Minimalisme : masque les détails et ne laisse que l'essentiel sur chaque écran.", tipSetNotes: "Comment les notes sont nommées : Automatique suit la langue ; Lettres ou Solfège fixent le système.", tipSetDeviation: "L'unité de l'écart dans l'accordeur : cents, kommas ou Hz.", tipSetSensitivity: "La sensibilité de captation du microphone : Basse demande un son plus fort et plus propre ; Haute capte les sons plus faibles.", tipSetTheme: "Le thème de l'app : Automatique suit l'appareil ; Sombre ou Clair fixent le thème.", tipSetLang: "La langue de l'interface : Automatique suit l'appareil ; faites glisser la loupe pour fixer une langue.", tipShortcuts: "Ouvre les raccourcis clavier du métronome, pour voir ou changer les touches.", tipReset: "Réinitialise tous les réglages aux valeurs d'usine.", tipTipsEntry: "Active le mode conseils : quand il est actif, toucher une commande affiche son explication au lieu d'exécuter l'action.",
           notes: "Notes", notesLetters: "Lettres", notesSolfege: "Solfège", quickA: "La rapide",
-          deviationWord: "Écart", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalisme",
+          deviationWord: "Écart", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalisme", sensitivityWord: "Sensibilité", sensSub: "Captation du microphone", sensLow: "Basse", sensNormal: "Normale", sensHigh: "Haute",
           tuningWord: "Accordage", tunStd: "Standard", tuningsHint: "Maintenez le nom de l'instrument pour voir les accordages spéciaux",
           tunBiber02: "Biber — La Visitation", tunBiber03: "Biber — La Nativité", tunBiber04: "Biber — La Présentation", tunBiber05: "Biber — Jésus au Temple",
           tunBiber06: "Biber — L'Agonie au Jardin", tunBiber07: "Biber — La Flagellation", tunBiber08: "Biber — Le Couronnement d'Épines", tunBiber09: "Biber — Le Portement de Croix",
@@ -5945,9 +5994,9 @@
           vibration: "Vibration", vibrationSub: "Haptisches Feedback", language: "Sprache", langAuto: "Automatisch",
           sound: "Ton", soundSub: "Tipp-Klick",
           resetSettings: "Einstellungen zurücksetzen", credit: "Entwickelt von Jonas Araújo",
-          shortcuts: "Kurzbefehle", scPlay: "Abspielen/Stoppen", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Taste drücken…", scSpace: "Leertaste", trainingWord: "Training", trainMode: "Modus", trainOff: "Aus", trainAccel: "Beschleunigung", trainMute: "Stumme Takte", trainStep: "Schritt (BPM)", trainEvery: "Alle (Takte)", trainTarget: "Ziel (BPM)", trainPlay: "Spielen (Takte)", trainSilent: "Stumm (Takte)", tips: "Bedienungstipps", tipsExit: "Tipps beenden", tipA4Cards: "Tippen, um das A zu hören; die zuletzt angetippte Karte wird zur Referenz des Stimmgeräts.", tipGoTuner: "Öffnet das Stimmgerät.", tipGoMetro: "Öffnet das Metronom.", tipBrandK: "Zurück zum Startbildschirm.", tipGear: "Öffnet die Einstellungen.", tipBack: "Verlässt den Einstellungsbildschirm.", tipMic: "Tippen, um das Mikrofon zu aktivieren oder es erneut zu versuchen.", tipMeter: "Zeigt die erkannte Note und die Abweichung; Karte antippen, um zwischen Lineal und Stimmkurve zu wechseln.", tipA4Slider: "Ziehen, um das Referenz-A einzustellen; es rastet auf den historischen Frequenzen ein (392, 415, 430, 435, 442 und 466 Hz).", tipA4Step: "Stellt das Referenz-A in 1-Hz-Schritten ein.", tipStringCard: "Tippen, um den Ton der Saite zu hören; erneut tippen zum Stoppen.", tipWindCard: "Tippen, um die geschriebene Note zu hören; der Klang kommt in der wirklichen Tonhöhe des Instruments.", tipInstBar: "Wählen Sie das Instrument; bei Instrumenten mit Punkt öffnet langes Tippen das Stimmungsrad und Doppeltippen kehrt zur Standardstimmung zurück.", tipWheel: "Stimmungsrad: zur Stimmung scrollen und die mittlere Zeile antippen, um sie zu übernehmen.", tipOctave: "Ändert die Oktave der Referenztöne; Doppeltippen auf die Zahl kehrt zur Mitteloktave zurück.", tipDial: "Drehen Sie das Rad, um das Tempo zu ändern; im Rhythmus tippen, um das Tempo zu klopfen (Tap Tempo).", tipBpmPill: "Stellt das Tempo in 1-BPM-Schritten ein; Doppeltippen auf die Zahl kehrt zu 100 zurück.", tipPlay: "Startet oder stoppt das Metronom; langes Tippen öffnet das Trainingsblatt.", tipAccents: "Tippen Sie die Bänder jedes Schlags, um den Akzent zu wählen: stark, mittel, schwach oder stumm.", tipSubdiv: "Teilt jeden Schlag in kleinere Figuren: Achtel, Triolen, Sechzehntel.", tipFormula: "Legt die Taktart fest: wie viele Schläge und welche Figur einen Schlag zählt.", tipTrain: "Trainingsblatt: beschleunigt das Tempo allmählich oder wechselt zwischen klingenden und stummen Takten.", tipSetSound: "Schaltet den Klickton der Bildschirmtipper ein oder aus.", tipSetHaptics: "Schaltet das haptische Feedback der Bedienelemente ein oder aus.", tipSetMinimal: "Minimalismus: blendet Details aus und lässt nur das Wesentliche auf jedem Bildschirm.", tipSetNotes: "Wie Noten benannt werden: Automatisch folgt der Sprache; Buchstaben oder Solfège fixieren das System.", tipSetDeviation: "Die Einheit der Abweichung im Stimmgerät: Cent, Kommas oder Hz.", tipSetTheme: "Das App-Thema: Automatisch folgt dem Gerät; Dunkel oder Hell fixieren das Thema.", tipSetLang: "Die Oberflächensprache: Automatisch folgt dem Gerät; ziehen Sie die Linse, um eine Sprache zu fixieren.", tipShortcuts: "Öffnet die Tastaturkürzel des Metronoms, um die Tasten zu sehen oder zu ändern.", tipReset: "Setzt alle Einstellungen auf die Werkseinstellungen zurück.", tipTipsEntry: "Aktiviert den Tipps-Modus: Ist er aktiv, zeigt das Tippen auf ein Bedienelement seine Erklärung, statt die Aktion auszuführen.",
+          shortcuts: "Kurzbefehle", scPlay: "Abspielen/Stoppen", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Taste drücken…", scSpace: "Leertaste", trainingWord: "Training", trainMode: "Modus", trainOff: "Aus", trainAccel: "Beschleunigung", trainMute: "Stumme Takte", trainStep: "Schritt (BPM)", trainEvery: "Alle (Takte)", trainTarget: "Ziel (BPM)", trainPlay: "Spielen (Takte)", trainSilent: "Stumm (Takte)", tips: "Bedienungstipps", tipsExit: "Tipps beenden", tipA4Cards: "Tippen, um das A zu hören; die zuletzt angetippte Karte wird zur Referenz des Stimmgeräts.", tipGoTuner: "Öffnet das Stimmgerät.", tipGoMetro: "Öffnet das Metronom.", tipBrandK: "Zurück zum Startbildschirm.", tipGear: "Öffnet die Einstellungen.", tipBack: "Verlässt den Einstellungsbildschirm.", tipMic: "Tippen, um das Mikrofon zu aktivieren oder es erneut zu versuchen.", tipMeter: "Zeigt die erkannte Note und die Abweichung; Karte antippen, um zwischen Lineal und Stimmkurve zu wechseln.", tipA4Slider: "Ziehen, um das Referenz-A einzustellen; es rastet auf den historischen Frequenzen ein (392, 415, 430, 435, 442 und 466 Hz).", tipA4Step: "Stellt das Referenz-A in 1-Hz-Schritten ein.", tipStringCard: "Tippen, um den Ton der Saite zu hören; erneut tippen zum Stoppen.", tipWindCard: "Tippen, um die geschriebene Note zu hören; der Klang kommt in der wirklichen Tonhöhe des Instruments.", tipInstBar: "Wählen Sie das Instrument; bei Instrumenten mit Punkt öffnet langes Tippen das Stimmungsrad und Doppeltippen kehrt zur Standardstimmung zurück.", tipWheel: "Stimmungsrad: zur Stimmung scrollen und die mittlere Zeile antippen, um sie zu übernehmen.", tipOctave: "Ändert die Oktave der Referenztöne; Doppeltippen auf die Zahl kehrt zur Mitteloktave zurück.", tipDial: "Drehen Sie das Rad, um das Tempo zu ändern; im Rhythmus tippen, um das Tempo zu klopfen (Tap Tempo).", tipBpmPill: "Stellt das Tempo in 1-BPM-Schritten ein; Doppeltippen auf die Zahl kehrt zu 100 zurück.", tipPlay: "Startet oder stoppt das Metronom; langes Tippen öffnet das Trainingsblatt.", tipAccents: "Tippen Sie die Bänder jedes Schlags, um den Akzent zu wählen: stark, mittel, schwach oder stumm.", tipSubdiv: "Teilt jeden Schlag in kleinere Figuren: Achtel, Triolen, Sechzehntel.", tipFormula: "Legt die Taktart fest: wie viele Schläge und welche Figur einen Schlag zählt.", tipTrain: "Trainingsblatt: beschleunigt das Tempo allmählich oder wechselt zwischen klingenden und stummen Takten.", tipSetSound: "Schaltet den Klickton der Bildschirmtipper ein oder aus.", tipSetHaptics: "Schaltet das haptische Feedback der Bedienelemente ein oder aus.", tipSetMinimal: "Minimalismus: blendet Details aus und lässt nur das Wesentliche auf jedem Bildschirm.", tipSetNotes: "Wie Noten benannt werden: Automatisch folgt der Sprache; Buchstaben oder Solfège fixieren das System.", tipSetDeviation: "Die Einheit der Abweichung im Stimmgerät: Cent, Kommas oder Hz.", tipSetSensitivity: "Die Empfindlichkeit der Mikrofonaufnahme: Niedrig verlangt einen stärkeren, saubereren Klang; Hoch erfasst leisere Klänge.", tipSetTheme: "Das App-Thema: Automatisch folgt dem Gerät; Dunkel oder Hell fixieren das Thema.", tipSetLang: "Die Oberflächensprache: Automatisch folgt dem Gerät; ziehen Sie die Linse, um eine Sprache zu fixieren.", tipShortcuts: "Öffnet die Tastaturkürzel des Metronoms, um die Tasten zu sehen oder zu ändern.", tipReset: "Setzt alle Einstellungen auf die Werkseinstellungen zurück.", tipTipsEntry: "Aktiviert den Tipps-Modus: Ist er aktiv, zeigt das Tippen auf ein Bedienelement seine Erklärung, statt die Aktion auszuführen.",
           notes: "Noten", notesLetters: "Buchstaben", notesSolfege: "Solmisation", quickA: "Schnelles A",
-          deviationWord: "Abweichung", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismus",
+          deviationWord: "Abweichung", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismus", sensitivityWord: "Empfindlichkeit", sensSub: "Mikrofonaufnahme", sensLow: "Niedrig", sensNormal: "Normal", sensHigh: "Hoch",
           tuningWord: "Stimmung", tunStd: "Standard", tuningsHint: "Halten Sie den Instrumentennamen gedrückt, um die Spezialstimmungen zu sehen",
           tunBiber02: "Biber — Die Heimsuchung", tunBiber03: "Biber — Die Geburt", tunBiber04: "Biber — Die Darstellung", tunBiber05: "Biber — Jesus im Tempel",
           tunBiber06: "Biber — Christus am Ölberg", tunBiber07: "Biber — Die Geißelung", tunBiber08: "Biber — Die Dornenkrönung", tunBiber09: "Biber — Die Kreuztragung",
@@ -5982,9 +6031,9 @@
           vibration: "Vibrazione", vibrationSub: "Feedback aptico", language: "Lingua", langAuto: "Automatico",
           sound: "Suono", soundSub: "Clic dei tocchi",
           resetSettings: "Ripristina impostazioni", credit: "Sviluppato da Jonas Araújo",
-          shortcuts: "Scorciatoie", scPlay: "Riproduci/Ferma", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Premi un tasto…", scSpace: "Spazio", trainingWord: "Allenamento", trainMode: "Modo", trainOff: "Spento", trainAccel: "Accelerazione", trainMute: "Battute mute", trainStep: "Passo (BPM)", trainEvery: "Ogni (battute)", trainTarget: "Obiettivo (BPM)", trainPlay: "Suona (battute)", trainSilent: "Silenzio (battute)", tips: "Consigli d'uso", tipsExit: "Esci dai consigli", tipA4Cards: "Tocca per sentire il La; l'ultima scheda toccata diventa il riferimento dell'accordatore.", tipGoTuner: "Apre l'accordatore.", tipGoMetro: "Apre il metronomo.", tipBrandK: "Torna alla schermata iniziale.", tipGear: "Apre le Impostazioni.", tipBack: "Esce dalla schermata delle Impostazioni.", tipMic: "Tocca per attivare l'ascolto del microfono o per riprovare.", tipMeter: "Mostra la nota rilevata e la deviazione; tocca la scheda per alternare tra il righello e la traccia dell'accordatura.", tipA4Slider: "Trascina per regolare il La di riferimento; si aggancia alle frequenze storiche (392, 415, 430, 435, 442 e 466 Hz).", tipA4Step: "Regola il La di riferimento di 1 Hz alla volta.", tipStringCard: "Tocca per sentire il suono della corda; tocca di nuovo per fermarlo.", tipWindCard: "Tocca per sentire la nota scritta; il suono esce all'altezza reale dello strumento.", tipInstBar: "Scegli lo strumento; negli strumenti con il puntino, il tocco lungo apre la ruota delle accordature e il doppio tocco torna all'accordatura standard.", tipWheel: "Ruota delle accordature: scorri fino all'accordatura e tocca la riga centrale per applicarla.", tipOctave: "Cambia l'ottava dei suoni di riferimento; il doppio tocco sul numero torna all'ottava centrale.", tipDial: "Ruota la manopola per cambiare il tempo; toccala a ritmo per segnare il tempo (tap tempo).", tipBpmPill: "Regola il tempo di 1 BPM alla volta; il doppio tocco sul numero torna a 100.", tipPlay: "Avvia o ferma il metronomo; il tocco lungo apre il foglio di Allenamento.", tipAccents: "Tocca le fasce di ogni battito per scegliere l'accento: forte, medio, debole o muto.", tipSubdiv: "Divide ogni battito in figure più piccole: crome, terzine, semicrome.", tipFormula: "Definisce il tempo: quanti battiti e quale figura vale un battito.", tipTrain: "Foglio di Allenamento: accelera il tempo poco a poco o alterna battute con suono e battute mute.", tipSetSound: "Attiva o disattiva il clic sonoro dei tocchi sullo schermo.", tipSetHaptics: "Attiva o disattiva il feedback tattile dei comandi.", tipSetMinimal: "Minimalismo: nasconde i dettagli e lascia solo l'essenziale in ogni schermata.", tipSetNotes: "Come vengono nominate le note: Automatico segue la lingua; Lettere o Solfeggio fissano il sistema.", tipSetDeviation: "L'unità della deviazione nell'accordatore: cents, kommas o Hz.", tipSetTheme: "Il tema dell'app: Automatico segue il dispositivo; Scuro o Chiaro fissano il tema.", tipSetLang: "La lingua dell'interfaccia: Automatico segue il dispositivo; trascina la lente per fissare una lingua.", tipShortcuts: "Apre le scorciatoie da tastiera del metronomo, per vedere o cambiare i tasti.", tipReset: "Ripristina tutte le impostazioni ai valori di fabbrica.", tipTipsEntry: "Attiva la modalità consigli: quando è attiva, toccare un comando mostra la sua spiegazione invece di eseguire l'azione.",
+          shortcuts: "Scorciatoie", scPlay: "Riproduci/Ferma", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Premi un tasto…", scSpace: "Spazio", trainingWord: "Allenamento", trainMode: "Modo", trainOff: "Spento", trainAccel: "Accelerazione", trainMute: "Battute mute", trainStep: "Passo (BPM)", trainEvery: "Ogni (battute)", trainTarget: "Obiettivo (BPM)", trainPlay: "Suona (battute)", trainSilent: "Silenzio (battute)", tips: "Consigli d'uso", tipsExit: "Esci dai consigli", tipA4Cards: "Tocca per sentire il La; l'ultima scheda toccata diventa il riferimento dell'accordatore.", tipGoTuner: "Apre l'accordatore.", tipGoMetro: "Apre il metronomo.", tipBrandK: "Torna alla schermata iniziale.", tipGear: "Apre le Impostazioni.", tipBack: "Esce dalla schermata delle Impostazioni.", tipMic: "Tocca per attivare l'ascolto del microfono o per riprovare.", tipMeter: "Mostra la nota rilevata e la deviazione; tocca la scheda per alternare tra il righello e la traccia dell'accordatura.", tipA4Slider: "Trascina per regolare il La di riferimento; si aggancia alle frequenze storiche (392, 415, 430, 435, 442 e 466 Hz).", tipA4Step: "Regola il La di riferimento di 1 Hz alla volta.", tipStringCard: "Tocca per sentire il suono della corda; tocca di nuovo per fermarlo.", tipWindCard: "Tocca per sentire la nota scritta; il suono esce all'altezza reale dello strumento.", tipInstBar: "Scegli lo strumento; negli strumenti con il puntino, il tocco lungo apre la ruota delle accordature e il doppio tocco torna all'accordatura standard.", tipWheel: "Ruota delle accordature: scorri fino all'accordatura e tocca la riga centrale per applicarla.", tipOctave: "Cambia l'ottava dei suoni di riferimento; il doppio tocco sul numero torna all'ottava centrale.", tipDial: "Ruota la manopola per cambiare il tempo; toccala a ritmo per segnare il tempo (tap tempo).", tipBpmPill: "Regola il tempo di 1 BPM alla volta; il doppio tocco sul numero torna a 100.", tipPlay: "Avvia o ferma il metronomo; il tocco lungo apre il foglio di Allenamento.", tipAccents: "Tocca le fasce di ogni battito per scegliere l'accento: forte, medio, debole o muto.", tipSubdiv: "Divide ogni battito in figure più piccole: crome, terzine, semicrome.", tipFormula: "Definisce il tempo: quanti battiti e quale figura vale un battito.", tipTrain: "Foglio di Allenamento: accelera il tempo poco a poco o alterna battute con suono e battute mute.", tipSetSound: "Attiva o disattiva il clic sonoro dei tocchi sullo schermo.", tipSetHaptics: "Attiva o disattiva il feedback tattile dei comandi.", tipSetMinimal: "Minimalismo: nasconde i dettagli e lascia solo l'essenziale in ogni schermata.", tipSetNotes: "Come vengono nominate le note: Automatico segue la lingua; Lettere o Solfeggio fissano il sistema.", tipSetDeviation: "L'unità della deviazione nell'accordatore: cents, kommas o Hz.", tipSetSensitivity: "La sensibilità di cattura del microfono: Bassa chiede un suono più forte e pulito; Alta cattura i suoni più deboli.", tipSetTheme: "Il tema dell'app: Automatico segue il dispositivo; Scuro o Chiaro fissano il tema.", tipSetLang: "La lingua dell'interfaccia: Automatico segue il dispositivo; trascina la lente per fissare una lingua.", tipShortcuts: "Apre le scorciatoie da tastiera del metronomo, per vedere o cambiare i tasti.", tipReset: "Ripristina tutte le impostazioni ai valori di fabbrica.", tipTipsEntry: "Attiva la modalità consigli: quando è attiva, toccare un comando mostra la sua spiegazione invece di eseguire l'azione.",
           notes: "Note", notesLetters: "Lettere", notesSolfege: "Solfeggio", quickA: "La rapido",
-          deviationWord: "Deviazione", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismo",
+          deviationWord: "Deviazione", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismo", sensitivityWord: "Sensibilità", sensSub: "Cattura del microfono", sensLow: "Bassa", sensNormal: "Normale", sensHigh: "Alta",
           tuningWord: "Accordatura", tunStd: "Standard", tuningsHint: "Tieni premuto il nome dello strumento per vedere le accordature speciali",
           tunBiber02: "Biber — La Visitazione", tunBiber03: "Biber — La Natività", tunBiber04: "Biber — La Presentazione", tunBiber05: "Biber — Gesù nel Tempio",
           tunBiber06: "Biber — L'Agonia nell'Orto", tunBiber07: "Biber — La Flagellazione", tunBiber08: "Biber — La Coronazione di Spine", tunBiber09: "Biber — Gesù Carica la Croce",
@@ -6019,9 +6068,9 @@
           vibration: "振动", vibrationSub: "触觉反馈", language: "语言", langAuto: "自动",
           sound: "声音", soundSub: "点按点击声",
           resetSettings: "重置设置", credit: "由 Jonas Araújo 开发",
-          shortcuts: "快捷键", scPlay: "播放/停止", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "点按节拍", scCapture: "按任意键…", scSpace: "空格", trainingWord: "训练", trainMode: "模式", trainOff: "关闭", trainAccel: "加速", trainMute: "静音小节", trainStep: "步进 (BPM)", trainEvery: "每 (小节)", trainTarget: "目标 (BPM)", trainPlay: "演奏 (小节)", trainSilent: "静音 (小节)", tips: "使用提示", tipsExit: "退出提示", tipA4Cards: "点按即可听到 A 音;最后点按的卡片会成为调音器的参考。", tipGoTuner: "打开调音器。", tipGoMetro: "打开节拍器。", tipBrandK: "返回主屏幕。", tipGear: "打开设置。", tipBack: "离开设置屏幕。", tipMic: "点按以开启麦克风聆听或重试。", tipMeter: "显示检测到的音高及偏差;点按卡片可在标尺和音高轨迹之间切换。", tipA4Slider: "拖动以调整参考 A;它会吸附到历史频率(392、415、430、435、442 和 466 Hz)。", tipA4Step: "以 1 Hz 为步进调整参考 A。", tipStringCard: "点按即可听到琴弦的音高;再次点按停止。", tipWindCard: "点按即可听到记谱音高;声音以乐器的实际音高发出。", tipInstBar: "选择乐器;带圆点的乐器长按可打开调律轮,双击可回到标准调律。", tipWheel: "调律轮:滚动到目标调律,点按中央行即可应用。", tipOctave: "更改参考音的八度;双击数字返回中央八度。", tipDial: "旋转拨盘改变速度;按节奏点按可敲定速度(点按节拍)。", tipBpmPill: "以 1 BPM 为步进调整速度;双击数字返回 100。", tipPlay: "播放或停止节拍器;长按打开训练面板。", tipAccents: "点按每一拍的色带选择重音:强、中、弱或静音。", tipSubdiv: "把每一拍细分为更小的音符:八分音符、三连音、十六分音符。", tipFormula: "设置拍号:有多少拍以及哪种音符算一拍。", tipTrain: "训练面板:逐步加快速度,或交替有声小节和静音小节。", tipSetSound: "开启或关闭屏幕点按的点击声。", tipSetHaptics: "开启或关闭控件的触觉反馈。", tipSetMinimal: "极简模式:隐藏细节,每个屏幕只保留最基本的内容。", tipSetNotes: "音高的命名方式:自动跟随语言;字母或唱名固定系统。", tipSetDeviation: "调音器中的偏差单位:音分、科玛或 Hz。", tipSetTheme: "应用主题:自动跟随设备;深色或浅色固定主题。", tipSetLang: "界面语言:自动跟随设备;拖动透镜固定一种语言。", tipShortcuts: "打开节拍器的键盘快捷键,查看或更改按键。", tipReset: "把所有设置恢复为出厂默认。", tipTipsEntry: "开启提示模式:开启后,点按控件会显示其说明,而不是执行操作。",
+          shortcuts: "快捷键", scPlay: "播放/停止", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "点按节拍", scCapture: "按任意键…", scSpace: "空格", trainingWord: "训练", trainMode: "模式", trainOff: "关闭", trainAccel: "加速", trainMute: "静音小节", trainStep: "步进 (BPM)", trainEvery: "每 (小节)", trainTarget: "目标 (BPM)", trainPlay: "演奏 (小节)", trainSilent: "静音 (小节)", tips: "使用提示", tipsExit: "退出提示", tipA4Cards: "点按即可听到 A 音;最后点按的卡片会成为调音器的参考。", tipGoTuner: "打开调音器。", tipGoMetro: "打开节拍器。", tipBrandK: "返回主屏幕。", tipGear: "打开设置。", tipBack: "离开设置屏幕。", tipMic: "点按以开启麦克风聆听或重试。", tipMeter: "显示检测到的音高及偏差;点按卡片可在标尺和音高轨迹之间切换。", tipA4Slider: "拖动以调整参考 A;它会吸附到历史频率(392、415、430、435、442 和 466 Hz)。", tipA4Step: "以 1 Hz 为步进调整参考 A。", tipStringCard: "点按即可听到琴弦的音高;再次点按停止。", tipWindCard: "点按即可听到记谱音高;声音以乐器的实际音高发出。", tipInstBar: "选择乐器;带圆点的乐器长按可打开调律轮,双击可回到标准调律。", tipWheel: "调律轮:滚动到目标调律,点按中央行即可应用。", tipOctave: "更改参考音的八度;双击数字返回中央八度。", tipDial: "旋转拨盘改变速度;按节奏点按可敲定速度(点按节拍)。", tipBpmPill: "以 1 BPM 为步进调整速度;双击数字返回 100。", tipPlay: "播放或停止节拍器;长按打开训练面板。", tipAccents: "点按每一拍的色带选择重音:强、中、弱或静音。", tipSubdiv: "把每一拍细分为更小的音符:八分音符、三连音、十六分音符。", tipFormula: "设置拍号:有多少拍以及哪种音符算一拍。", tipTrain: "训练面板:逐步加快速度,或交替有声小节和静音小节。", tipSetSound: "开启或关闭屏幕点按的点击声。", tipSetHaptics: "开启或关闭控件的触觉反馈。", tipSetMinimal: "极简模式:隐藏细节,每个屏幕只保留最基本的内容。", tipSetNotes: "音高的命名方式:自动跟随语言;字母或唱名固定系统。", tipSetDeviation: "调音器中的偏差单位:音分、科玛或 Hz。", tipSetSensitivity: "麦克风拾音灵敏度:低需要更强、更干净的声音;高能捕捉更弱的声音。", tipSetTheme: "应用主题:自动跟随设备;深色或浅色固定主题。", tipSetLang: "界面语言:自动跟随设备;拖动透镜固定一种语言。", tipShortcuts: "打开节拍器的键盘快捷键,查看或更改按键。", tipReset: "把所有设置恢复为出厂默认。", tipTipsEntry: "开启提示模式:开启后,点按控件会显示其说明,而不是执行操作。",
           notes: "音符", notesLetters: "字母", notesSolfege: "唱名", quickA: "快速 A",
-          deviationWord: "偏差", devCents: "音分", devKommas: "科玛", minimalWord: "极简",
+          deviationWord: "偏差", devCents: "音分", devKommas: "科玛", minimalWord: "极简", sensitivityWord: "灵敏度", sensSub: "麦克风拾音", sensLow: "低", sensNormal: "标准", sensHigh: "高",
           tuningWord: "调弦", tunStd: "标准", tuningsHint: "长按乐器名称查看特殊调弦",
           tunBiber02: "比伯 — 圣母访亲", tunBiber03: "比伯 — 耶稣诞生", tunBiber04: "比伯 — 献耶稣于圣殿", tunBiber05: "比伯 — 耶稣在圣殿",
           tunBiber06: "比伯 — 山园祈祷", tunBiber07: "比伯 — 受鞭打", tunBiber08: "比伯 — 荆棘冠", tunBiber09: "比伯 — 背负十字架",
@@ -6056,9 +6105,9 @@
           vibration: "バイブレーション", vibrationSub: "触覚フィードバック", language: "言語", langAuto: "自動",
           sound: "サウンド", soundSub: "タップ音",
           resetSettings: "設定をリセット", credit: "Jonas Araújo による開発",
-          shortcuts: "ショートカット", scPlay: "再生/停止", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "タップテンポ", scCapture: "キーを押してください…", scSpace: "スペース", trainingWord: "トレーニング", trainMode: "モード", trainOff: "オフ", trainAccel: "加速", trainMute: "ミュート小節", trainStep: "ステップ (BPM)", trainEvery: "ごと (小節)", trainTarget: "目標 (BPM)", trainPlay: "再生 (小節)", trainSilent: "ミュート (小節)", tips: "使い方のヒント", tipsExit: "ヒントを終了", tipA4Cards: "タップするとラの音が鳴ります。最後にタップしたカードがチューナーの基準になります。", tipGoTuner: "チューナーを開きます。", tipGoMetro: "メトロノームを開きます。", tipBrandK: "ホーム画面に戻ります。", tipGear: "設定を開きます。", tipBack: "設定画面を閉じます。", tipMic: "タップするとマイクの聞き取りを開始、または再試行します。", tipMeter: "検出された音とずれを表示します。カードをタップすると目盛りとピッチトレースが切り替わります。", tipA4Slider: "ドラッグして基準のラを調整します。歴史的な周波数(392、415、430、435、442、466 Hz)に吸着します。", tipA4Step: "基準のラを 1 Hz ずつ調整します。", tipStringCard: "タップすると弦の音が鳴ります。もう一度タップすると止まります。", tipWindCard: "タップすると記譜上の音が鳴ります。音は楽器の実際の高さで出ます。", tipInstBar: "楽器を選びます。点のある楽器では、長押しで調律ホイールが開き、ダブルタップで標準調律に戻ります。", tipWheel: "調律ホイール:目的の調律までスクロールし、中央の行をタップすると適用されます。", tipOctave: "基準音のオクターブを変更します。数字をダブルタップすると中央のオクターブに戻ります。", tipDial: "ダイヤルを回すとテンポが変わります。リズムに合わせてタップするとテンポを指定できます(タップテンポ)。", tipBpmPill: "テンポを 1 BPM ずつ調整します。数字をダブルタップすると 100 に戻ります。", tipPlay: "メトロノームを再生/停止します。長押しでトレーニングシートが開きます。", tipAccents: "各拍の帯をタップしてアクセントを選びます:強、中、弱、ミュート。", tipSubdiv: "各拍をより小さな音符に分割します:8分音符、3連符、16分音符。", tipFormula: "拍子を設定します:何拍か、どの音符が1拍か。", tipTrain: "トレーニングシート:テンポを少しずつ速くしたり、音の出る小節と無音の小節を交互にしたりします。", tipSetSound: "画面タップのクリック音をオン/オフします。", tipSetHaptics: "コントロールの触覚フィードバックをオン/オフします。", tipSetMinimal: "ミニマリズム:詳細を隠し、各画面に必要なものだけを残します。", tipSetNotes: "音名の表し方:自動は言語に従い、文字またはソルフェージュで固定します。", tipSetDeviation: "チューナーのずれの単位:セント、コンマ、または Hz。", tipSetTheme: "アプリのテーマ:自動は端末に従い、ダークまたはライトで固定します。", tipSetLang: "画面の言語:自動は端末に従い、レンズをドラッグすると言語を固定します。", tipShortcuts: "メトロノームのキーボードショートカットを開き、キーの確認や変更ができます。", tipReset: "すべての設定を工場出荷時の状態に戻します。", tipTipsEntry: "ヒントモードをオンにします。オンの間は、コントロールをタップすると操作の代わりに説明が表示されます。",
+          shortcuts: "ショートカット", scPlay: "再生/停止", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "タップテンポ", scCapture: "キーを押してください…", scSpace: "スペース", trainingWord: "トレーニング", trainMode: "モード", trainOff: "オフ", trainAccel: "加速", trainMute: "ミュート小節", trainStep: "ステップ (BPM)", trainEvery: "ごと (小節)", trainTarget: "目標 (BPM)", trainPlay: "再生 (小節)", trainSilent: "ミュート (小節)", tips: "使い方のヒント", tipsExit: "ヒントを終了", tipA4Cards: "タップするとラの音が鳴ります。最後にタップしたカードがチューナーの基準になります。", tipGoTuner: "チューナーを開きます。", tipGoMetro: "メトロノームを開きます。", tipBrandK: "ホーム画面に戻ります。", tipGear: "設定を開きます。", tipBack: "設定画面を閉じます。", tipMic: "タップするとマイクの聞き取りを開始、または再試行します。", tipMeter: "検出された音とずれを表示します。カードをタップすると目盛りとピッチトレースが切り替わります。", tipA4Slider: "ドラッグして基準のラを調整します。歴史的な周波数(392、415、430、435、442、466 Hz)に吸着します。", tipA4Step: "基準のラを 1 Hz ずつ調整します。", tipStringCard: "タップすると弦の音が鳴ります。もう一度タップすると止まります。", tipWindCard: "タップすると記譜上の音が鳴ります。音は楽器の実際の高さで出ます。", tipInstBar: "楽器を選びます。点のある楽器では、長押しで調律ホイールが開き、ダブルタップで標準調律に戻ります。", tipWheel: "調律ホイール:目的の調律までスクロールし、中央の行をタップすると適用されます。", tipOctave: "基準音のオクターブを変更します。数字をダブルタップすると中央のオクターブに戻ります。", tipDial: "ダイヤルを回すとテンポが変わります。リズムに合わせてタップするとテンポを指定できます(タップテンポ)。", tipBpmPill: "テンポを 1 BPM ずつ調整します。数字をダブルタップすると 100 に戻ります。", tipPlay: "メトロノームを再生/停止します。長押しでトレーニングシートが開きます。", tipAccents: "各拍の帯をタップしてアクセントを選びます:強、中、弱、ミュート。", tipSubdiv: "各拍をより小さな音符に分割します:8分音符、3連符、16分音符。", tipFormula: "拍子を設定します:何拍か、どの音符が1拍か。", tipTrain: "トレーニングシート:テンポを少しずつ速くしたり、音の出る小節と無音の小節を交互にしたりします。", tipSetSound: "画面タップのクリック音をオン/オフします。", tipSetHaptics: "コントロールの触覚フィードバックをオン/オフします。", tipSetMinimal: "ミニマリズム:詳細を隠し、各画面に必要なものだけを残します。", tipSetNotes: "音名の表し方:自動は言語に従い、文字またはソルフェージュで固定します。", tipSetDeviation: "チューナーのずれの単位:セント、コンマ、または Hz。", tipSetSensitivity: "マイクの拾音感度:低はより強く澄んだ音を求め、高はより弱い音を拾います。", tipSetTheme: "アプリのテーマ:自動は端末に従い、ダークまたはライトで固定します。", tipSetLang: "画面の言語:自動は端末に従い、レンズをドラッグすると言語を固定します。", tipShortcuts: "メトロノームのキーボードショートカットを開き、キーの確認や変更ができます。", tipReset: "すべての設定を工場出荷時の状態に戻します。", tipTipsEntry: "ヒントモードをオンにします。オンの間は、コントロールをタップすると操作の代わりに説明が表示されます。",
           notes: "音符", notesLetters: "文字", notesSolfege: "階名", quickA: "クイック A",
-          deviationWord: "偏差", devCents: "セント", devKommas: "コンマ", minimalWord: "ミニマリズム",
+          deviationWord: "偏差", devCents: "セント", devKommas: "コンマ", minimalWord: "ミニマリズム", sensitivityWord: "感度", sensSub: "マイクの拾音", sensLow: "低", sensNormal: "標準", sensHigh: "高",
           tuningWord: "調弦", tunStd: "標準", tuningsHint: "楽器名を長押しすると特殊な調弦が表示されます",
           tunBiber02: "ビーバー — 聖母の訪問", tunBiber03: "ビーバー — 降誕", tunBiber04: "ビーバー — 奉献", tunBiber05: "ビーバー — 神殿のイエス",
           tunBiber06: "ビーバー — ゲツセマネの祈り", tunBiber07: "ビーバー — むち打ち", tunBiber08: "ビーバー — いばらの冠", tunBiber09: "ビーバー — 十字架を担う",
@@ -6093,9 +6142,9 @@
           vibration: "진동", vibrationSub: "햅틱 피드백", language: "언어", langAuto: "자동",
           sound: "소리", soundSub: "탭 클릭 소리",
           resetSettings: "설정 재설정", credit: "Jonas Araújo가 개발",
-          shortcuts: "단축키", scPlay: "재생/정지", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "탭 템포", scCapture: "키를 누르세요…", scSpace: "스페이스", trainingWord: "훈련", trainMode: "모드", trainOff: "끄기", trainAccel: "가속", trainMute: "무음 마디", trainStep: "단계 (BPM)", trainEvery: "마다 (마디)", trainTarget: "목표 (BPM)", trainPlay: "재생 (마디)", trainSilent: "무음 (마디)", tips: "사용 팁", tipsExit: "팁 종료", tipA4Cards: "탭하면 A음이 울립니다. 마지막으로 탭한 카드가 튜너의 기준이 됩니다.", tipGoTuner: "튜너를 엽니다.", tipGoMetro: "메트로놈을 엽니다.", tipBrandK: "홈 화면으로 돌아갑니다.", tipGear: "설정을 엽니다.", tipBack: "설정 화면을 나갑니다.", tipMic: "탭하면 마이크 듣기를 켜거나 다시 시도합니다.", tipMeter: "감지된 음과 편차를 보여줍니다. 카드를 탭하면 눈금자와 음높이 궤적이 전환됩니다.", tipA4Slider: "드래그하여 기준 A를 조정합니다. 역사적 주파수(392, 415, 430, 435, 442, 466 Hz)에 달라붙습니다.", tipA4Step: "기준 A를 1 Hz 단위로 조정합니다.", tipStringCard: "탭하면 현의 소리가 울립니다. 다시 탭하면 멈춥니다.", tipWindCard: "탭하면 기보된 음이 울립니다. 소리는 악기의 실제 음높이로 나옵니다.", tipInstBar: "악기를 선택합니다. 점이 있는 악기는 길게 누르면 조율 휠이 열리고, 두 번 탭하면 표준 조율로 돌아갑니다.", tipWheel: "조율 휠: 원하는 조율까지 스크롤하고 가운데 줄을 탭하면 적용됩니다.", tipOctave: "기준음의 옥타브를 바꿉니다. 숫자를 두 번 탭하면 가운데 옥타브로 돌아갑니다.", tipDial: "다이얼을 돌리면 템포가 바뀝니다. 리듬에 맞춰 탭하면 템포를 정할 수 있습니다(탭 템포).", tipBpmPill: "템포를 1 BPM 단위로 조정합니다. 숫자를 두 번 탭하면 100으로 돌아갑니다.", tipPlay: "메트로놈을 재생하거나 멈춥니다. 길게 누르면 훈련 시트가 열립니다.", tipAccents: "각 박의 띠를 탭해 강세를 고릅니다: 강, 중, 약, 무음.", tipSubdiv: "각 박을 더 작은 음표로 나눕니다: 8분음표, 셋잇단음표, 16분음표.", tipFormula: "박자표를 정합니다: 몇 박인지, 어떤 음표가 한 박인지.", tipTrain: "훈련 시트: 템포를 조금씩 빠르게 하거나 소리 나는 마디와 무음 마디를 번갈아 합니다.", tipSetSound: "화면 탭의 클릭 소리를 켜거나 끕니다.", tipSetHaptics: "컨트롤의 촉각 피드백을 켜거나 끕니다.", tipSetMinimal: "미니멀리즘: 세부 사항을 숨기고 각 화면에 꼭 필요한 것만 남깁니다.", tipSetNotes: "음이름 표기 방식: 자동은 언어를 따르고, 문자 또는 솔페지로 고정합니다.", tipSetDeviation: "튜너의 편차 단위: 센트, 콤마 또는 Hz.", tipSetTheme: "앱 테마: 자동은 기기를 따르고, 다크 또는 라이트로 고정합니다.", tipSetLang: "인터페이스 언어: 자동은 기기를 따르고, 렌즈를 드래그하면 언어가 고정됩니다.", tipShortcuts: "메트로놈의 키보드 단축키를 열어 키를 확인하거나 바꿉니다.", tipReset: "모든 설정을 공장 기본값으로 재설정합니다.", tipTipsEntry: "팁 모드를 켭니다. 켜져 있는 동안 컨트롤을 탭하면 동작 대신 설명이 표시됩니다.",
+          shortcuts: "단축키", scPlay: "재생/정지", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "탭 템포", scCapture: "키를 누르세요…", scSpace: "스페이스", trainingWord: "훈련", trainMode: "모드", trainOff: "끄기", trainAccel: "가속", trainMute: "무음 마디", trainStep: "단계 (BPM)", trainEvery: "마다 (마디)", trainTarget: "목표 (BPM)", trainPlay: "재생 (마디)", trainSilent: "무음 (마디)", tips: "사용 팁", tipsExit: "팁 종료", tipA4Cards: "탭하면 A음이 울립니다. 마지막으로 탭한 카드가 튜너의 기준이 됩니다.", tipGoTuner: "튜너를 엽니다.", tipGoMetro: "메트로놈을 엽니다.", tipBrandK: "홈 화면으로 돌아갑니다.", tipGear: "설정을 엽니다.", tipBack: "설정 화면을 나갑니다.", tipMic: "탭하면 마이크 듣기를 켜거나 다시 시도합니다.", tipMeter: "감지된 음과 편차를 보여줍니다. 카드를 탭하면 눈금자와 음높이 궤적이 전환됩니다.", tipA4Slider: "드래그하여 기준 A를 조정합니다. 역사적 주파수(392, 415, 430, 435, 442, 466 Hz)에 달라붙습니다.", tipA4Step: "기준 A를 1 Hz 단위로 조정합니다.", tipStringCard: "탭하면 현의 소리가 울립니다. 다시 탭하면 멈춥니다.", tipWindCard: "탭하면 기보된 음이 울립니다. 소리는 악기의 실제 음높이로 나옵니다.", tipInstBar: "악기를 선택합니다. 점이 있는 악기는 길게 누르면 조율 휠이 열리고, 두 번 탭하면 표준 조율로 돌아갑니다.", tipWheel: "조율 휠: 원하는 조율까지 스크롤하고 가운데 줄을 탭하면 적용됩니다.", tipOctave: "기준음의 옥타브를 바꿉니다. 숫자를 두 번 탭하면 가운데 옥타브로 돌아갑니다.", tipDial: "다이얼을 돌리면 템포가 바뀝니다. 리듬에 맞춰 탭하면 템포를 정할 수 있습니다(탭 템포).", tipBpmPill: "템포를 1 BPM 단위로 조정합니다. 숫자를 두 번 탭하면 100으로 돌아갑니다.", tipPlay: "메트로놈을 재생하거나 멈춥니다. 길게 누르면 훈련 시트가 열립니다.", tipAccents: "각 박의 띠를 탭해 강세를 고릅니다: 강, 중, 약, 무음.", tipSubdiv: "각 박을 더 작은 음표로 나눕니다: 8분음표, 셋잇단음표, 16분음표.", tipFormula: "박자표를 정합니다: 몇 박인지, 어떤 음표가 한 박인지.", tipTrain: "훈련 시트: 템포를 조금씩 빠르게 하거나 소리 나는 마디와 무음 마디를 번갈아 합니다.", tipSetSound: "화면 탭의 클릭 소리를 켜거나 끕니다.", tipSetHaptics: "컨트롤의 촉각 피드백을 켜거나 끕니다.", tipSetMinimal: "미니멀리즘: 세부 사항을 숨기고 각 화면에 꼭 필요한 것만 남깁니다.", tipSetNotes: "음이름 표기 방식: 자동은 언어를 따르고, 문자 또는 솔페지로 고정합니다.", tipSetDeviation: "튜너의 편차 단위: 센트, 콤마 또는 Hz.", tipSetSensitivity: "마이크 수음 감도: 낮음은 더 강하고 깨끗한 소리를 요구하고, 높음은 더 약한 소리를 잡습니다.", tipSetTheme: "앱 테마: 자동은 기기를 따르고, 다크 또는 라이트로 고정합니다.", tipSetLang: "인터페이스 언어: 자동은 기기를 따르고, 렌즈를 드래그하면 언어가 고정됩니다.", tipShortcuts: "메트로놈의 키보드 단축키를 열어 키를 확인하거나 바꿉니다.", tipReset: "모든 설정을 공장 기본값으로 재설정합니다.", tipTipsEntry: "팁 모드를 켭니다. 켜져 있는 동안 컨트롤을 탭하면 동작 대신 설명이 표시됩니다.",
           notes: "음 이름", notesLetters: "문자", notesSolfege: "계이름", quickA: "빠른 A",
-          deviationWord: "편차", devCents: "센트", devKommas: "콤마", minimalWord: "미니멀리즘",
+          deviationWord: "편차", devCents: "센트", devKommas: "콤마", minimalWord: "미니멀리즘", sensitivityWord: "감도", sensSub: "마이크 수음", sensLow: "낮음", sensNormal: "보통", sensHigh: "높음",
           tuningWord: "조율", tunStd: "표준", tuningsHint: "악기 이름을 길게 누르면 특수 조율을 볼 수 있습니다",
           tunBiber02: "비버 — 성모 방문", tunBiber03: "비버 — 예수 탄생", tunBiber04: "비버 — 성전 봉헌", tunBiber05: "비버 — 성전의 예수",
           tunBiber06: "비버 — 겟세마네의 고통", tunBiber07: "비버 — 채찍질", tunBiber08: "비버 — 가시관", tunBiber09: "비버 — 십자가를 짊어지심",
@@ -6240,7 +6289,7 @@
         return d;
       }
       var settings = (function () {
-        var d = { theme: "", vibration: true, lang: "auto", sound: true, notes: "auto", deviation: "cents", minimal: false, tuningsHintSeen: false, shortcuts: defaultShortcuts(), training: defaultTraining(), session: sanitizeSessionState(window.__kommaSession) };
+        var d = { theme: "", vibration: true, lang: "auto", sound: true, notes: "auto", deviation: "cents", sensitivity: "normal", minimal: false, tuningsHintSeen: false, shortcuts: defaultShortcuts(), training: defaultTraining(), session: sanitizeSessionState(window.__kommaSession) };
         try {
           var raw = window.__kommaSettings || null;
           if (raw) {
@@ -6255,6 +6304,7 @@
                migram como as seleções manuais correspondentes. */
             if (raw.notes === "auto" || raw.notes === "letters" || raw.notes === "solfege") d.notes = raw.notes;
             if (raw.deviation === "cents" || raw.deviation === "kommas" || raw.deviation === "hz") d.deviation = raw.deviation; // v139, item 13: "hz" entra no saneamento
+            if (raw.sensitivity === "low" || raw.sensitivity === "normal" || raw.sensitivity === "high") d.sensitivity = raw.sensitivity; // v145, item 1: a sensibilidade de captação entra no saneamento
             if (typeof raw.minimal === "boolean") d.minimal = raw.minimal;
             if (typeof raw.tuningsHintSeen === "boolean") d.tuningsHintSeen = raw.tuningsHintSeen; // v139, item 9: a dica das afinações já foi vista
             d.shortcuts = sanitizeShortcuts(raw.shortcuts);
@@ -6430,7 +6480,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "144";
+      var kommaPageVersionNum = "145";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -6945,6 +6995,24 @@
       var rafId = null;
       var freqHistory = [];
       var displayCents = 0;
+      /* SUAVIZAÇÃO DE EXIBIÇÃO (v145, item 2 — o "delay pequeno"
+         do Jonas): shownCents é o cents EXIBIDO — displayCents
+         (que já carrega a suavização de leitura e o ímã do
+         centro) filtrado por MAIS um estágio, só do lado da
+         exibição: uma exponencial com constante de tempo de
+         ~140 ms sobre o dt real entre leituras, pra agulha
+         DESLIZAR até o valor em vez de pular a cada leitura, e
+         dar pra ver o pouso na afinação. Agulha, selo do desvio,
+         traço, cor dos cartões de corda e háptica leem TODOS
+         shownCents (fonte única: o que se vê é o que conta);
+         a detecção (frequência/nota) não muda. shownMidi é a
+         nota a que o exibido pertence: mudou a nota, o exibido
+         SALTA direto pro valor novo (sem arrastar de uma nota
+         pra outra ao tocar uma corda nova). */
+      var shownCents = 0;
+      var shownMidi = -1;
+      var shownCentsAt = 0;
+      var DISPLAY_SMOOTH_TAU_MS = 140;
       var tunerTrace = false;    // vista do cartão da régua (v137, item 5): false = régua, true = traço — mora na sessão (tuner.trace)
       var lastNoteAt = 0;        // quando a última nota válida foi detectada
       var noteShown = false;     // o display está mostrando uma nota detectada
@@ -8769,6 +8837,8 @@
         if (notesSegEl2) attachSegStyleDrag(notesSegEl2, Array.prototype.slice.call(notesSegEl2.querySelectorAll("button[data-notes-val]")), false);
         var devSegEl2 = el("devSeg");
         if (devSegEl2) attachSegStyleDrag(devSegEl2, Array.prototype.slice.call(devSegEl2.querySelectorAll("button[data-dev-val]")), false);
+        var sensSegEl2 = el("sensSeg");
+        if (sensSegEl2) attachSegStyleDrag(sensSegEl2, Array.prototype.slice.call(sensSegEl2.querySelectorAll("button[data-sens-val]")), false); // v145, item 1: o mesmo arrasto de lente das barras irmãs
         // v139, item 12: as seis barras da folha de Treino
         // ganham o mesmo arrasto de lente (os cliques delas
         // moram na seção do Treino, junto do metrônomo).
@@ -9133,16 +9203,59 @@
       a4Slider.addEventListener("change", function () { updateStringFrequencies(); });
 
       /* ================= Microfone e detecção de pitch ================= */
+      /* ===== SENSIBILIDADE DE CAPTAÇÃO (v145, item 1 — pedido do
+         Jonas) =====
+         O ajuste "Sensibilidade" dos Ajustes (settings.sensitivity:
+         "low" | "normal" | "high") é um PORTÃO sobre a detecção
+         ACEITA, aplicado nas DUAS rotas de captura:
+         - rota WEB: escala o piso de nível (RMS) e o piso de
+           confiança do YIN da página (detectPitchYIN, logo abaixo);
+         - rota NATIVA: filtra as leituras de __kommaNotaNativa
+           pelos campos nivel/confianca que a casca devolve, ANTES
+           de elas entrarem no pipeline de exibição (o motor nativo
+           em si NÃO muda — quem filtra é a página).
+         NORMAL (o padrão de fábrica) são EXATAMENTE os limiares
+         vigentes até a v144: quem nunca tocar no ajuste não sente
+         diferença nenhuma. Os fatores:
+         - NÍVEL: Baixa multiplica o limiar por 1,6 (só passa som
+           mais forte); Alta multiplica por 0,55 (som fraco passa).
+         - CONFIANÇA: Baixa eleva o piso em +0,15 (só passa leitura
+           mais limpa/certa); Alta abaixa em −0,15 (piso nunca
+           abaixo de zero). */
+      var SENS_LEVEL_MULT = { low: 1.6, normal: 1, high: 0.55 };   // multiplicador do limiar de nível por ajuste
+      var SENS_CONF_SHIFT = { low: 0.15, normal: 0, high: -0.15 };  // deslocamento do piso de confiança por ajuste
+      function sensProfile() {
+        var k = settings && (settings.sensitivity === "low" || settings.sensitivity === "high") ? settings.sensitivity : "normal";
+        return { levelMult: SENS_LEVEL_MULT[k], confShift: SENS_CONF_SHIFT[k] };
+      }
+      /* Limiares de fábrica da rota web (os valores da v144,
+         nomeados na v145): piso de nível RMS do YIN, limiar
+         absoluto da CMND (confiança = 1 − CMND ≥ 0,88) e piso de
+         confiança do caminho de reserva (CMND ≤ 0,30 ⇔ confiança
+         ≥ 0,70). */
+      var YIN_RMS_FLOOR = 0.004;
+      var YIN_ABS_THRESHOLD = 0.12;
+      var YIN_CONF_FLOOR = 0.70;
+      /* Limiares de fábrica da rota nativa, na escala 0–1 dos
+         campos que a casca devolve em __kommaNotaNativa: nível
+         mínimo 0,02 e confiança mínima 0,50 no ajuste Normal —
+         um portão de sanidade que as detecções reais da casca
+         passam folgadas; é sobre ESTES valores que os fatores
+         de sensibilidade acima atuam nesta rota. */
+      var NATIVE_LEVEL_MIN = 0.02;
+      var NATIVE_CONF_MIN = 0.50;
+
       /* Detecção de pitch pelo algoritmo YIN: bem mais firme que a
          autocorrelação simples nas cordas graves (Mi grave do violão) e
          muito menos propenso a erro de oitava. Trabalha sobre o buffer
          maior do analisador (4096 amostras). */
       function detectPitchYIN(buf, sampleRate) {
         var SIZE = buf.length;
+        var sens = sensProfile(); // v145, item 1: o portão de sensibilidade desta leitura
         var rms = 0;
         for (var i = 0; i < SIZE; i++) rms += buf[i] * buf[i];
         rms = Math.sqrt(rms / SIZE);
-        if (rms < 0.004) return -1; // abaixo disso é silêncio de verdade (o sinal já chega amplificado pelo ganho da análise)
+        if (rms < YIN_RMS_FLOOR * sens.levelMult) return -1; // abaixo disso é silêncio de verdade (o sinal já chega amplificado pelo ganho da análise) — no Normal, o 0,004 de sempre
 
         var tauMin = Math.max(2, Math.floor(sampleRate / 2000));
         var tauMax = Math.min(Math.floor(sampleRate / 40), Math.floor(SIZE / 2));
@@ -9168,7 +9281,15 @@
           cmnd[tau] = running > 0 ? (d[tau] * tau) / running : 1;
         }
         // Passo do limiar absoluto: primeiro mínimo local com CMND < 0,12
-        var threshold = 0.12;
+        // v145, item 1: o piso de confiança do ajuste de
+        // sensibilidade desloca os DOIS limiares da CMND na mesma
+        // proporção — o teto do caminho de reserva é 1 − piso
+        // (Normal: 0,30, o de sempre) e o limiar absoluto escala
+        // junto dele (Normal: 0,12, o de sempre; Baixa: 0,06;
+        // Alta: 0,18).
+        var confFloor = Math.min(0.97, Math.max(0, YIN_CONF_FLOOR + sens.confShift));
+        var fallbackMax = 1 - confFloor;
+        var threshold = YIN_ABS_THRESHOLD * (fallbackMax / (1 - YIN_CONF_FLOOR));
         var tauEst = -1;
         tau = tauMin;
         while (tau < tauMax) {
@@ -9185,7 +9306,7 @@
           for (tau = tauMin; tau <= tauMax; tau++) {
             if (cmnd[tau] < minVal) { minVal = cmnd[tau]; tauEst = tau; }
           }
-          if (minVal > 0.3) return -1;
+          if (minVal > fallbackMax) return -1; // v145, item 1: no Normal, o 0,3 de sempre (fallbackMax = 1 − YIN_CONF_FLOOR)
         }
         // Interpolação parabólica sobre a CMND
         var T0 = tauEst;
@@ -9325,6 +9446,9 @@
         reportKommaMode(); // saiu da espera: o modo passa a ser o da tela vigente (afinador, metrônomo ou ajustes)
         noteShown = false;
         lastDisplayMidi = -1;
+        shownCents = 0; // v145, item 2: o repouso zera o exibido e desarma a nota dele — a próxima nota entra com salto direto
+        shownMidi = -1;
+        shownCentsAt = 0;
         resetHaptics();
         noteLetter.innerHTML = '<span class="idle-bar" aria-hidden="true"></span>'; // v141, item 16: a barra de repouso desenhada (pílula), no lugar do caractere "–"
         noteLetter.className = "note-letter idle";
@@ -9380,37 +9504,62 @@
           needleLockOn = false;
         }
 
+        /* SUAVIZAÇÃO DE EXIBIÇÃO (v145, item 2): o estágio novo
+           mora POR CIMA da suavização de leitura e do ímã acima
+           (nenhum dos dois sai): shownCents persegue displayCents
+           com a exponencial de τ ≈ 140 ms sobre o dt real entre
+           leituras (o dt é grampeado em 300 ms pra uma pausa
+           longa não virar salto disfarçado). Mudou a NOTA, o
+           exibido salta direto — corda nova não arrasta a agulha
+           da nota anterior. Daqui pra baixo TUDO lê shownCents:
+           agulha, selo do desvio, estado/cor, háptica, guia de
+           proximidade, anúncio e o traço. */
+        var nowShownMs = Date.now();
+        if (midi !== shownMidi) {
+          shownMidi = midi;
+          shownCents = displayCents;
+        } else {
+          var dtShownMs = nowShownMs - shownCentsAt;
+          if (dtShownMs < 0) dtShownMs = 0;
+          if (dtShownMs > 300) dtShownMs = 300;
+          shownCents += (displayCents - shownCents) * (1 - Math.exp(-dtShownMs / DISPLAY_SMOOTH_TAU_MS));
+          if (Math.abs(displayCents - shownCents) < 0.05) shownCents = displayCents; // pouso exato: a cauda exponencial não fica tremendo em volta do valor
+        }
+        shownCentsAt = nowShownMs;
+
         lastDisplayMidi = midi;
         var p = noteParts(writtenMidi(midi));
         noteLetter.innerHTML = p.letter + "<small>" + p.octave + "</small>";
-        var absC = Math.abs(displayCents);
+        var absC = Math.abs(shownCents);
         var state = absC <= 5 ? "tuned" : (absC <= 20 ? "near" : "far");
         noteLetter.className = "note-letter" + (state === "tuned" ? " tuned" : "");
 
         freqReadout.textContent = fmtHz(freq);
-        centsReadout.textContent = deviationText(displayCents, freqFromMidi(midi)); // v139, item 13: o alvo da nota, pro ramo Hz
+        centsReadout.textContent = deviationText(shownCents, freqFromMidi(midi)); // v139, item 13: o alvo da nota, pro ramo Hz — v145, item 2: sobre o valor EXIBIDO
         centsReadout.className = "cents-badge " + state;
 
-        var clamped = Math.max(-50, Math.min(50, displayCents));
+        var clamped = Math.max(-50, Math.min(50, shownCents));
         needle.style.left = ((clamped + 50)) + "%";
         needle.className = "needle on " + state;
         meterZone.classList.toggle("tuned", state === "tuned");
 
         updateHaptics(absC, midi);
-        proximityGuide(displayCents, midi);
+        proximityGuide(shownCents, midi);
         var liveKey = midi + ":" + state;
         if (liveKey !== lastLiveKey) {
           lastLiveKey = liveKey;
           var lr = el("liveReadout");
-          if (lr) lr.textContent = p.name + " — " + (state === "tuned" ? T.tunedWord : (displayCents > 0 ? T.highWord : T.lowWord));
+          if (lr) lr.textContent = p.name + " — " + (state === "tuned" ? T.tunedWord : (shownCents > 0 ? T.highWord : T.lowWord));
         }
         // O cartão da corda/nota detectada segue ESTE estado:
         // verde se afinada, vermelha se desafinada (ver
         // markDetectedString).
         markDetectedString(midi, state);
         // Amostra pro TRAÇO (v137, item 5): a mesma leitura
-        // suavizada que move a agulha, com o estado dela.
-        tracePush(displayCents, state);
+        // suavizada que move a agulha, com o estado dela —
+        // v145, item 2: o valor EXIBIDO (shownCents), a fonte
+        // única da exibição.
+        tracePush(shownCents, state);
       }
 
       /* ================= TRAÇO DA NOTA (v137, item 5) =================
@@ -11052,6 +11201,26 @@
         if (!kommaNativeCapture() || !nativeArmed) return;
         if (toneNodes) return;
         var f = dados ? Number(dados.freq) : 0;
+        /* PORTÃO DE SENSIBILIDADE (v145, item 1): nesta rota quem
+           detecta é a casca, mas quem ACEITA a leitura é a página
+           — o filtro mora AQUI, antes de a nota entrar no pipeline
+           de exibição, sobre os campos nivel/confianca que a casca
+           devolve (escala 0–1): Baixa exige nível ×1,6 e confiança
+           +0,15 sobre os pisos de fábrica (NATIVE_LEVEL_MIN /
+           NATIVE_CONF_MIN, junto do sensProfile); Alta afrouxa
+           (×0,55 / −0,15, piso nunca abaixo de zero); Normal são
+           os pisos de fábrica. Campo ausente ou não numérico não
+           reprova a leitura (casca antiga segue aceita como
+           sempre). Leitura reprovada é tratada como silêncio:
+           nada anda, e quem apaga a leitura vencida é a regra
+           dos 2 s (nativeIdleCheck). O motor nativo NÃO muda. */
+        if (f > 0) {
+          var sensN = sensProfile();
+          var nivelN = dados ? Number(dados.nivel) : NaN;
+          var confN = dados ? Number(dados.confianca) : NaN;
+          if (isFinite(nivelN) && nivelN < NATIVE_LEVEL_MIN * sensN.levelMult) return;
+          if (isFinite(confN) && confN < Math.min(1, Math.max(0, NATIVE_CONF_MIN + sensN.confShift))) return;
+        }
         if (f > 0 && f >= 40 && f <= 4000) {
           lastNoteAt = Date.now();
           freqHistory.push(f);
@@ -14965,6 +15134,9 @@
         document.querySelectorAll("#devSeg button[data-dev-val]").forEach(function (b) {
           b.classList.toggle("active", b.dataset.devVal === settings.deviation); // v139, item 13: comparação direta (o saneamento garante cents/kommas/hz)
         });
+        document.querySelectorAll("#sensSeg button[data-sens-val]").forEach(function (b) {
+          b.classList.toggle("active", b.dataset.sensVal === settings.sensitivity); // v145, item 1: comparação direta (o saneamento garante low/normal/high)
+        });
         var msw = el("minimalSwitch");
         if (msw) msw.setAttribute("aria-checked", settings.minimal ? "true" : "false");
         // A lente da barra de idioma pousa sobre a opção vigente
@@ -15044,6 +15216,16 @@
           });
         }
         t = el("devLabel"); if (t) t.textContent = T.deviationWord; // v139, item 14: o título visível do cartão Desvio
+        // v145, item 1: título, descrição e opções do cartão Sensibilidade
+        t = el("sensLabel"); if (t) t.textContent = T.sensitivityWord;
+        t = el("sensSub"); if (t) t.textContent = T.sensSub;
+        var sseg = el("sensSeg");
+        if (sseg) {
+          sseg.setAttribute("aria-label", T.sensitivityWord);
+          sseg.querySelectorAll("button[data-sens-val]").forEach(function (b) {
+            b.textContent = b.dataset.sensVal === "low" ? T.sensLow : b.dataset.sensVal === "high" ? T.sensHigh : T.sensNormal;
+          });
+        }
         t = el("minimalLabel"); if (t) t.textContent = T.minimalWord;
         t = el("minimalSwitch"); if (t) t.setAttribute("aria-label", T.minimalWord);
         t = el("settingsReset"); if (t) t.textContent = T.resetSettings;
@@ -15437,6 +15619,7 @@
         ["#minimalSwitch", "tipSetMinimal"],
         ["#notesSeg", "tipSetNotes"],
         ["#devSeg", "tipSetDeviation"],
+        ["#sensSeg", "tipSetSensitivity"],
         ["#themeSeg", "tipSetTheme"],
         ["#langGrid", "tipSetLang"],
         ["#shortcutsBtn", "tipShortcuts"],
@@ -15604,7 +15787,21 @@
           settings.deviation = b.dataset.devVal === "kommas" ? "kommas" : b.dataset.devVal === "hz" ? "hz" : "cents"; // v139, item 13: o terceiro valor
           saveSettings();
           syncSettingsUI();
-          centsReadout.textContent = deviationText(noteShown ? displayCents : 0);
+          centsReadout.textContent = deviationText(noteShown ? shownCents : 0); // v145, item 2: o selo relê o valor EXIBIDO (fonte única)
+          playUiClick();
+        });
+      });
+      // Sensibilidade (v145, item 1): o portão de captação do
+      // microfone — Baixa · Normal · Alta — salvo na hora como
+      // os demais ajustes da página (sem entrar no payload da
+      // casca). O efeito é imediato: os portões do YIN (rota
+      // web) e do __kommaNotaNativa (rota nativa) leem
+      // settings.sensitivity a cada leitura, via sensProfile.
+      document.querySelectorAll("#sensSeg button[data-sens-val]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          settings.sensitivity = b.dataset.sensVal === "low" ? "low" : b.dataset.sensVal === "high" ? "high" : "normal";
+          saveSettings();
+          syncSettingsUI();
           playUiClick();
         });
       });
@@ -15810,6 +16007,7 @@
         settings.sound = true;
         settings.notes = "auto"; // v137: o Redefinir devolve o Automático (a convenção do idioma), como o Tema
         settings.deviation = "cents";
+        settings.sensitivity = "normal"; // v145, item 1: o Redefinir devolve a sensibilidade ao Normal (limiares de fábrica)
         settings.minimal = false;
         settings.tuningsHintSeen = false; // v139, item 9: o Redefinir também zera o "já viu a dica" das afinações, como o resto
         applyMinimal();
