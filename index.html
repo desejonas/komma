@@ -710,6 +710,56 @@
       .gear-btn-head { right: auto; left: 12px; }
       html.web-open .display:not(.is-waiting) .gear-btn-head, html.dock-oculto .display:not(.is-waiting) .gear-btn-head { display: flex; pointer-events: auto; }
       html.web-open .display:not(.is-waiting) .brand-k-btn, html.dock-oculto .display:not(.is-waiting) .brand-k-btn { display: none; }
+      /* BOTÃO CASA NA PAISAGEM SEM DOCK (v150, item 3 —
+         pedido do Jonas): com o Dock oculto no app, a
+         engrenagem aparece mas faltava um botão que volte
+         pra tela inicial. A casa é da FAMÍLIA da engrenagem:
+         a mesma caixa (44×44 na âncora top: 10px), a mesma
+         apresentação (sem fundo, tinta --text-dim, o mesmo
+         afundar ao apertar) e a mesma disciplina de
+         hit-testing (escondida = display: none +
+         pointer-events: none; quem a mostra devolve os
+         dois). Nos cabeçalhos do afinador e do metrônomo
+         (.home-btn-head) ela mora ao lado da engrenagem de
+         cabeçalho (left: 12px, caixa de 44 → a casa começa
+         em left: 68px, com 12px de folga entre as caixas);
+         nos Ajustes (.home-btn-settings), ao lado do botão
+         circular de voltar (right: 46px), na mesma fileira
+         do cabeçalho (a top: 10px da regra base, caixa de
+         44×44 — o centro cai na linha da fileira).
+         Visibilidade SOMENTE sob html.dock-oculto — NUNCA
+         em web-open: a rota web não muda. E na tela de
+         ESCOLHA (visor em is-waiting) nenhum botão casa
+         aparece: a regra do visor exige :not(.is-waiting),
+         como a da engrenagem de cabeçalho. A ação é
+         EXATAMENTE a do "k" da tela, por clique programático
+         nele (ver a fiação junto das engrenagens, no fim do
+         script) — nenhuma lógica de saída é duplicada. */
+      .home-btn {
+        position: absolute; top: 10px; z-index: 2;
+        width: 44px; height: 44px; min-height: 44px; border-radius: 50%;
+        border: none; background: transparent; padding: 0;
+        color: var(--text-dim); cursor: pointer; font-family: inherit;
+        display: none; pointer-events: none;
+        align-items: center; justify-content: center;
+        transition: transform .12s ease;
+      }
+      .home-btn:active { transform: scale(0.92); }
+      /* O glifo da casa: SVG em viewBox 0 0 100 100, tinta
+         currentColor, desenhado num traço único — o contorno
+         da casa (telhado, paredes e base) com o VÃO DA PORTA
+         no próprio contorno: a base sobe, atravessa o topo
+         da porta e desce, sem traço separado. Exibido a
+         25×25, a presença do glifo da engrenagem (25px) na
+         mesma caixa de 44×44. */
+      .home-btn .home-icon {
+        width: 25px; height: 25px; display: block; pointer-events: none;
+      }
+      .home-btn-head { right: auto; left: 68px; }
+      .home-btn-settings { right: 46px; }
+      html.dock-oculto .display:not(.is-waiting) .home-btn-head { display: flex; pointer-events: auto; }
+      html.dock-oculto .metro-display .home-btn-head { display: flex; pointer-events: auto; }
+      html.dock-oculto .home-btn-settings { display: flex; pointer-events: auto; }
       /* A regra da engrenagem da ESCOLHA (html.web-open
          .display.is-waiting .gear-btn) exclui as .gear-btn-head
          pelo :not() — sem isso elas vazavam pra tela de
@@ -5087,6 +5137,15 @@
         <button type="button" class="gear-btn gear-btn-head" id="tunerSettingsBtn" aria-label="Ajustes">
           <svg class="gear-icon" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M 85.6 35.3 A 38.5 38.5 0 0 1 87.5 41.3 L 97.3 42.1 A 48.0 48.0 0 0 1 97.3 57.9 L 87.5 58.7 A 38.5 38.5 0 0 1 85.6 64.7 A 38.5 38.5 0 0 1 82.6 70.4 L 89.1 77.9 A 48.0 48.0 0 0 1 77.9 89.1 L 70.4 82.6 A 38.5 38.5 0 0 1 64.7 85.6 A 38.5 38.5 0 0 1 58.7 87.5 L 57.9 97.3 A 48.0 48.0 0 0 1 42.1 97.3 L 41.3 87.5 A 38.5 38.5 0 0 1 35.3 85.6 A 38.5 38.5 0 0 1 29.6 82.6 L 22.1 89.1 A 48.0 48.0 0 0 1 10.9 77.9 L 17.4 70.4 A 38.5 38.5 0 0 1 14.4 64.7 A 38.5 38.5 0 0 1 12.5 58.7 L 2.7 57.9 A 48.0 48.0 0 0 1 2.7 42.1 L 12.5 41.3 A 38.5 38.5 0 0 1 14.4 35.3 A 38.5 38.5 0 0 1 17.4 29.6 L 10.9 22.1 A 48.0 48.0 0 0 1 22.1 10.9 L 29.6 17.4 A 38.5 38.5 0 0 1 35.3 14.4 A 38.5 38.5 0 0 1 41.3 12.5 L 42.1 2.7 A 48.0 48.0 0 0 1 57.9 2.7 L 58.7 12.5 A 38.5 38.5 0 0 1 64.7 14.4 A 38.5 38.5 0 0 1 70.4 17.4 L 77.9 10.9 A 48.0 48.0 0 0 1 89.1 22.1 L 82.6 29.6 A 38.5 38.5 0 0 1 85.6 35.3 Z M 32.5 50.0 A 17.5 17.5 0 1 0 67.5 50.0 A 17.5 17.5 0 1 0 32.5 50.0 Z"/></svg>
         </button>
+        <!-- Botão CASA do cabeçalho do AFINADOR (v150,
+             item 3): ao lado da engrenagem de cabeçalho, só
+             aparece no app com o Dock oculto (paisagem) e
+             executa a ação do "k" desta tela por clique
+             programático nele — ver .home-btn no CSS e a
+             fiação junto das engrenagens, no fim do script. -->
+        <button type="button" class="home-btn home-btn-head" id="homeBtnTuner" aria-label="Voltar à tela de escolha">
+          <svg class="home-icon" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M 50 8 L 93 45 L 85 45 L 85 90 L 63 90 L 63 63 L 37 63 L 37 90 L 15 90 L 15 45 L 7 45 Z"/></svg>
+        </button>
         <button type="button" class="mode-btn" id="modeMetroBtn" aria-label="Metrônomo">
           <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M29.48 11 L34.52 11 Q37.02 11 37.7 13.4 L48.32 50.6 Q49 53 46.5 53 L17.5 53 Q15 53 15.68 50.6 L26.3 13.4 Q26.98 11 29.48 11 Z M31.9 19 L32.1 19 Q33.02 19 33.52 21.45 L37.89 42.55 Q38.4 45 35.9 45 L28.1 45 Q25.6 45 26.11 42.55 L30.48 21.45 Q30.98 19 31.9 19 Z"/></svg>
         </button>
@@ -5257,6 +5316,12 @@
                Ajustes; no app, nunca aparece. -->
           <button type="button" class="gear-btn gear-btn-head" id="metroSettingsBtn" aria-label="Ajustes">
             <svg class="gear-icon" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M 85.6 35.3 A 38.5 38.5 0 0 1 87.5 41.3 L 97.3 42.1 A 48.0 48.0 0 0 1 97.3 57.9 L 87.5 58.7 A 38.5 38.5 0 0 1 85.6 64.7 A 38.5 38.5 0 0 1 82.6 70.4 L 89.1 77.9 A 48.0 48.0 0 0 1 77.9 89.1 L 70.4 82.6 A 38.5 38.5 0 0 1 64.7 85.6 A 38.5 38.5 0 0 1 58.7 87.5 L 57.9 97.3 A 48.0 48.0 0 0 1 42.1 97.3 L 41.3 87.5 A 38.5 38.5 0 0 1 35.3 85.6 A 38.5 38.5 0 0 1 29.6 82.6 L 22.1 89.1 A 48.0 48.0 0 0 1 10.9 77.9 L 17.4 70.4 A 38.5 38.5 0 0 1 14.4 64.7 A 38.5 38.5 0 0 1 12.5 58.7 L 2.7 57.9 A 48.0 48.0 0 0 1 2.7 42.1 L 12.5 41.3 A 38.5 38.5 0 0 1 14.4 35.3 A 38.5 38.5 0 0 1 17.4 29.6 L 10.9 22.1 A 48.0 48.0 0 0 1 22.1 10.9 L 29.6 17.4 A 38.5 38.5 0 0 1 35.3 14.4 A 38.5 38.5 0 0 1 41.3 12.5 L 42.1 2.7 A 48.0 48.0 0 0 1 57.9 2.7 L 58.7 12.5 A 38.5 38.5 0 0 1 64.7 14.4 A 38.5 38.5 0 0 1 70.4 17.4 L 77.9 10.9 A 48.0 48.0 0 0 1 89.1 22.1 L 82.6 29.6 A 38.5 38.5 0 0 1 85.6 35.3 Z M 32.5 50.0 A 17.5 17.5 0 1 0 67.5 50.0 A 17.5 17.5 0 1 0 32.5 50.0 Z"/></svg>
+          </button>
+          <!-- Botão CASA do cabeçalho do METRÔNOMO (v150,
+               item 3): idem ao do afinador — só com o Dock
+               oculto, executando o "k" desta tela. -->
+          <button type="button" class="home-btn home-btn-head" id="homeBtnMetro" aria-label="Voltar à tela de escolha">
+            <svg class="home-icon" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M 50 8 L 93 45 L 85 45 L 85 90 L 63 90 L 63 63 L 37 63 L 37 90 L 15 90 L 15 45 L 7 45 Z"/></svg>
           </button>
           <button type="button" class="mode-btn" id="metroForkBtn" aria-label="Afinador">
             <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 12.5 L20 41.5 Q20 44 22.5 44 L25.5 44 Q28 44 28 46.5 L28 50.5 Q28 53 30.5 53 L33.5 53 Q36 53 36 50.5 L36 46.5 Q36 44 38.5 44 L41.5 44 Q44 44 44 41.5 L44 12.5 Q44 10 41.5 10 L38.5 10 Q36 10 36 12.5 L36 33.5 Q36 36 33.5 36 L30.5 36 Q28 36 28 33.5 L28 12.5 Q28 10 25.5 10 L22.5 10 Q20 10 20 12.5 Z" fill="currentColor"/></svg>
@@ -5548,6 +5613,15 @@
                path, e o centrado volta a ser o percebido.) -->
           <button type="button" class="settings-back-btn" id="settingsBackBtn" aria-label="Voltar à tela de escolha">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.35 4.8 L7.65 12 L14.35 19.2" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <!-- Botão CASA dos AJUSTES (v150, item 3): ao lado
+               do botão circular de voltar, só aparece no app
+               com o Dock oculto (paisagem) e executa a ação
+               do "k" do painel por clique programático nele —
+               ver .home-btn no CSS e a fiação no fim do
+               script. -->
+          <button type="button" class="home-btn home-btn-settings" id="homeBtnSettings" aria-label="Voltar à tela de escolha">
+            <svg class="home-icon" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M 50 8 L 93 45 L 85 45 L 85 90 L 63 90 L 63 63 L 37 63 L 37 90 L 15 90 L 15 45 L 7 45 Z"/></svg>
           </button>
           <!-- BLOCO DE CARTÕES dos Ajustes (título + grupos +
                ações): o TOPO do primeiro cartão dele (o de Som)
@@ -6608,7 +6682,53 @@
          afinador, handlers dos botões do metrônomo,
          exitMetronome, afterNextPaint e todos os itens da
          v148: INTOCADOS. */
-      var kommaPageVersionNum = "149";
+      /* ================= v150 (pedidos do Jonas, 2026-12-14) =================
+         Três mudanças sobre a v149. (1) ÉPOCA DE NAVEGAÇÃO:
+         a página ganha UM contador de época (navEpoch, junto
+         de reportKommaMode) que sobe no ponto de compromisso
+         de cada transição de tela — runWaitTunerNav,
+         openMetronome, exitMetronome, returnToChoice,
+         openSettings e hideSettingsScreen — e é postado à
+         casca junto de cada evento "modo" (campo "epoca").
+         Toda cauda adiada captura a época ao ser agendada e
+         só age se ela seguir atual: o callback final do
+         afterNextPaint (os dois ramos), a reconferência da
+         volta (época guardada ao armar, sem renovação nos
+         reagendamentos internos), a cauda de 800 ms do
+         openTunerFromOutside, a retentativa de 300 ms do
+         __kommaOpenSettings e os cliques adiados de 150 ms
+         que acompanham as trocas de tela (botões "k",
+         onSettingsBackToChoice, __kommaGoHome,
+         __kommaAbrirDestino "metronomo" e __kommaOpenSettings).
+         Generaliza a disciplina da geração do
+         scheduleExitSuspend (v60): cauda de uma navegação
+         nunca age na navegação seguinte — era a ida e volta
+         rápidas entre a inicial e o afinador quebrando a
+         segunda entrada. (2) CLIQUE FORA DO WEBAUDIO NA ROTA
+         DO APP: o clique de interface era o último WebAudio
+         da rota do app — ensureCtx chama applyAudioSession,
+         que põe a sessão na família "ambient" e vira a
+         categoria compartilhada no meio do uso, o gatilho
+         das interrupções de som. Na rota do app, playUiClick
+         posta { acao: "cliqueTocar" } pra casca tocar o
+         clique pela receita de sempre (a casca atual ignora
+         ações desconhecidas sem efeito: até a moldura
+         implementar, o app fica sem o clique em vez de a
+         página virar a sessão a cada toque) e unlockAudio
+         retorna no topo sem tocar no contexto — nenhum
+         contexto WebAudio é criado nem retomado na rota do
+         app. A rota web fica exatamente como estava. (3)
+         BOTÃO CASA NA PAISAGEM SEM DOCK: com o Dock oculto,
+         a engrenagem aparecia mas faltava voltar à inicial —
+         três botões .home-btn (afinador, metrônomo e
+         Ajustes), na caixa e na apresentação da engrenagem,
+         visíveis SÓ sob html.dock-oculto (nunca em web-open;
+         na tela de escolha, nenhum), cada um executando por
+         clique programático EXATAMENTE a ação do "k" da sua
+         tela. Mola da v146, render-antes-de-destravar da
+         v149, portões de sensibilidade, persistência, regras
+         de lente, dial e dicas de uso: INTOCADOS. */
+      var kommaPageVersionNum = "150";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -6747,6 +6867,25 @@
          vista, reinicialização) também solta a trava, pelo
          cancelModeReturnRecheck. */
       var modeReportHeld = false;
+      /* ÉPOCA DE NAVEGAÇÃO (v150, item 1): UM contador pra
+         página inteira, generalizando a disciplina da geração
+         do scheduleExitSuspend (v60) — cada transição de tela
+         COMPROMETIDA sobe a época no seu ponto de compromisso
+         (bumpNavEpoch, chamado depois das guardas de retorno
+         antecipado e antes de qualquer cauda adiada daquela
+         transição ser agendada), e toda cauda adiada captura
+         a época ao ser agendada e só age se ela seguir atual
+         quando disparar: cauda de uma navegação NUNCA age na
+         navegação seguinte. Era o defeito do Jonas: ida e
+         volta rápidas entre a inicial e o afinador deixavam
+         uma cauda da primeira navegação pousar sobre a
+         segunda entrada e quebrá-la. A época vigente também
+         é postada à casca em cada evento "modo" (campo
+         "epoca" em reportKommaMode), pra moldura poder
+         casar os seus próprios adiados com a navegação que
+         os originou. */
+      var navEpoch = 0;
+      function bumpNavEpoch() { navEpoch++; }
       function currentKommaMode() {
         if (settingsOpen) return "settings";
         if (typeof metroOpen !== "undefined" && metroOpen) return "metro";
@@ -6768,7 +6907,7 @@
           // Canal de mensagens (Fase 1): a troca de tela também sai
           // como evento "modo" pra moldura — o polling de reserva
           // (__kommaGetMode/__kommaMode) segue intacto.
-          kommaPost({ tipo: "modo", modo: m });
+          kommaPost({ tipo: "modo", modo: m, epoca: navEpoch });
           // Sessão: a tela vigente é salva a cada troca, pra
           // próxima abertura voltar de onde esta parou.
           saveSession();
@@ -7718,6 +7857,22 @@
           // das cordas/referência e o deslize do Lá têm sínteses
           // próprias que não passam por esta função.
           if (typeof settings !== "undefined" && settings && settings.sound === false) return;
+          // v150, item 2: NA ROTA DO APP, o clique NÃO nasce
+          // em WebAudio — ele era o último WebAudio da rota:
+          // ensureCtx() chama applyAudioSession, que põe a
+          // sessão WebAudio na família "ambient" e vira a
+          // categoria compartilhada NO MEIO DO USO, o gatilho
+          // das interrupções de som ao trocar de tela. Quem
+          // toca o clique é a CASCA, pela mesma receita de
+          // sempre (a receita NÃO muda — será portada pela
+          // moldura como a dos cliques de madeira na VM64);
+          // a casca atual ignora ações desconhecidas sem
+          // nenhum efeito, então até a moldura implementar, o
+          // app fica sem o clique em vez de a página virar a
+          // sessão a cada toque. Nenhum contexto WebAudio é
+          // criado nem retomado aqui. A rota web segue com a
+          // síntese abaixo, exatamente como estava.
+          if (kommaNativeSound()) { nativeSoundPost({ acao: "cliqueTocar" }); return; }
           var ctx = ensureCtx();
           var t = ctx.currentTime;
           var out = ctx.destination;
@@ -9501,12 +9656,17 @@
          pintura — nunca dentro da tarefa do toque, que é o que
          segurava a primeira pintura na v147. */
       function afterNextPaint(fn) {
+        // v150, item 1: a época é capturada NA CHAMADA — se uma
+        // navegação nova se comprometer antes do callback
+        // final, a cauda é de uma navegação morta e NÃO roda
+        // (nos dois ramos: rAF duplo e setTimeout de 50 ms).
+        var ep = navEpoch;
         if (typeof window.requestAnimationFrame === "function") {
           window.requestAnimationFrame(function () {
-            window.requestAnimationFrame(function () { fn(); });
+            window.requestAnimationFrame(function () { if (ep !== navEpoch) return; fn(); });
           });
         } else {
-          setTimeout(fn, 50);
+          setTimeout(function () { if (ep !== navEpoch) return; fn(); }, 50);
         }
       }
       /* Feedback tátil em TODOS os botões do app: um pulso FIRME
@@ -11347,6 +11507,7 @@
          vigia de silêncio da volta (v72, ver
          checkMicSilenceWatchdog) a derruba e readquire uma vez. */
       function returnToChoice() {
+        bumpNavEpoch(); // v150, item 1: primeira instrução — o compromisso da volta à escolha aposenta as caudas da tela que fica pra trás
         // Saída deliberada (v81): cancela qualquer reconferência de
         // volta ainda pendente — ela não pode religar a escuta por
         // cima da tela de escolha depois desta saída.
@@ -12548,6 +12709,13 @@
          retomar o contexto dentro do gesto e tocar um buffer silencioso
          destrava a saída de som (receita padrão para iOS/Android). */
       function unlockAudio(e) {
+        // v150, item 2: NA ROTA DO APP, retorno no topo, sem
+        // tocar no contexto — nenhum som da página precisa de
+        // desbloqueio lá (tons, metrônomo e captura são da
+        // casca), e é este listener global que recriaria o
+        // contexto WebAudio no primeiro toque, anulando a
+        // saída do clique do WebAudio (ver playUiClick).
+        if (kommaNativeSound()) return;
         // EXPERIMENTO DIAGNÓSTICO (2026-12-11): no toque do DIAPASÃO,
         // nem o desbloqueio do contexto roda — nada de áudio é criado
         // ou retomado antes do getUserMedia direto do botão. O
@@ -15155,6 +15323,7 @@
         // Vindo dos Ajustes (o dock nativo pode trocar de aba com a
         // página de Ajustes aberta): fecha os Ajustes antes de abrir.
         hideSettingsScreen();
+        bumpNavEpoch(); // v150, item 1: compromisso da abertura — depois das guardas e do fechamento dos Ajustes, antes do render e de qualquer cauda adiada desta transição
         renderMetroAll(); // v149: render completo com a tela ainda escondida — o primeiro quadro visível já é o final
         metroOpen = true;
         metroMain.classList.add("metro-mode");
@@ -15226,6 +15395,14 @@
          __kommaReleaseForExit não são tocados por este caminho. */
       var modeReturnRecheckTimer = null;
       var modeReturnRechecksLeft = 0;
+      /* v150, item 1: a época em que a reconferência foi
+         ARMADA — guardada ao armar (scheduleModeReturnRecheck)
+         e conferida na entrada de cada disparo: se uma
+         navegação nova se comprometeu no meio da janela, a
+         reconferência se encerra sem decidir nada. Os
+         reagendamentos internos NÃO renovam a época guardada:
+         a janela inteira pertence à navegação que a armou. */
+      var modeReturnRecheckEpoch = 0;
       function cancelModeReturnRecheck() {
         if (modeReturnRecheckTimer) { clearTimeout(modeReturnRecheckTimer); modeReturnRecheckTimer = null; }
         modeReturnRechecksLeft = 0;
@@ -15273,10 +15450,16 @@
       function scheduleModeReturnRecheck() {
         cancelModeReturnRecheck();
         modeReturnRechecksLeft = 3; // 3 conferências: ~200, ~400 e ~600 ms depois do toque
+        modeReturnRecheckEpoch = navEpoch; // v150, item 1: a janela nasce carimbada com a época desta navegação
         modeReturnRecheckTimer = setTimeout(runModeReturnRecheck, 200);
       }
       function runModeReturnRecheck() {
         modeReturnRecheckTimer = null;
+        // v150, item 1: a janela é de uma navegação que já foi
+        // substituída — encerra sem decidir nada (a decisão,
+        // se houver, é da navegação vigente, pelos caminhos
+        // dela).
+        if (modeReturnRecheckEpoch !== navEpoch) { modeReturnRechecksLeft = 0; return; }
         // A página saiu da vista no meio da janela: quem manda no
         // estado é o fluxo de saída (stopListeningForLeave) — a
         // reconferência se encerra sem decidir nada por cima dele.
@@ -15339,6 +15522,7 @@
          dois ícones e a escuta segue pausada. */
       function exitMetronome(toTuner) {
         if (!metroOpen) return;
+        bumpNavEpoch(); // v150, item 1: compromisso da saída — as caudas da permanência no metrônomo não agem na tela de destino
         closeTrainingSheet(); // v139, item 12: sair do metrônomo fecha a folha de Treino (o treino segue com o som)
         buzz([18, 35, 18]); // troca de modo: pulso de confirmação (v77)
         metroOpen = false;
@@ -15431,7 +15615,7 @@
         // (~150 ms) e só então soa, sozinho.
         var wasSounding = !!toneNodes;
         returnToChoice();
-        if (wasSounding) setTimeout(playUiClick, 150);
+        if (wasSounding) { var epC = navEpoch; setTimeout(function () { if (epC === navEpoch) playUiClick(); }, 150); }
         else playUiClick();
       });
       // O "k" do metrônomo: sai do modo direto pra tela de escolha.
@@ -15445,7 +15629,7 @@
         // espera eles acabarem (~150 ms) em vez de se empilhar.
         var wasPlaying = metro.playing;
         exitMetronome(false);
-        if (wasPlaying) setTimeout(playUiClick, 150);
+        if (wasPlaying) { var epC = navEpoch; setTimeout(function () { if (epC === navEpoch) playUiClick(); }, 150); }
         else playUiClick();
       });
       // O diapasão do metrônomo: volta ao afinador.
@@ -15458,7 +15642,7 @@
         // (~150 ms) — nunca empilhado sobre a última batida.
         var wasPlaying = metro.playing;
         exitMetronome(true);
-        if (wasPlaying) setTimeout(playUiClick, 150);
+        if (wasPlaying) { var epC = navEpoch; setTimeout(function () { if (epC === navEpoch) playUiClick(); }, 150); }
         else playUiClick();
       });
       // Montagem da tela: desenha batidas, barra de opções e dial no padrão.
@@ -15481,6 +15665,7 @@
          idioma automático segue o aparelho a cada abertura. */
       function hideSettingsScreen() {
         if (!settingsOpen) return;
+        bumpNavEpoch(); // v150, item 1: fechar os Ajustes é compromisso de navegação — as caudas da permanência neles não agem na tela de destino
         if (scSheetOpen) closeShortcutsSheet(); // a folha de atalhos nunca sobrevive ao fechamento dos Ajustes
         settingsOpen = false;
         metroMain.classList.remove("settings-mode");
@@ -15661,6 +15846,7 @@
         // aberta — e o report dela (setWaitingInvite →
         // reportKommaMode) já enxerga settingsOpen e reporta
         // "settings", como deve ser.
+        bumpNavEpoch(); // v150, item 1: o compromisso da abertura é a virada do settingsOpen — a época sobe junto dela, depois das guardas
         settingsOpen = true;
         metroMain.classList.add("settings-mode");
         el("settingsScreen").hidden = false;
@@ -15708,14 +15894,22 @@
         cancelModeReturnRecheck();
         openSettings();
         if (settingsOpen && !wasOpen) {
-          if (wasSounding) setTimeout(playUiClick, 150);
+          // v150, item 1: o clique adiado captura a época DEPOIS
+          // da transição e só toca se ela seguir atual.
+          if (wasSounding) { var epC = navEpoch; setTimeout(function () { if (epC === navEpoch) playUiClick(); }, 150); }
           else playUiClick();
         } else if (!settingsOpen) {
+          // v150, item 1: a retentativa também é carimbada — se
+          // uma navegação nova se comprometeu nos 300 ms, ela
+          // não faz NADA (não cancela reconferência, não abre
+          // Ajustes por cima da tela vigente).
+          var epRetry = navEpoch;
           setTimeout(function () {
+            if (epRetry !== navEpoch) return;
             cancelModeReturnRecheck();
             openSettings();
             if (settingsOpen) {
-              if (wasSounding) setTimeout(playUiClick, 150);
+              if (wasSounding) { var epC2 = navEpoch; setTimeout(function () { if (epC2 === navEpoch) playUiClick(); }, 150); }
               else playUiClick();
             }
           }, 300);
@@ -15746,7 +15940,7 @@
           // O "k" dos Ajustes (ver settingsHomeBtn).
           var wasSoundingSettings = !!toneNodes;
           closeSettingsToChoice();
-          if (wasSoundingSettings) setTimeout(playUiClick, 150);
+          if (wasSoundingSettings) { var epC = navEpoch; setTimeout(function () { if (epC === navEpoch) playUiClick(); }, 150); }
           else playUiClick();
           return;
         }
@@ -15754,7 +15948,7 @@
           // O "k" do metrônomo (ver metroHomeBtn).
           var wasPlayingMetro = metro.playing;
           exitMetronome(false);
-          if (wasPlayingMetro) setTimeout(playUiClick, 150);
+          if (wasPlayingMetro) { var epC = navEpoch; setTimeout(function () { if (epC === navEpoch) playUiClick(); }, 150); }
           else playUiClick();
           return;
         }
@@ -15763,7 +15957,7 @@
         // O "k" do afinador (ver brandKBtn).
         var wasSoundingTuner = !!toneNodes;
         returnToChoice();
-        if (wasSoundingTuner) setTimeout(playUiClick, 150);
+        if (wasSoundingTuner) { var epC = navEpoch; setTimeout(function () { if (epC === navEpoch) playUiClick(); }, 150); }
         else playUiClick();
       };
       /* Gancho pra moldura nativa (v148, item 6): quando o Dock
@@ -15813,7 +16007,9 @@
         // destino valeu; se a volta cair na tela de escolha, o
         // cartão do diapasão é acionado como no toque.
         if (modeReturnRecheckPending()) {
+          var epTail = navEpoch; // v150, item 1: a cauda de 800 ms só vale na navegação que a agendou
           setTimeout(function () {
+            if (epTail !== navEpoch) return;
             if (settingsOpen || metroOpen || listening) return;
             if (displayEl && displayEl.classList.contains("is-waiting")) {
               var b = el("waitTunerBtn");
@@ -15873,7 +16069,7 @@
           var wasSoundingMetro = !!toneNodes;
           openMetronome();
           if (!wasInMetro && metroOpen) {
-            if (wasSoundingMetro) setTimeout(playUiClick, 150);
+            if (wasSoundingMetro) { var epC = navEpoch; setTimeout(function () { if (epC === navEpoch) playUiClick(); }, 150); }
             else playUiClick();
           }
           return;
@@ -16098,7 +16294,7 @@
         if (scSheetOpen) { closeShortcutsSheet(); playUiClick(); return; }
         var wasSounding = !!toneNodes;
         closeSettingsToChoice();
-        if (wasSounding) setTimeout(playUiClick, 150);
+        if (wasSounding) { var epC = navEpoch; setTimeout(function () { if (epC === navEpoch) playUiClick(); }, 150); }
         else playUiClick();
       }
       var settingsHomeBtn = el("settingsHomeBtn");
@@ -16569,6 +16765,7 @@
          exatamente UMA navegação por toque. */
       var waitTunerPtrNavAt = 0;
       function runWaitTunerNav() {
+        bumpNavEpoch(); // v150, item 1: primeira instrução — o compromisso desta navegação aposenta as caudas da anterior antes de qualquer adiado daqui ser agendado
         buzz(25); // v139, item 16: o diapasão da inicial é poupado do delegado global (ver o experimento junto dele) — o tique de clique entra aqui, no clique, sem tocar no caminho do microfone
         // ROTA NATIVA (v132): sem pedido web nenhum — o toque no
         // diapasão só arma a escuta nativa (posta o "iniciar") e
@@ -16805,6 +17002,24 @@
           gb.addEventListener("click", function (e) {
             e.stopPropagation(); e.preventDefault();
             window.__kommaOpenSettings();
+          });
+        });
+        // v150, item 3: os botões CASA da paisagem sem Dock
+        // (afinador, metrônomo e Ajustes) — a fiação é a das
+        // engrenagens (pointerdown que não propaga; click que
+        // não propaga nem deixa o comportamento padrão), mas
+        // a ação é EXATAMENTE a do "k" da tela, executada por
+        // clique programático no botão "k" correspondente:
+        // nenhuma lógica de saída nem sequenciamento de
+        // clique é duplicado aqui — o "k" clicado roda o
+        // handler dele, inteiro, como no toque direto.
+        [["homeBtnTuner", "brandKBtn"], ["homeBtnMetro", "metroHomeBtn"], ["homeBtnSettings", "settingsHomeBtn"]].forEach(function (pair) {
+          var hb = el(pair[0]);
+          if (!hb) return;
+          hb.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+          hb.addEventListener("click", function (e) {
+            e.stopPropagation(); e.preventDefault();
+            el(pair[1]).click();
           });
         });
       })();
