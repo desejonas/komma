@@ -2759,6 +2759,87 @@
         transition: transform .12s ease, opacity .15s ease;
       }
       .settings-action:active { transform: scale(0.98); opacity: 0.75; }
+      /* ================= v144 (pedidos do Jonas, 2026-12-13) =================
+         DICAS DE USO: a entrada dos Ajustes e as duas peças do
+         modo de dicas (a pílula fixa de saída e o cartão da
+         dica). A barra nova é uma .settings-group comum, de
+         largura inteira, imediatamente ACIMA da
+         .settings-actions-row, com um .settings-action dentro —
+         por isso ela herda a MESMA altura das barras da fileira
+         de ações em todos os formatos (44px; 38px no retrato
+         baixo; 34px na paisagem, pelas regras vigentes da
+         .settings-action). O encaixe dos Ajustes foi medido
+         antes/depois nos quatro formatos e a página NÃO rola
+         em nenhum: a folga que o rodapé flexível absorvia
+         (172px no retrato, 81px no retrato baixo, ~59px na
+         paisagem compacta, 204px no desktop) cobre a barra
+         nova (44/38/34px + o vão de 6px do bloco) sem tocar
+         nas alturas travadas das barras de opções (24px) nem
+         no rodapé. Na paisagem de duas colunas a barra ocupa a
+         largura inteira, como a fileira de ações. */
+      .settings-icon-tips { background: #30b0c7; }
+      /* Dentro do botão, o conteúdo (glifo + rótulo) centra
+         COMO GRUPO: a .settings-action já é flex centrado; aqui
+         só o vão entre o glifo e o rótulo e o zero da
+         margin-left responsiva da .settings-icon (a centragem
+         do grupo manda, não a coluna dos ícones das seções). */
+      #tipsBtn { gap: 10px; }
+      #tipsBtn .settings-icon { margin-left: 0; }
+      @media (orientation: landscape) and (max-height: 540px) {
+        .settings-cards .settings-group-tips { flex: 0 0 100%; }
+      }
+      /* ANEL DA DICA: o controle explicado ganha o anel azul
+         da casa por OUTLINE — de propósito fora do box-shadow,
+         pra não mexer nos relevos de cartão vigentes. */
+      .tip-hl { outline: 2px solid var(--blue); outline-offset: 2px; }
+      /* PÍLULA FIXA DE SAÍDA DO MODO DE DICAS: sempre visível
+         com o modo ativo, em todas as telas — fixa, centrada
+         embaixo (área segura + o respiro da casa), fundo azul
+         da casa, texto branco, raio de pílula e o relevo
+         projetado dos botões. O z-index fica acima das telas
+         e das folhas (no modo de dicas nenhuma folha abre: a
+         interceptação engole os toques que as abririam). */
+      #tipsExitPill {
+        position: fixed; left: 0; right: 0; margin: 0 auto; width: fit-content;
+        bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 14px);
+        z-index: 60;
+        border: none; border-radius: 999px; padding: 11px 22px;
+        background: var(--blue); color: #ffffff;
+        font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1.2;
+        cursor: pointer;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 16px rgba(0, 0, 0, 0.32);
+        transition: transform .12s ease, opacity .15s ease;
+      }
+      #tipsExitPill:active { transform: scale(0.96); opacity: 0.85; }
+      #tipsExitPill[hidden] { display: none; }
+      /* CARTÃO DA DICA: fixo embaixo, nas margens laterais dos
+         cartões (14px; 28px nas janelas largas, como as demais
+         margens da casa), ACIMA da pílula de saída, com o fundo,
+         o raio e o relevo de cartão de sempre. Dentro: a linha
+         de cabeçalho (o título "Dicas de uso" pequeno e
+         esmaecido + o × que só fecha o cartão) e o texto. */
+      #tipCard {
+        position: fixed; left: 14px; right: 14px;
+        bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 68px);
+        z-index: 61;
+        background: var(--surface); color: var(--text);
+        border-radius: var(--radius); box-shadow: var(--relief-lg);
+        padding: 14px 18px 16px;
+      }
+      #tipCard[hidden] { display: none; }
+      @media (min-width: 900px) {
+        #tipCard { left: 28px; right: 28px; }
+      }
+      .tip-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      #tipCardTitle { font-size: 12.5px; font-weight: 600; color: var(--text-dim); }
+      #tipCardClose {
+        flex: 0 0 auto; width: 32px; height: 32px; min-height: 32px; margin: -6px -8px -6px 0;
+        border: none; border-radius: 50%; background: transparent; color: var(--text-dim);
+        font-family: inherit; font-size: 20px; line-height: 1; cursor: pointer; padding: 0;
+        display: flex; align-items: center; justify-content: center;
+      }
+      #tipCardClose:active { opacity: 0.6; }
+      #tipCardText { font-size: 15px; line-height: 1.45; margin: 6px 0 0; }
       /* FOLHA DE ATALHOS (v135, item 12 — SUBSTITUI a geometria
          da VP134 e todas as anteriores): a folha ocupa a PÁGINA
          INTEIRA na parte inferior — position: fixed, bordas
@@ -5587,6 +5668,18 @@
               </div>
             </div>
           </div>
+          <!-- Dicas de uso (v144, pedido do Jonas): barra de
+               largura inteira IMEDIATAMENTE ACIMA da fileira de
+               ações, na mesma família visual das barras de ação
+               (a .settings-group dá o cartão; a .settings-action
+               dá a altura travada da fileira). Tocar ATIVA o
+               modo de dicas e sai dos Ajustes de volta à tela de
+               origem (ver o handler do #tipsBtn no script). O
+               glifo é o "?" branco sobre o quadrado #30b0c7, no
+               estilo dos ícones de seção. -->
+          <div class="settings-group settings-group-tips">
+            <button type="button" class="settings-action" id="tipsBtn"><span class="settings-icon settings-icon-tips" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span id="tipsBtnLabel">Dicas de uso</span></button>
+          </div>
           <!-- Ações em DUAS BARRAS lado a lado (correção do
                Jonas): Atalhos e Redefinir ajustes, cada um no
                seu próprio cartão — a página de Ajustes não
@@ -5631,6 +5724,21 @@
         </div>
       </div>
     </main>
+
+    <!-- MODO DE DICAS (v144): a pílula fixa de saída e o cartão
+         da dica moram FORA das telas (são fixos e valem pra
+         todas); nascem escondidos e só aparecem com o modo
+         ativo (a pílula) ou com uma dica aberta (o cartão).
+         Tocar neles NÃO é interceptado: os handlers próprios
+         valem (a pílula sai do modo; o × só fecha o cartão). -->
+    <button type="button" id="tipsExitPill" hidden>Sair das dicas</button>
+    <div id="tipCard" hidden>
+      <div class="tip-card-head">
+        <span id="tipCardTitle">Dicas de uso</span>
+        <button type="button" id="tipCardClose" aria-label="Fechar">×</button>
+      </div>
+      <p id="tipCardText"></p>
+    </div>
 
     <script>
       "use strict";
@@ -5689,7 +5797,7 @@
           vibration: "Vibração", vibrationSub: "Feedback tátil", language: "Idioma", langAuto: "Automático",
           sound: "Som", soundSub: "Clique dos toques",
           resetSettings: "Redefinir Ajustes", credit: "Desenvolvido por Jonas Araújo",
-          shortcuts: "Atalhos", scPlay: "Tocar/Parar", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Aperte uma tecla…", scSpace: "Espaço", trainingWord: "Treino", trainMode: "Modo", trainOff: "Desligado", trainAccel: "Aceleração", trainMute: "Compassos mudos", trainStep: "Degrau (BPM)", trainEvery: "A cada (compassos)", trainTarget: "Alvo (BPM)", trainPlay: "Toca (compassos)", trainSilent: "Silencia (compassos)",
+          shortcuts: "Atalhos", scPlay: "Tocar/Parar", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Aperte uma tecla…", scSpace: "Espaço", trainingWord: "Treino", trainMode: "Modo", trainOff: "Desligado", trainAccel: "Aceleração", trainMute: "Compassos mudos", trainStep: "Degrau (BPM)", trainEvery: "A cada (compassos)", trainTarget: "Alvo (BPM)", trainPlay: "Toca (compassos)", trainSilent: "Silencia (compassos)", tips: "Dicas de uso", tipsExit: "Sair das dicas", tipA4Cards: "Toque para ouvir o Lá; o último cartão tocado vira a referência do afinador.", tipGoTuner: "Abre o afinador.", tipGoMetro: "Abre o metrônomo.", tipBrandK: "Volta à tela inicial.", tipGear: "Abre os Ajustes.", tipBack: "Volta da tela de Ajustes.", tipMic: "Toque para ativar a escuta do microfone ou tentar de novo.", tipMeter: "Mostra a nota detectada e o desvio; toque no cartão para alternar entre a régua e o traço da afinação.", tipA4Slider: "Arraste para ajustar o Lá de referência; ele encaixa nas frequências históricas (392, 415, 430, 435, 442 e 466 Hz).", tipA4Step: "Ajusta o Lá de referência de 1 em 1 Hz.", tipStringCard: "Toque para ouvir o tom da corda; toque de novo para parar.", tipWindCard: "Toque para ouvir a nota escrita; o som sai na altura real do instrumento.", tipInstBar: "Escolha o instrumento; nos instrumentos com pontinho, o toque longo abre a roda de afinações e o toque duplo volta à afinação padrão.", tipWheel: "Roda de afinações: role até a afinação desejada e toque na linha do centro para aplicar.", tipOctave: "Troca a oitava dos tons de referência; toque duplo no número volta à oitava central.", tipDial: "Gire o dial para mudar o andamento; toque nele no ritmo para marcar o tempo (tap tempo).", tipBpmPill: "Ajusta o andamento de 1 em 1 BPM; toque duplo no número volta a 100.", tipPlay: "Toca ou para o metrônomo; o toque longo abre a folha de Treino.", tipAccents: "Toque nas faixas de cada tempo para escolher o acento: forte, média, fraca ou muda.", tipSubdiv: "Divide cada tempo em figuras menores: colcheias, tercinas, semicolcheias.", tipFormula: "Define a fórmula de compasso: quantos tempos e qual figura vale um tempo.", tipTrain: "Folha de Treino: acelera o andamento aos poucos ou alterna compassos com som e compassos mudos.", tipSetSound: "Liga ou desliga o clique sonoro dos toques na tela.", tipSetHaptics: "Liga ou desliga o feedback tátil dos controles.", tipSetMinimal: "Minimalismo: esconde os detalhes e deixa só o essencial em cada tela.", tipSetNotes: "Como as notas são nomeadas: Automático segue o idioma; Letras ou Solfejo fixam o sistema.", tipSetDeviation: "A unidade do desvio no afinador: cents, kommas ou Hz.", tipSetTheme: "O tema do app: Automático segue o aparelho; Escuro ou Claro fixam o tema.", tipSetLang: "O idioma da interface: Automático segue o aparelho; arraste a lente para fixar um idioma.", tipShortcuts: "Abre os atalhos de teclado do metrônomo, para ver ou trocar as teclas.", tipReset: "Redefine todos os ajustes ao padrão de fábrica.", tipTipsEntry: "Ativa o modo de dicas: com ele ligado, tocar num controle mostra a explicação em vez de executar a ação.",
           notes: "Notas", notesLetters: "Letras", notesSolfege: "Solfejo", quickA: "Lá rápido",
           deviationWord: "Desvio", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismo",
           tuningWord: "Afinação", tunStd: "Padrão", tuningsHint: "Segure o nome do instrumento para ver as afinações especiais",
@@ -5726,7 +5834,7 @@
           vibration: "Vibration", vibrationSub: "Haptic feedback", language: "Language", langAuto: "Automatic",
           sound: "Sound", soundSub: "Tap click",
           resetSettings: "Reset settings", credit: "Developed by Jonas Araújo",
-          shortcuts: "Shortcuts", scPlay: "Play/Stop", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Press a key…", scSpace: "Space", trainingWord: "Training", trainMode: "Mode", trainOff: "Off", trainAccel: "Speed up", trainMute: "Silent bars", trainStep: "Step (BPM)", trainEvery: "Every (bars)", trainTarget: "Target (BPM)", trainPlay: "Play (bars)", trainSilent: "Silent (bars)",
+          shortcuts: "Shortcuts", scPlay: "Play/Stop", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Press a key…", scSpace: "Space", trainingWord: "Training", trainMode: "Mode", trainOff: "Off", trainAccel: "Speed up", trainMute: "Silent bars", trainStep: "Step (BPM)", trainEvery: "Every (bars)", trainTarget: "Target (BPM)", trainPlay: "Play (bars)", trainSilent: "Silent (bars)", tips: "Usage tips", tipsExit: "Exit tips", tipA4Cards: "Tap to hear the A; the last card tapped becomes the tuner's reference.", tipGoTuner: "Opens the tuner.", tipGoMetro: "Opens the metronome.", tipBrandK: "Returns to the home screen.", tipGear: "Opens Settings.", tipBack: "Leaves the Settings screen.", tipMic: "Tap to turn on microphone listening or to try again.", tipMeter: "Shows the detected note and its deviation; tap the card to switch between the ruler and the pitch trace.", tipA4Slider: "Drag to adjust the reference A; it snaps to the historical pitches (392, 415, 430, 435, 442 and 466 Hz).", tipA4Step: "Adjusts the reference A in 1 Hz steps.", tipStringCard: "Tap to hear the string's tone; tap again to stop.", tipWindCard: "Tap to hear the written note; the sound comes out at the instrument's real pitch.", tipInstBar: "Choose the instrument; on instruments with a dot, a long press opens the tuning wheel and a double tap returns to the standard tuning.", tipWheel: "Tuning wheel: scroll to the tuning and tap the center row to apply it.", tipOctave: "Changes the octave of the reference tones; double-tap the number to return to the center octave.", tipDial: "Turn the dial to change the tempo; tap it in rhythm to set the tempo by tapping (tap tempo).", tipBpmPill: "Adjusts the tempo in 1 BPM steps; double-tap the number to return to 100.", tipPlay: "Plays or stops the metronome; a long press opens the Training sheet.", tipAccents: "Tap the bands of each beat to choose its accent: strong, medium, weak or muted.", tipSubdiv: "Divides each beat into smaller figures: eighth notes, triplets, sixteenth notes.", tipFormula: "Sets the time signature: how many beats and which figure counts as one beat.", tipTrain: "Training sheet: speeds the tempo up gradually or alternates sounding and silent bars.", tipSetSound: "Turns the sound of on-screen taps on or off.", tipSetHaptics: "Turns the controls' haptic feedback on or off.", tipSetMinimal: "Minimalism: hides the details and leaves only the essentials on each screen.", tipSetNotes: "How notes are named: Automatic follows the language; Letters or Solfège fix the system.", tipSetDeviation: "The deviation unit in the tuner: cents, kommas or Hz.", tipSetTheme: "The app theme: Automatic follows the device; Dark or Light fix the theme.", tipSetLang: "The interface language: Automatic follows the device; drag the lens to fix a language.", tipShortcuts: "Opens the metronome's keyboard shortcuts, to view or change the keys.", tipReset: "Resets all settings to the factory defaults.", tipTipsEntry: "Turns tips mode on: while it is on, tapping a control shows its explanation instead of performing the action.",
           notes: "Notes", notesLetters: "Letters", notesSolfege: "Solfege", quickA: "Quick A",
           deviationWord: "Deviation", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalism",
           tuningWord: "Tuning", tunStd: "Standard", tuningsHint: "Hold the instrument name to see the special tunings",
@@ -5763,7 +5871,7 @@
           vibration: "Vibración", vibrationSub: "Respuesta háptica", language: "Idioma", langAuto: "Automático",
           sound: "Sonido", soundSub: "Clic de los toques",
           resetSettings: "Restablecer ajustes", credit: "Desarrollado por Jonas Araújo",
-          shortcuts: "Atajos", scPlay: "Reproducir/Detener", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Pulsa una tecla…", scSpace: "Espacio", trainingWord: "Entrenamiento", trainMode: "Modo", trainOff: "Desactivado", trainAccel: "Aceleración", trainMute: "Compases en silencio", trainStep: "Paso (BPM)", trainEvery: "Cada (compases)", trainTarget: "Objetivo (BPM)", trainPlay: "Suena (compases)", trainSilent: "Silencio (compases)",
+          shortcuts: "Atajos", scPlay: "Reproducir/Detener", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Pulsa una tecla…", scSpace: "Espacio", trainingWord: "Entrenamiento", trainMode: "Modo", trainOff: "Desactivado", trainAccel: "Aceleración", trainMute: "Compases en silencio", trainStep: "Paso (BPM)", trainEvery: "Cada (compases)", trainTarget: "Objetivo (BPM)", trainPlay: "Suena (compases)", trainSilent: "Silencio (compases)", tips: "Consejos de uso", tipsExit: "Salir de los consejos", tipA4Cards: "Toca para oír el La; la última tarjeta tocada se convierte en la referencia del afinador.", tipGoTuner: "Abre el afinador.", tipGoMetro: "Abre el metrónomo.", tipBrandK: "Vuelve a la pantalla inicial.", tipGear: "Abre los Ajustes.", tipBack: "Sale de la pantalla de Ajustes.", tipMic: "Toca para activar la escucha del micrófono o para intentarlo de nuevo.", tipMeter: "Muestra la nota detectada y la desviación; toca la tarjeta para alternar entre la regla y el trazo de la afinación.", tipA4Slider: "Arrastra para ajustar el La de referencia; encaja en las frecuencias históricas (392, 415, 430, 435, 442 y 466 Hz).", tipA4Step: "Ajusta el La de referencia de 1 en 1 Hz.", tipStringCard: "Toca para oír el tono de la cuerda; toca de nuevo para detenerlo.", tipWindCard: "Toca para oír la nota escrita; el sonido sale en la altura real del instrumento.", tipInstBar: "Elige el instrumento; en los instrumentos con punto, la pulsación larga abre la rueda de afinaciones y el doble toque vuelve a la afinación estándar.", tipWheel: "Rueda de afinaciones: desplázate hasta la afinación y toca la fila central para aplicarla.", tipOctave: "Cambia la octava de los tonos de referencia; el doble toque en el número vuelve a la octava central.", tipDial: "Gira el dial para cambiar el tempo; tócalo al ritmo para marcar el tempo con toques (tap tempo).", tipBpmPill: "Ajusta el tempo de 1 en 1 BPM; el doble toque en el número vuelve a 100.", tipPlay: "Reproduce o detiene el metrónomo; la pulsación larga abre la hoja de Entrenamiento.", tipAccents: "Toca las franjas de cada tiempo para elegir el acento: fuerte, medio, débil o mudo.", tipSubdiv: "Divide cada tiempo en figuras menores: corcheas, tresillos, semicorcheas.", tipFormula: "Define el compás: cuántos tiempos y qué figura vale un tiempo.", tipTrain: "Hoja de Entrenamiento: acelera el tempo poco a poco o alterna compases con sonido y compases mudos.", tipSetSound: "Activa o desactiva el clic sonoro de los toques en la pantalla.", tipSetHaptics: "Activa o desactiva la respuesta táctil de los controles.", tipSetMinimal: "Minimalismo: oculta los detalles y deja solo lo esencial en cada pantalla.", tipSetNotes: "Cómo se nombran las notas: Automático sigue el idioma; Letras o Solfeo fijan el sistema.", tipSetDeviation: "La unidad de la desviación en el afinador: cents, kommas o Hz.", tipSetTheme: "El tema de la app: Automático sigue el dispositivo; Oscuro o Claro fijan el tema.", tipSetLang: "El idioma de la interfaz: Automático sigue el dispositivo; arrastra la lente para fijar un idioma.", tipShortcuts: "Abre los atajos de teclado del metrónomo, para ver o cambiar las teclas.", tipReset: "Restablece todos los ajustes a los valores de fábrica.", tipTipsEntry: "Activa el modo de consejos: con él activo, tocar un control muestra su explicación en lugar de ejecutar la acción.",
           notes: "Notas", notesLetters: "Letras", notesSolfege: "Solfeo", quickA: "La rápido",
           deviationWord: "Desviación", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismo",
           tuningWord: "Afinación", tunStd: "Estándar", tuningsHint: "Mantén pulsado el nombre del instrumento para ver las afinaciones especiales",
@@ -5800,7 +5908,7 @@
           vibration: "Vibration", vibrationSub: "Retour haptique", language: "Langue", langAuto: "Automatique",
           sound: "Son", soundSub: "Clic des touchers",
           resetSettings: "Réinitialiser les réglages", credit: "Développé par Jonas Araújo",
-          shortcuts: "Raccourcis", scPlay: "Lecture/Arrêt", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Appuyez sur une touche…", scSpace: "Espace", trainingWord: "Entraînement", trainMode: "Mode", trainOff: "Désactivé", trainAccel: "Accélération", trainMute: "Mesures silencieuses", trainStep: "Pas (BPM)", trainEvery: "Tous les (mesures)", trainTarget: "Objectif (BPM)", trainPlay: "Joue (mesures)", trainSilent: "Silence (mesures)",
+          shortcuts: "Raccourcis", scPlay: "Lecture/Arrêt", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Appuyez sur une touche…", scSpace: "Espace", trainingWord: "Entraînement", trainMode: "Mode", trainOff: "Désactivé", trainAccel: "Accélération", trainMute: "Mesures silencieuses", trainStep: "Pas (BPM)", trainEvery: "Tous les (mesures)", trainTarget: "Objectif (BPM)", trainPlay: "Joue (mesures)", trainSilent: "Silence (mesures)", tips: "Conseils d'utilisation", tipsExit: "Quitter les conseils", tipA4Cards: "Touchez pour entendre le La ; la dernière carte touchée devient la référence de l'accordeur.", tipGoTuner: "Ouvre l'accordeur.", tipGoMetro: "Ouvre le métronome.", tipBrandK: "Revient à l'écran d'accueil.", tipGear: "Ouvre les Réglages.", tipBack: "Quitte l'écran des Réglages.", tipMic: "Touchez pour activer l'écoute du microphone ou pour réessayer.", tipMeter: "Affiche la note détectée et l'écart ; touchez la carte pour alterner entre la règle et le tracé de l'accord.", tipA4Slider: "Faites glisser pour régler le La de référence ; il s'enclenche sur les fréquences historiques (392, 415, 430, 435, 442 et 466 Hz).", tipA4Step: "Règle le La de référence de 1 Hz en 1 Hz.", tipStringCard: "Touchez pour entendre le son de la corde ; touchez à nouveau pour l'arrêter.", tipWindCard: "Touchez pour entendre la note écrite ; le son sort à la hauteur réelle de l'instrument.", tipInstBar: "Choisissez l'instrument ; sur les instruments avec un point, l'appui long ouvre la roue des accordages et le double toucher revient à l'accordage standard.", tipWheel: "Roue des accordages : faites défiler jusqu'à l'accordage et touchez la ligne centrale pour l'appliquer.", tipOctave: "Change l'octave des sons de référence ; double toucher sur le nombre pour revenir à l'octave centrale.", tipDial: "Tournez le cadran pour changer le tempo ; touchez-le en rythme pour marquer le tempo (tap tempo).", tipBpmPill: "Règle le tempo de 1 BPM en 1 BPM ; double toucher sur le nombre pour revenir à 100.", tipPlay: "Lance ou arrête le métronome ; l'appui long ouvre la feuille d'Entraînement.", tipAccents: "Touchez les bandes de chaque temps pour choisir l'accent : fort, moyen, faible ou muet.", tipSubdiv: "Divise chaque temps en figures plus petites : croches, triolets, doubles croches.", tipFormula: "Définit la mesure : combien de temps et quelle figure vaut un temps.", tipTrain: "Feuille d'Entraînement : accélère le tempo peu à peu ou alterne mesures sonores et mesures silencieuses.", tipSetSound: "Active ou désactive le clic sonore des touchers à l'écran.", tipSetHaptics: "Active ou désactive le retour tactile des commandes.", tipSetMinimal: "Minimalisme : masque les détails et ne laisse que l'essentiel sur chaque écran.", tipSetNotes: "Comment les notes sont nommées : Automatique suit la langue ; Lettres ou Solfège fixent le système.", tipSetDeviation: "L'unité de l'écart dans l'accordeur : cents, kommas ou Hz.", tipSetTheme: "Le thème de l'app : Automatique suit l'appareil ; Sombre ou Clair fixent le thème.", tipSetLang: "La langue de l'interface : Automatique suit l'appareil ; faites glisser la loupe pour fixer une langue.", tipShortcuts: "Ouvre les raccourcis clavier du métronome, pour voir ou changer les touches.", tipReset: "Réinitialise tous les réglages aux valeurs d'usine.", tipTipsEntry: "Active le mode conseils : quand il est actif, toucher une commande affiche son explication au lieu d'exécuter l'action.",
           notes: "Notes", notesLetters: "Lettres", notesSolfege: "Solfège", quickA: "La rapide",
           deviationWord: "Écart", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalisme",
           tuningWord: "Accordage", tunStd: "Standard", tuningsHint: "Maintenez le nom de l'instrument pour voir les accordages spéciaux",
@@ -5837,7 +5945,7 @@
           vibration: "Vibration", vibrationSub: "Haptisches Feedback", language: "Sprache", langAuto: "Automatisch",
           sound: "Ton", soundSub: "Tipp-Klick",
           resetSettings: "Einstellungen zurücksetzen", credit: "Entwickelt von Jonas Araújo",
-          shortcuts: "Kurzbefehle", scPlay: "Abspielen/Stoppen", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Taste drücken…", scSpace: "Leertaste", trainingWord: "Training", trainMode: "Modus", trainOff: "Aus", trainAccel: "Beschleunigung", trainMute: "Stumme Takte", trainStep: "Schritt (BPM)", trainEvery: "Alle (Takte)", trainTarget: "Ziel (BPM)", trainPlay: "Spielen (Takte)", trainSilent: "Stumm (Takte)",
+          shortcuts: "Kurzbefehle", scPlay: "Abspielen/Stoppen", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Taste drücken…", scSpace: "Leertaste", trainingWord: "Training", trainMode: "Modus", trainOff: "Aus", trainAccel: "Beschleunigung", trainMute: "Stumme Takte", trainStep: "Schritt (BPM)", trainEvery: "Alle (Takte)", trainTarget: "Ziel (BPM)", trainPlay: "Spielen (Takte)", trainSilent: "Stumm (Takte)", tips: "Bedienungstipps", tipsExit: "Tipps beenden", tipA4Cards: "Tippen, um das A zu hören; die zuletzt angetippte Karte wird zur Referenz des Stimmgeräts.", tipGoTuner: "Öffnet das Stimmgerät.", tipGoMetro: "Öffnet das Metronom.", tipBrandK: "Zurück zum Startbildschirm.", tipGear: "Öffnet die Einstellungen.", tipBack: "Verlässt den Einstellungsbildschirm.", tipMic: "Tippen, um das Mikrofon zu aktivieren oder es erneut zu versuchen.", tipMeter: "Zeigt die erkannte Note und die Abweichung; Karte antippen, um zwischen Lineal und Stimmkurve zu wechseln.", tipA4Slider: "Ziehen, um das Referenz-A einzustellen; es rastet auf den historischen Frequenzen ein (392, 415, 430, 435, 442 und 466 Hz).", tipA4Step: "Stellt das Referenz-A in 1-Hz-Schritten ein.", tipStringCard: "Tippen, um den Ton der Saite zu hören; erneut tippen zum Stoppen.", tipWindCard: "Tippen, um die geschriebene Note zu hören; der Klang kommt in der wirklichen Tonhöhe des Instruments.", tipInstBar: "Wählen Sie das Instrument; bei Instrumenten mit Punkt öffnet langes Tippen das Stimmungsrad und Doppeltippen kehrt zur Standardstimmung zurück.", tipWheel: "Stimmungsrad: zur Stimmung scrollen und die mittlere Zeile antippen, um sie zu übernehmen.", tipOctave: "Ändert die Oktave der Referenztöne; Doppeltippen auf die Zahl kehrt zur Mitteloktave zurück.", tipDial: "Drehen Sie das Rad, um das Tempo zu ändern; im Rhythmus tippen, um das Tempo zu klopfen (Tap Tempo).", tipBpmPill: "Stellt das Tempo in 1-BPM-Schritten ein; Doppeltippen auf die Zahl kehrt zu 100 zurück.", tipPlay: "Startet oder stoppt das Metronom; langes Tippen öffnet das Trainingsblatt.", tipAccents: "Tippen Sie die Bänder jedes Schlags, um den Akzent zu wählen: stark, mittel, schwach oder stumm.", tipSubdiv: "Teilt jeden Schlag in kleinere Figuren: Achtel, Triolen, Sechzehntel.", tipFormula: "Legt die Taktart fest: wie viele Schläge und welche Figur einen Schlag zählt.", tipTrain: "Trainingsblatt: beschleunigt das Tempo allmählich oder wechselt zwischen klingenden und stummen Takten.", tipSetSound: "Schaltet den Klickton der Bildschirmtipper ein oder aus.", tipSetHaptics: "Schaltet das haptische Feedback der Bedienelemente ein oder aus.", tipSetMinimal: "Minimalismus: blendet Details aus und lässt nur das Wesentliche auf jedem Bildschirm.", tipSetNotes: "Wie Noten benannt werden: Automatisch folgt der Sprache; Buchstaben oder Solfège fixieren das System.", tipSetDeviation: "Die Einheit der Abweichung im Stimmgerät: Cent, Kommas oder Hz.", tipSetTheme: "Das App-Thema: Automatisch folgt dem Gerät; Dunkel oder Hell fixieren das Thema.", tipSetLang: "Die Oberflächensprache: Automatisch folgt dem Gerät; ziehen Sie die Linse, um eine Sprache zu fixieren.", tipShortcuts: "Öffnet die Tastaturkürzel des Metronoms, um die Tasten zu sehen oder zu ändern.", tipReset: "Setzt alle Einstellungen auf die Werkseinstellungen zurück.", tipTipsEntry: "Aktiviert den Tipps-Modus: Ist er aktiv, zeigt das Tippen auf ein Bedienelement seine Erklärung, statt die Aktion auszuführen.",
           notes: "Noten", notesLetters: "Buchstaben", notesSolfege: "Solmisation", quickA: "Schnelles A",
           deviationWord: "Abweichung", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismus",
           tuningWord: "Stimmung", tunStd: "Standard", tuningsHint: "Halten Sie den Instrumentennamen gedrückt, um die Spezialstimmungen zu sehen",
@@ -5874,7 +5982,7 @@
           vibration: "Vibrazione", vibrationSub: "Feedback aptico", language: "Lingua", langAuto: "Automatico",
           sound: "Suono", soundSub: "Clic dei tocchi",
           resetSettings: "Ripristina impostazioni", credit: "Sviluppato da Jonas Araújo",
-          shortcuts: "Scorciatoie", scPlay: "Riproduci/Ferma", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Premi un tasto…", scSpace: "Spazio", trainingWord: "Allenamento", trainMode: "Modo", trainOff: "Spento", trainAccel: "Accelerazione", trainMute: "Battute mute", trainStep: "Passo (BPM)", trainEvery: "Ogni (battute)", trainTarget: "Obiettivo (BPM)", trainPlay: "Suona (battute)", trainSilent: "Silenzio (battute)",
+          shortcuts: "Scorciatoie", scPlay: "Riproduci/Ferma", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "Tap tempo", scCapture: "Premi un tasto…", scSpace: "Spazio", trainingWord: "Allenamento", trainMode: "Modo", trainOff: "Spento", trainAccel: "Accelerazione", trainMute: "Battute mute", trainStep: "Passo (BPM)", trainEvery: "Ogni (battute)", trainTarget: "Obiettivo (BPM)", trainPlay: "Suona (battute)", trainSilent: "Silenzio (battute)", tips: "Consigli d'uso", tipsExit: "Esci dai consigli", tipA4Cards: "Tocca per sentire il La; l'ultima scheda toccata diventa il riferimento dell'accordatore.", tipGoTuner: "Apre l'accordatore.", tipGoMetro: "Apre il metronomo.", tipBrandK: "Torna alla schermata iniziale.", tipGear: "Apre le Impostazioni.", tipBack: "Esce dalla schermata delle Impostazioni.", tipMic: "Tocca per attivare l'ascolto del microfono o per riprovare.", tipMeter: "Mostra la nota rilevata e la deviazione; tocca la scheda per alternare tra il righello e la traccia dell'accordatura.", tipA4Slider: "Trascina per regolare il La di riferimento; si aggancia alle frequenze storiche (392, 415, 430, 435, 442 e 466 Hz).", tipA4Step: "Regola il La di riferimento di 1 Hz alla volta.", tipStringCard: "Tocca per sentire il suono della corda; tocca di nuovo per fermarlo.", tipWindCard: "Tocca per sentire la nota scritta; il suono esce all'altezza reale dello strumento.", tipInstBar: "Scegli lo strumento; negli strumenti con il puntino, il tocco lungo apre la ruota delle accordature e il doppio tocco torna all'accordatura standard.", tipWheel: "Ruota delle accordature: scorri fino all'accordatura e tocca la riga centrale per applicarla.", tipOctave: "Cambia l'ottava dei suoni di riferimento; il doppio tocco sul numero torna all'ottava centrale.", tipDial: "Ruota la manopola per cambiare il tempo; toccala a ritmo per segnare il tempo (tap tempo).", tipBpmPill: "Regola il tempo di 1 BPM alla volta; il doppio tocco sul numero torna a 100.", tipPlay: "Avvia o ferma il metronomo; il tocco lungo apre il foglio di Allenamento.", tipAccents: "Tocca le fasce di ogni battito per scegliere l'accento: forte, medio, debole o muto.", tipSubdiv: "Divide ogni battito in figure più piccole: crome, terzine, semicrome.", tipFormula: "Definisce il tempo: quanti battiti e quale figura vale un battito.", tipTrain: "Foglio di Allenamento: accelera il tempo poco a poco o alterna battute con suono e battute mute.", tipSetSound: "Attiva o disattiva il clic sonoro dei tocchi sullo schermo.", tipSetHaptics: "Attiva o disattiva il feedback tattile dei comandi.", tipSetMinimal: "Minimalismo: nasconde i dettagli e lascia solo l'essenziale in ogni schermata.", tipSetNotes: "Come vengono nominate le note: Automatico segue la lingua; Lettere o Solfeggio fissano il sistema.", tipSetDeviation: "L'unità della deviazione nell'accordatore: cents, kommas o Hz.", tipSetTheme: "Il tema dell'app: Automatico segue il dispositivo; Scuro o Chiaro fissano il tema.", tipSetLang: "La lingua dell'interfaccia: Automatico segue il dispositivo; trascina la lente per fissare una lingua.", tipShortcuts: "Apre le scorciatoie da tastiera del metronomo, per vedere o cambiare i tasti.", tipReset: "Ripristina tutte le impostazioni ai valori di fabbrica.", tipTipsEntry: "Attiva la modalità consigli: quando è attiva, toccare un comando mostra la sua spiegazione invece di eseguire l'azione.",
           notes: "Note", notesLetters: "Lettere", notesSolfege: "Solfeggio", quickA: "La rapido",
           deviationWord: "Deviazione", devCents: "Cents", devKommas: "Kommas", minimalWord: "Minimalismo",
           tuningWord: "Accordatura", tunStd: "Standard", tuningsHint: "Tieni premuto il nome dello strumento per vedere le accordature speciali",
@@ -5911,7 +6019,7 @@
           vibration: "振动", vibrationSub: "触觉反馈", language: "语言", langAuto: "自动",
           sound: "声音", soundSub: "点按点击声",
           resetSettings: "重置设置", credit: "由 Jonas Araújo 开发",
-          shortcuts: "快捷键", scPlay: "播放/停止", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "点按节拍", scCapture: "按任意键…", scSpace: "空格", trainingWord: "训练", trainMode: "模式", trainOff: "关闭", trainAccel: "加速", trainMute: "静音小节", trainStep: "步进 (BPM)", trainEvery: "每 (小节)", trainTarget: "目标 (BPM)", trainPlay: "演奏 (小节)", trainSilent: "静音 (小节)",
+          shortcuts: "快捷键", scPlay: "播放/停止", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "点按节拍", scCapture: "按任意键…", scSpace: "空格", trainingWord: "训练", trainMode: "模式", trainOff: "关闭", trainAccel: "加速", trainMute: "静音小节", trainStep: "步进 (BPM)", trainEvery: "每 (小节)", trainTarget: "目标 (BPM)", trainPlay: "演奏 (小节)", trainSilent: "静音 (小节)", tips: "使用提示", tipsExit: "退出提示", tipA4Cards: "点按即可听到 A 音;最后点按的卡片会成为调音器的参考。", tipGoTuner: "打开调音器。", tipGoMetro: "打开节拍器。", tipBrandK: "返回主屏幕。", tipGear: "打开设置。", tipBack: "离开设置屏幕。", tipMic: "点按以开启麦克风聆听或重试。", tipMeter: "显示检测到的音高及偏差;点按卡片可在标尺和音高轨迹之间切换。", tipA4Slider: "拖动以调整参考 A;它会吸附到历史频率(392、415、430、435、442 和 466 Hz)。", tipA4Step: "以 1 Hz 为步进调整参考 A。", tipStringCard: "点按即可听到琴弦的音高;再次点按停止。", tipWindCard: "点按即可听到记谱音高;声音以乐器的实际音高发出。", tipInstBar: "选择乐器;带圆点的乐器长按可打开调律轮,双击可回到标准调律。", tipWheel: "调律轮:滚动到目标调律,点按中央行即可应用。", tipOctave: "更改参考音的八度;双击数字返回中央八度。", tipDial: "旋转拨盘改变速度;按节奏点按可敲定速度(点按节拍)。", tipBpmPill: "以 1 BPM 为步进调整速度;双击数字返回 100。", tipPlay: "播放或停止节拍器;长按打开训练面板。", tipAccents: "点按每一拍的色带选择重音:强、中、弱或静音。", tipSubdiv: "把每一拍细分为更小的音符:八分音符、三连音、十六分音符。", tipFormula: "设置拍号:有多少拍以及哪种音符算一拍。", tipTrain: "训练面板:逐步加快速度,或交替有声小节和静音小节。", tipSetSound: "开启或关闭屏幕点按的点击声。", tipSetHaptics: "开启或关闭控件的触觉反馈。", tipSetMinimal: "极简模式:隐藏细节,每个屏幕只保留最基本的内容。", tipSetNotes: "音高的命名方式:自动跟随语言;字母或唱名固定系统。", tipSetDeviation: "调音器中的偏差单位:音分、科玛或 Hz。", tipSetTheme: "应用主题:自动跟随设备;深色或浅色固定主题。", tipSetLang: "界面语言:自动跟随设备;拖动透镜固定一种语言。", tipShortcuts: "打开节拍器的键盘快捷键,查看或更改按键。", tipReset: "把所有设置恢复为出厂默认。", tipTipsEntry: "开启提示模式:开启后,点按控件会显示其说明,而不是执行操作。",
           notes: "音符", notesLetters: "字母", notesSolfege: "唱名", quickA: "快速 A",
           deviationWord: "偏差", devCents: "音分", devKommas: "科玛", minimalWord: "极简",
           tuningWord: "调弦", tunStd: "标准", tuningsHint: "长按乐器名称查看特殊调弦",
@@ -5948,7 +6056,7 @@
           vibration: "バイブレーション", vibrationSub: "触覚フィードバック", language: "言語", langAuto: "自動",
           sound: "サウンド", soundSub: "タップ音",
           resetSettings: "設定をリセット", credit: "Jonas Araújo による開発",
-          shortcuts: "ショートカット", scPlay: "再生/停止", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "タップテンポ", scCapture: "キーを押してください…", scSpace: "スペース", trainingWord: "トレーニング", trainMode: "モード", trainOff: "オフ", trainAccel: "加速", trainMute: "ミュート小節", trainStep: "ステップ (BPM)", trainEvery: "ごと (小節)", trainTarget: "目標 (BPM)", trainPlay: "再生 (小節)", trainSilent: "ミュート (小節)",
+          shortcuts: "ショートカット", scPlay: "再生/停止", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "タップテンポ", scCapture: "キーを押してください…", scSpace: "スペース", trainingWord: "トレーニング", trainMode: "モード", trainOff: "オフ", trainAccel: "加速", trainMute: "ミュート小節", trainStep: "ステップ (BPM)", trainEvery: "ごと (小節)", trainTarget: "目標 (BPM)", trainPlay: "再生 (小節)", trainSilent: "ミュート (小節)", tips: "使い方のヒント", tipsExit: "ヒントを終了", tipA4Cards: "タップするとラの音が鳴ります。最後にタップしたカードがチューナーの基準になります。", tipGoTuner: "チューナーを開きます。", tipGoMetro: "メトロノームを開きます。", tipBrandK: "ホーム画面に戻ります。", tipGear: "設定を開きます。", tipBack: "設定画面を閉じます。", tipMic: "タップするとマイクの聞き取りを開始、または再試行します。", tipMeter: "検出された音とずれを表示します。カードをタップすると目盛りとピッチトレースが切り替わります。", tipA4Slider: "ドラッグして基準のラを調整します。歴史的な周波数(392、415、430、435、442、466 Hz)に吸着します。", tipA4Step: "基準のラを 1 Hz ずつ調整します。", tipStringCard: "タップすると弦の音が鳴ります。もう一度タップすると止まります。", tipWindCard: "タップすると記譜上の音が鳴ります。音は楽器の実際の高さで出ます。", tipInstBar: "楽器を選びます。点のある楽器では、長押しで調律ホイールが開き、ダブルタップで標準調律に戻ります。", tipWheel: "調律ホイール:目的の調律までスクロールし、中央の行をタップすると適用されます。", tipOctave: "基準音のオクターブを変更します。数字をダブルタップすると中央のオクターブに戻ります。", tipDial: "ダイヤルを回すとテンポが変わります。リズムに合わせてタップするとテンポを指定できます(タップテンポ)。", tipBpmPill: "テンポを 1 BPM ずつ調整します。数字をダブルタップすると 100 に戻ります。", tipPlay: "メトロノームを再生/停止します。長押しでトレーニングシートが開きます。", tipAccents: "各拍の帯をタップしてアクセントを選びます:強、中、弱、ミュート。", tipSubdiv: "各拍をより小さな音符に分割します:8分音符、3連符、16分音符。", tipFormula: "拍子を設定します:何拍か、どの音符が1拍か。", tipTrain: "トレーニングシート:テンポを少しずつ速くしたり、音の出る小節と無音の小節を交互にしたりします。", tipSetSound: "画面タップのクリック音をオン/オフします。", tipSetHaptics: "コントロールの触覚フィードバックをオン/オフします。", tipSetMinimal: "ミニマリズム:詳細を隠し、各画面に必要なものだけを残します。", tipSetNotes: "音名の表し方:自動は言語に従い、文字またはソルフェージュで固定します。", tipSetDeviation: "チューナーのずれの単位:セント、コンマ、または Hz。", tipSetTheme: "アプリのテーマ:自動は端末に従い、ダークまたはライトで固定します。", tipSetLang: "画面の言語:自動は端末に従い、レンズをドラッグすると言語を固定します。", tipShortcuts: "メトロノームのキーボードショートカットを開き、キーの確認や変更ができます。", tipReset: "すべての設定を工場出荷時の状態に戻します。", tipTipsEntry: "ヒントモードをオンにします。オンの間は、コントロールをタップすると操作の代わりに説明が表示されます。",
           notes: "音符", notesLetters: "文字", notesSolfege: "階名", quickA: "クイック A",
           deviationWord: "偏差", devCents: "セント", devKommas: "コンマ", minimalWord: "ミニマリズム",
           tuningWord: "調弦", tunStd: "標準", tuningsHint: "楽器名を長押しすると特殊な調弦が表示されます",
@@ -5985,7 +6093,7 @@
           vibration: "진동", vibrationSub: "햅틱 피드백", language: "언어", langAuto: "자동",
           sound: "소리", soundSub: "탭 클릭 소리",
           resetSettings: "설정 재설정", credit: "Jonas Araújo가 개발",
-          shortcuts: "단축키", scPlay: "재생/정지", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "탭 템포", scCapture: "키를 누르세요…", scSpace: "스페이스", trainingWord: "훈련", trainMode: "모드", trainOff: "끄기", trainAccel: "가속", trainMute: "무음 마디", trainStep: "단계 (BPM)", trainEvery: "마다 (마디)", trainTarget: "목표 (BPM)", trainPlay: "재생 (마디)", trainSilent: "무음 (마디)",
+          shortcuts: "단축키", scPlay: "재생/정지", scBpmUp: "BPM +", scBpmDown: "BPM −", scTap: "탭 템포", scCapture: "키를 누르세요…", scSpace: "스페이스", trainingWord: "훈련", trainMode: "모드", trainOff: "끄기", trainAccel: "가속", trainMute: "무음 마디", trainStep: "단계 (BPM)", trainEvery: "마다 (마디)", trainTarget: "목표 (BPM)", trainPlay: "재생 (마디)", trainSilent: "무음 (마디)", tips: "사용 팁", tipsExit: "팁 종료", tipA4Cards: "탭하면 A음이 울립니다. 마지막으로 탭한 카드가 튜너의 기준이 됩니다.", tipGoTuner: "튜너를 엽니다.", tipGoMetro: "메트로놈을 엽니다.", tipBrandK: "홈 화면으로 돌아갑니다.", tipGear: "설정을 엽니다.", tipBack: "설정 화면을 나갑니다.", tipMic: "탭하면 마이크 듣기를 켜거나 다시 시도합니다.", tipMeter: "감지된 음과 편차를 보여줍니다. 카드를 탭하면 눈금자와 음높이 궤적이 전환됩니다.", tipA4Slider: "드래그하여 기준 A를 조정합니다. 역사적 주파수(392, 415, 430, 435, 442, 466 Hz)에 달라붙습니다.", tipA4Step: "기준 A를 1 Hz 단위로 조정합니다.", tipStringCard: "탭하면 현의 소리가 울립니다. 다시 탭하면 멈춥니다.", tipWindCard: "탭하면 기보된 음이 울립니다. 소리는 악기의 실제 음높이로 나옵니다.", tipInstBar: "악기를 선택합니다. 점이 있는 악기는 길게 누르면 조율 휠이 열리고, 두 번 탭하면 표준 조율로 돌아갑니다.", tipWheel: "조율 휠: 원하는 조율까지 스크롤하고 가운데 줄을 탭하면 적용됩니다.", tipOctave: "기준음의 옥타브를 바꿉니다. 숫자를 두 번 탭하면 가운데 옥타브로 돌아갑니다.", tipDial: "다이얼을 돌리면 템포가 바뀝니다. 리듬에 맞춰 탭하면 템포를 정할 수 있습니다(탭 템포).", tipBpmPill: "템포를 1 BPM 단위로 조정합니다. 숫자를 두 번 탭하면 100으로 돌아갑니다.", tipPlay: "메트로놈을 재생하거나 멈춥니다. 길게 누르면 훈련 시트가 열립니다.", tipAccents: "각 박의 띠를 탭해 강세를 고릅니다: 강, 중, 약, 무음.", tipSubdiv: "각 박을 더 작은 음표로 나눕니다: 8분음표, 셋잇단음표, 16분음표.", tipFormula: "박자표를 정합니다: 몇 박인지, 어떤 음표가 한 박인지.", tipTrain: "훈련 시트: 템포를 조금씩 빠르게 하거나 소리 나는 마디와 무음 마디를 번갈아 합니다.", tipSetSound: "화면 탭의 클릭 소리를 켜거나 끕니다.", tipSetHaptics: "컨트롤의 촉각 피드백을 켜거나 끕니다.", tipSetMinimal: "미니멀리즘: 세부 사항을 숨기고 각 화면에 꼭 필요한 것만 남깁니다.", tipSetNotes: "음이름 표기 방식: 자동은 언어를 따르고, 문자 또는 솔페지로 고정합니다.", tipSetDeviation: "튜너의 편차 단위: 센트, 콤마 또는 Hz.", tipSetTheme: "앱 테마: 자동은 기기를 따르고, 다크 또는 라이트로 고정합니다.", tipSetLang: "인터페이스 언어: 자동은 기기를 따르고, 렌즈를 드래그하면 언어가 고정됩니다.", tipShortcuts: "메트로놈의 키보드 단축키를 열어 키를 확인하거나 바꿉니다.", tipReset: "모든 설정을 공장 기본값으로 재설정합니다.", tipTipsEntry: "팁 모드를 켭니다. 켜져 있는 동안 컨트롤을 탭하면 동작 대신 설명이 표시됩니다.",
           notes: "음 이름", notesLetters: "문자", notesSolfege: "계이름", quickA: "빠른 A",
           deviationWord: "편차", devCents: "센트", devKommas: "콤마", minimalWord: "미니멀리즘",
           tuningWord: "조율", tunStd: "표준", tuningsHint: "악기 이름을 길게 누르면 특수 조율을 볼 수 있습니다",
@@ -6157,6 +6265,12 @@
       })();
       var sessionState = settings.session;
       var settingsOpen = false;
+      /* v144: a tela de ORIGEM dos Ajustes ("metro", "choice"
+         ou "tuner"), capturada em openSettings() ANTES de ela
+         desmontar o metrônomo — é pra ela que o botão "Dicas de
+         uso" devolve o Jonas ao ativar o modo de dicas. O
+         padrão é "choice". */
+      var settingsFromScreen = "choice";
       function writeSettingsStore() {
         try { window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* armazenamento indisponível: o ajuste vale só nesta abertura */ }
       }
@@ -6316,7 +6430,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "143";
+      var kommaPageVersionNum = "144";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -6900,6 +7014,7 @@
         var sigBarEl = document.querySelector(".sig-bar"); if (sigBarEl) sigBarEl.setAttribute("aria-label", T.sig);
         el("sigNumsBar").setAttribute("aria-label", T.sigNum);
         el("sigDensBar").setAttribute("aria-label", T.sigDen);
+        var tipsPillLbl = el("tipsExitPill"); if (tipsPillLbl) tipsPillLbl.textContent = T.tipsExit; // v144: o texto da pílula de saída do modo de dicas
 
         applySettingsTexts();
         layoutInstBar();
@@ -10340,6 +10455,10 @@
          O próximo toque é uma partida fria de verdade, igual a
          fechar e abrir: contexto novo, pedido novo. */
       function resetMicStateForBfcache() {
+        // v144: a restauração por bfcache nasce com o modo de
+        // dicas DESLIGADO, como numa carga nova (o estado dele é
+        // só de memória e não atravessa a restauração).
+        exitTipsMode();
         // ROTA NATIVA (v132): não há grafo web pra desmontar nem
         // contexto de captura pra fechar — a escuta nativa armada
         // SEGUE armada (a intenção não se perde numa restauração)
@@ -13956,6 +14075,9 @@
         });
       });
       window.addEventListener("keydown", function (e) {
+        // v144: no modo de dicas os atalhos do metrônomo calam —
+        // nenhuma tecla executa ação enquanto o modo está ativo.
+        if (tipsMode) return;
         // Folha aberta: a próxima tecla é CAPTURADA (Esc cancela
         // a captura; sem captura, Esc fecha a folha).
         if (scSheetOpen) {
@@ -14939,6 +15061,8 @@
         });
         t = el("tuningsHint"); if (t) t.textContent = T.tuningsHint;
         t = el("shortcutsBtn"); if (t) t.textContent = T.shortcuts;
+        t = el("tipsBtnLabel"); if (t) t.textContent = T.tips; // v144: o rótulo da entrada "Dicas de uso"
+        t = el("tipCardTitle"); if (t) t.textContent = T.tips; // v144: o título do cartão da dica
         t = el("scSheetTitle"); if (t) t.textContent = T.shortcuts;
         t = el("scLabelPlay"); if (t) t.textContent = T.scPlay;
         t = el("scLabelBpmUp"); if (t) t.textContent = T.scBpmUp;
@@ -14951,6 +15075,12 @@
       }
       function openSettings() {
         if (settingsOpen) return;
+        // v144: captura a tela de ORIGEM agora, ANTES de
+        // qualquer desmontagem (o metrônomo é fechado mais
+        // abaixo, nesta mesma função): metrônomo aberto →
+        // "metro"; visor em espera → "choice"; senão, o
+        // afinador montado → "tuner".
+        settingsFromScreen = metroOpen ? "metro" : (displayEl && displayEl.classList.contains("is-waiting")) ? "choice" : "tuner";
         // Reconferência da volta em curso (v81): a troca de tela
         // não empilha sobre uma transição ainda se decidindo.
         if (modeReturnRecheckPending()) return;
@@ -15054,6 +15184,9 @@
          espera de ~150 ms quando há som tocando. Já na tela de
          escolha, não faz nada. */
       window.__kommaGoHome = function () {
+        // v144: trocar de página pelo Dock SAI do modo de dicas
+        // ANTES de navegar (a pílula e o cartão somem junto).
+        exitTipsMode();
         if (settingsOpen) {
           // O "k" dos Ajustes (ver settingsHomeBtn).
           var wasSoundingSettings = !!toneNodes;
@@ -15139,6 +15272,17 @@
       window.__kommaAbrirDestino = function (destino, freq) {
         window.__kommaAbrirDestinoPending = null;
         var d = String(destino || "").toLowerCase().trim();
+        // v144: navegar pelo Dock SAI do modo de dicas ANTES de
+        // navegar — sair antes importa: o caminho do afinador
+        // clica programaticamente em #waitTunerBtn, e esse
+        // clique não pode ser interceptado pelo modo.
+        // EXCEÇÃO DELIBERADA: o destino "ajustes" NÃO sai do
+        // modo — os Ajustes são a BASE do modo de dicas e os
+        // controles deles precisam poder receber dicas (é assim
+        // que as dicas dos interruptores e das barras se
+        // alcançam no app); por isso o exitTipsMode fica fora
+        // do ramo "ajustes" abaixo.
+        if (d !== "ajustes") exitTipsMode();
         if (d === "inicio") { window.__kommaGoHome(); return; }
         if (d === "ajustes") { window.__kommaOpenSettings(); return; }
         if (d === "metronomo") {
@@ -15175,6 +15319,203 @@
         }
         // Destino desconhecido: ignora, a página fica onde está.
       };
+      /* ================= v144 (pedidos do Jonas, 2026-12-13) =================
+         DICAS DE USO — explicação interativa dos botões do app.
+         Nos Ajustes, a entrada nova "Dicas de uso" (a barra
+         .settings-group imediatamente acima da fileira de ações;
+         ver o HTML e o bloco v144 no CSS) ATIVA o modo de dicas
+         e sai dos Ajustes de volta à tela de origem — a origem é
+         capturada em openSettings() (settingsFromScreen) ANTES
+         de ela desmontar o metrônomo: "metro" volta pelo
+         openMetronome; "tuner" só fecha os Ajustes (o afinador
+         segue montado por baixo, com a escuta pausada como já
+         fica ao sair dos Ajustes); "choice" volta pelo
+         closeSettingsToChoice.
+         O MODO: estado SÓ de memória (tipsMode) — não entra em
+         komma-settings-v1 nem na sessão salva, nasce desligado
+         a cada carga e na restauração por bfcache, e o Redefinir
+         Ajustes não o toca. Com ele ativo, a pílula fixa
+         #tipsExitPill fica visível em todas as telas e TODO
+         toque é interceptado em fase de captura (pointerdown e
+         click no document): o controle tocado é resolvido pela
+         tabela de seletores (resolveTipTarget, por closest() —
+         cartões gerados por JS estão cobertos sem atributo
+         novo) e a dica dele aparece no #tipCard, com o anel
+         .tip-hl e o tique buzz(8); o evento é ENGOLIDO
+         (preventDefault + stopPropagation +
+         stopImmediatePropagation), então NENHUM controle
+         executa a ação — nem arrastos (dial, slider, barras de
+         lente), nem toques longos (roda de afinações, folha de
+         Treino), nem o clique simples. Toque sem controle
+         resolvido só fecha o cartão aberto. Os toques DENTRO
+         da pílula e do cartão não são interceptados (os
+         handlers próprios deles valem). Os atalhos de teclado
+         do metrônomo calam com o modo ativo (guarda no topo do
+         handler). No Minimalismo, controles escondidos não são
+         tocáveis e não ganham dica — a tabela só resolve o que
+         está visível/tocável, sem regra nova.
+         SAÍDAS DO MODO: a pílula; a troca de página pelo Dock
+         (__kommaGoHome sai ANTES de navegar; __kommaAbrirDestino
+         sai antes de navegar pra "inicio", "metronomo",
+         "afinador" e "la" — sair antes importa porque o caminho
+         do afinador clica programaticamente em #waitTunerBtn);
+         e a restauração por bfcache. EXCEÇÃO DELIBERADA: o
+         destino "ajustes" (__kommaOpenSettings) NÃO sai do
+         modo — os Ajustes são a base do modo e os controles
+         deles precisam poder receber dicas (é assim que as
+         dicas dos interruptores e das barras se alcançam).
+         TEXTOS: as 35 chaves novas (tips, tipsExit e as 33
+         tip*) moram nos NOVE dicionários, junto do cluster de
+         shortcuts/training; #tipsBtnLabel e #tipCardTitle leem
+         T.tips (applySettingsTexts) e #tipsExitPill lê
+         T.tipsExit (applyI18n).
+         ENCAIXE DOS AJUSTES (medido em render, antes → depois,
+         painel sem rolagem nos dois estados): retrato 390×844
+         cartões 565 → 615px (folga do rodapé 172px); retrato
+         baixo 390×650 cartões 476 → 520px (folga 81px);
+         paisagem compacta 844×390 cartões 294 → 332px (folga
+         ~59px); desktop 1440×900 cartões 557 → 607px (folga
+         204px) — overflow do painel 0 nos quatro formatos,
+         antes e depois, sem compensação: nenhuma altura
+         travada (barras de opções de 24px) nem o rodapé foram
+         tocados. */
+      var tipsMode = false;
+      var tipHlEl = null;
+      function enterTipsMode() {
+        if (tipsMode) return;
+        tipsMode = true;
+        var pill = el("tipsExitPill");
+        if (pill) pill.hidden = false;
+      }
+      function exitTipsMode() {
+        if (!tipsMode) return;
+        tipsMode = false;
+        hideTipCard();
+        var pill = el("tipsExitPill");
+        if (pill) pill.hidden = true;
+      }
+      function showTip(key, controlEl) {
+        var card = el("tipCard");
+        var txt = el("tipCardText");
+        if (!card || !txt) return;
+        txt.textContent = T[key] || "";
+        card.hidden = false;
+        if (tipHlEl && tipHlEl !== controlEl) tipHlEl.classList.remove("tip-hl");
+        tipHlEl = controlEl || null;
+        if (tipHlEl) tipHlEl.classList.add("tip-hl");
+        buzz(8); // o tique discreto da casa, sob o interruptor Vibração
+      }
+      function hideTipCard() {
+        var card = el("tipCard");
+        if (card) card.hidden = true;
+        if (tipHlEl) { tipHlEl.classList.remove("tip-hl"); tipHlEl = null; }
+      }
+      /* TABELA DE RESOLUÇÃO (v144): seletor → chave da dica, na
+         ordem do pedido — o primeiro que casar por closest()
+         vence. Os dois casos de mesma peça em dois papéis são
+         resolvidos ANTES da tabela: o .string-btn dentro de
+         .wind-cards é cartão de sopro, fora é cartão de corda;
+         e a .octave-pill dentro de #metroScreen é a pílula de
+         BPM, fora é a pílula de oitava. */
+      var TIP_RULES = [
+        ["#trainSheet", "tipTrain"],
+        ["#micNotice", "tipMic"],
+        ["#meterCard", "tipMeter"],
+        ["#a4Minus", "tipA4Step"],
+        ["#a4Plus", "tipA4Step"],
+        ["#a4Slider", "tipA4Slider"],
+        ["#instTrack", "tipInstBar"],
+        [".tw-scroll", "tipWheel"],
+        [".strings.tuning-wheel", "tipWheel"],
+        ["#metroDialWrap", "tipDial"],
+        ["#metroPlayBtn", "tipPlay"],
+        [".beat-card", "tipAccents"],
+        [".sub-bar", "tipSubdiv"],
+        [".sig-group", "tipFormula"],
+        ["#soundSwitch", "tipSetSound"],
+        ["#vibrationSwitch", "tipSetHaptics"],
+        ["#minimalSwitch", "tipSetMinimal"],
+        ["#notesSeg", "tipSetNotes"],
+        ["#devSeg", "tipSetDeviation"],
+        ["#themeSeg", "tipSetTheme"],
+        ["#langGrid", "tipSetLang"],
+        ["#shortcutsBtn", "tipShortcuts"],
+        ["#settingsReset", "tipReset"],
+        ["#tipsBtn", "tipTipsEntry"],
+        ["#waitTunerBtn", "tipGoTuner"],
+        ["#waitMetroBtn", "tipGoMetro"],
+        ["#modeMetroBtn", "tipGoMetro"],
+        ["#metroForkBtn", "tipGoTuner"],
+        ["#brandKBtn", "tipBrandK"],
+        ["#metroHomeBtn", "tipBrandK"],
+        ["#settingsHomeBtn", "tipBrandK"],
+        [".gear-btn", "tipGear"],
+        ["#settingsBackBtn", "tipBack"]
+      ];
+      function resolveTipTarget(target) {
+        if (!target || !target.closest) return null;
+        var sb = target.closest(".string-btn");
+        if (sb) return { key: sb.closest(".wind-cards") ? "tipWindCard" : "tipStringCard", el: sb };
+        var pill = target.closest(".octave-pill");
+        if (pill) return { key: pill.closest("#metroScreen") ? "tipBpmPill" : "tipOctave", el: pill };
+        var qa = target.closest(".qa-btn");
+        if (qa) return { key: "tipA4Cards", el: qa };
+        for (var i = 0; i < TIP_RULES.length; i++) {
+          var hit = target.closest(TIP_RULES[i][0]);
+          if (hit) return { key: TIP_RULES[i][1], el: hit };
+        }
+        return null;
+      }
+      /* INTERCEPTAÇÃO (v144): com o modo ativo, pointerdown e
+         click são ouvidos em FASE DE CAPTURA no document. Toque
+         dentro da pílula de saída ou do cartão da dica NÃO é
+         interceptado (os handlers próprios deles valem); qualquer
+         outro toque é engolido — achando controle, a dica dele
+         aparece (no pointerdown); sem controle, só fecha o
+         cartão aberto e o modo continua. */
+      function onTipsCaptureEvent(e) {
+        if (!tipsMode) return;
+        var t = e.target;
+        if (t && t.closest && (t.closest("#tipsExitPill") || t.closest("#tipCard"))) return;
+        var hit = resolveTipTarget(t);
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        if (e.type === "pointerdown") {
+          if (hit) showTip(hit.key, hit.el);
+          else hideTipCard();
+        }
+      }
+      document.addEventListener("pointerdown", onTipsCaptureEvent, true);
+      document.addEventListener("click", onTipsCaptureEvent, true);
+      // A pílula sai do modo (com o clique da interface); o × do
+      // cartão só fecha o cartão, sem sair do modo.
+      var tipsExitPillBtn = el("tipsExitPill");
+      if (tipsExitPillBtn) tipsExitPillBtn.addEventListener("click", function () { playUiClick(); exitTipsMode(); });
+      var tipCardCloseBtn = el("tipCardClose");
+      if (tipCardCloseBtn) tipCardCloseBtn.addEventListener("click", function () { hideTipCard(); });
+      // A entrada "Dicas de uso" dos Ajustes: clica como o
+      // #shortcutsBtn, ATIVA o modo e sai dos Ajustes de volta
+      // à tela de origem capturada em openSettings().
+      var tipsBtn = el("tipsBtn");
+      if (tipsBtn) tipsBtn.addEventListener("click", function () {
+        playUiClick();
+        enterTipsMode();
+        if (settingsFromScreen === "metro") {
+          hideSettingsScreen();
+          openMetronome();
+        } else if (settingsFromScreen === "tuner") {
+          // O afinador segue montado sob os Ajustes, com a
+          // escuta pausada como já fica ao sair dos Ajustes —
+          // a linha do microfone convida ao toque, que no modo
+          // de dicas mostra a dica dela.
+          hideSettingsScreen();
+          reportKommaMode();
+        } else {
+          closeSettingsToChoice();
+        }
+      });
+
       // O "k" do painel de Ajustes E o botão circular de voltar
       // (canto superior direito): os dois voltam à tela de escolha
       // pelo MESMO caminho (closeSettingsToChoice, com o clique da
