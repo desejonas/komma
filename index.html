@@ -1626,6 +1626,26 @@
         .metro-dial {
           filter: none;
         }
+        /* v143, item 1: a FACE do dial no claro fica CHAPADA e
+           uniforme — fora as duas camadas de sombreamento da
+           face (.dial-shade-ov: o relevo vertical
+           #dialReliefGrad, com preto 0,26 na base, e a sombra
+           radial #dialFaceShadeGrad, com preto 0,16 no rim),
+           que deixavam uma faixa gradiente escura no terço
+           inferior do disco e o serrilhado mais escuro embaixo
+           que em cima (a VP142 zerou só a sombra PROJETADA,
+           fora do disco; esta é a parte que faltava, DENTRO
+           dele). E o anel do BISEL perde o degradê vertical
+           (luz em cima, sombra 0,52 embaixo): no claro todos
+           os stops viram o mesmo tom claro — o anel fica, com
+           a mesma luz em toda a volta. A face vira o
+           --dial-face puro; a geometria (bisel, serrilhado,
+           arco azul) não muda. No escuro nada disto se aplica.
+           Paridade: as mesmas regras no tema forçado
+           (html[data-theme="light"]), junto do filter: none
+           de lá. */
+        .dial-shade-ov { display: none; }
+        #dialBevelGrad stop { stop-color: #ffffff; stop-opacity: 0.45; }
         /* Clarão da lanterna no tema claro — v141, item 20
            (repensada pelo Jonas): a face NÃO inunda de azul
            sólido. O gradiente vira LUZ CONTIDA: centro em
@@ -1660,15 +1680,20 @@
       /* v142, item 10 — ALTERNÂNCIA CHAPADA DO CLARO: nestes
          dois estados (quem liga é o metroAltToggle do script,
          só no tema claro, um por batida que soa) a face do
-         dial é PRETO ou BRANCO por inteiro — cor plana, sem
+         dial troca de cor por inteiro — cor plana, sem
          degradê: as camadas de sombreamento da face
          (.dial-shade-ov: relevo + sombra radial) somem, e o
          bisel e o serrilhado (a textura da borda) ficam. Fora
-         dos estados, a face volta ao --dial-face de repouso. */
-      #metroDialWrap.alt-dial-black .dial-face { fill: #000000; }
-      #metroDialWrap.alt-dial-white .dial-face { fill: #ffffff; }
-      #metroDialWrap.alt-dial-black .dial-shade-ov,
-      #metroDialWrap.alt-dial-white .dial-shade-ov { display: none; }
+         dos estados, a face volta ao --dial-face de repouso.
+         v143, item 3 (emenda do Jonas): a PALETA muda — sai o
+         preto/branco da v142; a alternância é CINZA ⇄ AZUL:
+         o cinza é o dos símbolos no claro (rgba(51,51,51,
+         0.66), o --text do tema) e o azul é o da marca
+         (#1877F2). Nada de preto nem branco na piscada. */
+      #metroDialWrap.alt-dial-gray .dial-face { fill: rgba(51, 51, 51, 0.66); }
+      #metroDialWrap.alt-dial-blue .dial-face { fill: #1877f2; }
+      #metroDialWrap.alt-dial-gray .dial-shade-ov,
+      #metroDialWrap.alt-dial-blue .dial-shade-ov { display: none; }
       .dial-glow { opacity: 0; pointer-events: none; }
       .dial-arc { stroke: var(--blue); stroke-width: 5.5; stroke-linecap: round; }
       /* AÇÃO PRIMÁRIA — tocar/parar na FAIXA INTERMEDIÁRIA, dentro
@@ -2227,6 +2252,13 @@
       html[data-theme="light"] .metro-dial {
         filter: none;
       }
+      /* v143, item 1 (paridade com o automático): a face do
+         dial chapada também no claro FORÇADO — fora as
+         camadas de sombreamento da face (.dial-shade-ov) e o
+         degradê vertical do bisel (#dialBevelGrad com os
+         stops no mesmo tom claro). */
+      html[data-theme="light"] .dial-shade-ov { display: none; }
+      html[data-theme="light"] #dialBevelGrad stop { stop-color: #ffffff; stop-opacity: 0.45; }
       html[data-theme="dark"] .metro-dial {
         filter:
           drop-shadow(0 24px 30px rgba(0, 0, 0, 0.58))
@@ -6284,7 +6316,7 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "142";
+      var kommaPageVersionNum = "143";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -8177,6 +8209,38 @@
       var tuningWheelIdx = 0;        // linha centrada na roda neste instante
       var tuningWheelTickIdx = -1;   // última linha centrada que já deu o tique tátil
       var tuningWheelDownScroll = 0; // scrollTop no pointerdown (distingue toque de rolagem no clique)
+      /* VIGIA DA RODA (v143, item 2): temporizador que observa
+         o scrollTop da coluna enquanto a roda está aberta —
+         ver o diagnóstico junto do listener de scroll no
+         renderTuningWheel. stopTuningWheelPoll é chamado em
+         todo caminho de saída do modo (fechar, aplicar,
+         reabrir) e o próprio vigia se aposenta se a coluna
+         sair do documento ou o modo acabar. */
+      var tuningWheelPollTimer = null;
+      function stopTuningWheelPoll() {
+        if (tuningWheelPollTimer !== null) {
+          clearInterval(tuningWheelPollTimer);
+          tuningWheelPollTimer = null;
+        }
+      }
+      /* Detecção LEVE da troca de linha central (v143,
+         item 2): só a conta do índice e o tique — sem pintar.
+         É a mesma conta da cauda do paintTuningWheel e divide
+         com ele o tuningWheelTickIdx: quem chegar primeiro
+         dá o buzz(8) daquela linha e os outros caminhos veem
+         o índice já marcado. Um tique por TROCA de linha
+         central — nunca por pixel, nunca repetido. */
+      function tuningWheelTickFromScroll(scroller) {
+        if (!scroller || !scroller.querySelectorAll) return;
+        var rows = scroller.querySelectorAll(".tw-row");
+        if (!rows.length) return;
+        var nearest = Math.max(0, Math.min(rows.length - 1, Math.round(scroller.scrollTop / TW_LINE_H)));
+        tuningWheelIdx = nearest;
+        if (nearest !== tuningWheelTickIdx) {
+          tuningWheelTickIdx = nearest;
+          buzz(8);
+        }
+      }
       /* DESCOBRIBILIDADE DA RODA (v139, item 9): (a) o
          PONTINHO é dirigido pelos DADOS — markTuningDots lê
          INSTRUMENTS e marca .has-tunings em quem tem mais de
@@ -8241,6 +8305,7 @@
         renderTuningWheel();
       }
       function closeTuningChooser() {
+        stopTuningWheelPoll(); // v143, item 2: o vigia da roda aposenta em toda saída do modo
         if (!tuningChooserInst) return;
         tuningChooserInst = null;
         renderStrings(0);
@@ -8290,15 +8355,39 @@
         scroller.scrollTop = activeIdx * TW_LINE_H;
         paintTuningWheel(scroller, false);
         scroller.addEventListener("pointerdown", function () { tuningWheelDownScroll = scroller.scrollTop; });
-        /* Rolagem: a pintura (esmaecer/encolher por distância
-           + negrito do centro + tique tátil ao cruzar de
-           linha) roda em rAF, no máximo uma vez por quadro. A
-           INÉRCIA e o ENCAIXE são os da rolagem nativa com
-           scroll-snap mandatory (ver o CSS): o dedo joga, a
-           coluna desliza com momento e pousa encaixada numa
-           linha — nenhum motor de física próprio. */
+        /* Rolagem: a INÉRCIA e o ENCAIXE são os da rolagem
+           nativa com scroll-snap mandatory (ver o CSS): o
+           dedo joga, a coluna desliza com momento e pousa
+           encaixada numa linha — nenhum motor de física
+           próprio. A pintura (esmaecer/encolher por distância
+           + negrito do centro) roda em rAF, no máximo uma vez
+           por quadro.
+           TIQUE DA RODA (v143, item 2 — diagnóstico do
+           silêncio no aparelho): na v139, o tique pendurava
+           TUDO no caminho scroll → rAF → paintTuningWheel.
+           No app (WKWebView), a rolagem nativa com inércia
+           roda no processo de interface e os callbacks de
+           rAF ficam SUSPENSOS enquanto ela dura — as trocas
+           de linha central no meio do gesto nunca eram
+           observadas; no repouso, no máximo uma pintura
+           coalescida, e o encaixe por snap ainda podia andar
+           depois dela. Resultado: nenhum tique, como o Jonas
+           achou rolando as scordaturas de Biber. A detecção
+           vira REDUNDANTE, com os caminhos dividindo o mesmo
+           tuningWheelTickIdx (um buzz(8) por TROCA de linha
+           central, nunca por pixel):
+           (a) o VIGIA por temporizador (50 ms) abaixo —
+           temporizadores não pendem do laço de renderização
+           e seguem vivos durante a rolagem nativa; ele pinta
+           e detecta;
+           (b) a detecção SÍNCRONA dentro do próprio evento
+           scroll (tuningWheelTickFromScroll, sem esperar o
+           rAF);
+           (c) o scrollend, que garante o tique da linha de
+           pouso se tudo o mais falhar. */
         var paintQueued = false;
         scroller.addEventListener("scroll", function () {
+          tuningWheelTickFromScroll(scroller);
           if (paintQueued) return;
           paintQueued = true;
           requestAnimationFrame(function () {
@@ -8306,6 +8395,15 @@
             paintTuningWheel(scroller, true);
           });
         }, { passive: true });
+        scroller.addEventListener("scrollend", function () {
+          tuningWheelTickFromScroll(scroller);
+          paintTuningWheel(scroller, false);
+        });
+        stopTuningWheelPoll();
+        tuningWheelPollTimer = setInterval(function () {
+          if (!tuningChooserInst || !document.contains(scroller)) { stopTuningWheelPoll(); return; }
+          paintTuningWheel(scroller, true);
+        }, 50);
       }
       /* Pintura da roda a partir do scrollTop: a posição do
          centro em linhas (fracionária) manda no esmaecer e no
@@ -8361,6 +8459,7 @@
         if (!instKey) return;
         var wasSounding = !!toneNodes;
         tuningChooserInst = null;
+        stopTuningWheelPoll(); // v143, item 2: aplicar também aposenta o vigia da roda
         if (instKey !== currentInstrument) selectInstrument(instKey);
         selectTuning(key);
         /* CONFIRMAR NA RODA (v139, item 8 — reforço háptico):
@@ -13123,20 +13222,30 @@
          halo, brilho ou face azul-pálida. A cada batida que
          soa, o DIAL e a FAIXA DE ACENTO da batida da vez (os
          segmentos marcados do cartão dela, os mesmos que o
-         clarão da coluna piscava) trocam o preenchimento entre
-         PRETO chapado e BRANCO chapado — um o inverso do
-         outro — e o estado SUSTENTA até a batida seguinte
-         (sem animação, sem degradê, sem sombra de luz). A
-         sequência ABRE com o dial PRETO e a faixa BRANCA na
-         primeira batida de cada partida: metroAltClear (que
-         metroStop e a pausa remota chamam) zera o estado, e o
-         primeiro toggle cai no dial preto. A batida muda NÃO
-         alterna (mantém o sopro discreto de sempre no dial) e
-         a subdivisão também não. No escuro nada disto roda:
-         lá segue a lanterna branca de sempre. */
+         clarão da coluna piscava) trocam o preenchimento — um
+         o inverso do outro — e o estado SUSTENTA até a batida
+         seguinte (sem animação, sem degradê, sem sombra de
+         luz). A batida muda NÃO alterna (mantém o sopro
+         discreto de sempre no dial) e a subdivisão também
+         não. No escuro nada disto roda: lá segue a lanterna
+         branca de sempre.
+         v143, item 3 (emenda do Jonas à paleta): sai o
+         PRETO/BRANCO da v142 — a alternância é CINZA ⇄ AZUL.
+         O cinza é o cinza dos SÍMBOLOS no modo claro
+         (rgba(51,51,51,0.66) — o --text do tema claro, o tom
+         de repouso dos glifos de modo/diapasão) e o azul é o
+         da marca (#1877F2). A coreografia inversa é a mesma:
+         batida A dial CINZA, faixa AZUL; batida B dial AZUL,
+         faixa CINZA — e a sequência ABRE com o dial cinza e
+         a faixa azul na primeira batida de cada partida:
+         metroAltClear (que metroStop e a pausa remota
+         chamam) zera o estado, e o primeiro toggle cai no
+         dial cinza. Nada de preto nem branco na piscada. */
       var metroAltApplied = false;   // há estado de alternância pintado
-      var metroAltDialBlack = false; // estado vigente: dial preto, faixa branca
+      var metroAltDialGray = false;  // estado vigente: dial cinza, faixa azul
       var metroAltCard = -1;         // cartão cujos segmentos estão pintados
+      var METRO_ALT_GRAY = "rgba(51, 51, 51, 0.66)"; // o cinza dos símbolos no claro (--text)
+      var METRO_ALT_BLUE = "#1877f2";                // o azul da marca
       function metroAltClearSegs() {
         if (metroAltCard < 0) return;
         var cards = el("metroBeats").children;
@@ -13149,18 +13258,18 @@
       }
       function metroAltToggle(beat, level) {
         metroAltClearSegs();
-        metroAltDialBlack = !metroAltDialBlack;
+        metroAltDialGray = !metroAltDialGray;
         var wrap = el("metroDialWrap");
         if (wrap) {
-          wrap.classList.toggle("alt-dial-black", metroAltDialBlack);
-          wrap.classList.toggle("alt-dial-white", !metroAltDialBlack);
+          wrap.classList.toggle("alt-dial-gray", metroAltDialGray);
+          wrap.classList.toggle("alt-dial-blue", !metroAltDialGray);
         }
         var cards = el("metroBeats").children;
         var card = cards[beat];
         if (card) {
           var segs = card.querySelectorAll(".beat-seg");
           for (var i = 0; i < level && i < segs.length; i++) {
-            segs[i].style.backgroundColor = metroAltDialBlack ? "#ffffff" : "#000000";
+            segs[i].style.backgroundColor = metroAltDialGray ? METRO_ALT_BLUE : METRO_ALT_GRAY;
           }
           metroAltCard = beat;
         }
@@ -13169,9 +13278,9 @@
       function metroAltClear() {
         metroAltClearSegs();
         var wrap = el("metroDialWrap");
-        if (wrap) wrap.classList.remove("alt-dial-black", "alt-dial-white");
+        if (wrap) wrap.classList.remove("alt-dial-gray", "alt-dial-blue");
         metroAltApplied = false;
-        metroAltDialBlack = false;
+        metroAltDialGray = false;
       }
       function metroVisualPulse(beat, level, opts) {
         var isSub = !!(opts && opts.sub);
