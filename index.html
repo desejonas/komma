@@ -6407,6 +6407,8 @@
       var settingsFromScreen = "choice";
       function writeSettingsStore() {
         try { window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* armazenamento indisponível: o ajuste vale só nesta abertura */ }
+        // v151: writeSettingsStore é o funil único de TODA gravação do armazenamento (saveSettings, saveSession, o timer do saveSessionSoon e o flushSessionSave passam por ela) — um gancho só aqui cobre todas as mudanças de ajustes e de sessão, Redefinir inclusive.
+        postKommaMigracao();
       }
       function saveSettings() {
         writeSettingsStore();
@@ -6486,7 +6488,9 @@
          - "tema": a cada troca de tema, manual (applyThemeChoice)
            ou do sistema (o ouvinte de prefers-color-scheme abaixo);
          - "ajustes": a cada mudança nos Ajustes (toda gravação
-           passa por saveSettings, que avisa daqui).
+           passa por saveSettings, que avisa daqui);
+         - "migracao": postado no "pronto" e a cada gravação do
+           armazenamento, com o estado persistido completo.
          Os ajustes no canal usam os nomes tema/vibracao/idioma,
          espelhando settings.theme/vibration/lang. */
       var settingsHadSaved = (function () {
@@ -6521,6 +6525,24 @@
       }
       function notifyKommaAjustes() {
         kommaPost({ tipo: "ajustes", ajustes: kommaAjustesPayload() });
+      }
+      /* DESPEDIDA / MIGRAÇÃO (v151 — decisão do Jonas,
+         2026-12-14): a reescrita nativa vai migrar os dados
+         dele, e quase tudo mora SÓ no komma-settings-v1
+         desta página, que a moldura nunca leu. Este post é a
+         despedida: a página entrega à moldura, pelo canal de
+         sempre, o estado persistido COMPLETO — a moldura
+         guarda o bloco mais recente pro app nativo importar.
+         Idempotente por desenho: postar de novo é o esperado,
+         vale o último. Sem moldura escutando, é no-op como
+         todo o canal. */
+      function postKommaMigracao() {
+        try {
+          var dados = JSON.parse(JSON.stringify(settings));
+          dados["komma-native-tone-v1"] = readNativeToneStore();
+          try { dados["komma-mic-release-at"] = window.localStorage ? window.localStorage.getItem("komma-mic-release-at") : null; } catch (e) { dados["komma-mic-release-at"] = null; }
+          kommaPost({ tipo: "migracao", dados: dados });
+        } catch (e) { /* sem moldura escutando: o evento é opcional */ }
       }
       var lastKommaTemaPosted = null;
       function notifyKommaTema(force) {
@@ -6728,7 +6750,50 @@
          tela. Mola da v146, render-antes-de-destravar da
          v149, portões de sensibilidade, persistência, regras
          de lente, dial e dicas de uso: INTOCADOS. */
-      var kommaPageVersionNum = "150";
+      /* ================= v151 (pedidos do Jonas, 2026-12-14) =================
+         Mudança ÚNICA sobre a v150: o POST DE
+         DESPEDIDA/MIGRAÇÃO do estado persistido pra moldura
+         (decisão do Jonas: a reescrita nativa vai migrar os
+         dados dele, e quase tudo mora SÓ no
+         komma-settings-v1 da página, que a moldura nunca
+         leu). A página passa a postar à moldura, pelo canal
+         kommaEventos (kommaPost), o estado persistido
+         COMPLETO, como { tipo: "migracao", dados: <objeto> }:
+         a função nova postKommaMigracao(), no bloco do canal
+         de mensagens, logo depois de notifyKommaAjustes(),
+         monta "dados" como cópia destacada do objeto
+         settings INTEIRO como persistido
+         (JSON.parse(JSON.stringify(settings)) — todos os
+         campos, sem transformar nem podar nada: theme,
+         vibration, lang, sound, notes, deviation,
+         sensitivity, minimal, tuningsHintSeen, shortcuts,
+         training e session), MAIS as outras duas chaves que
+         a página persiste fora do komma-settings-v1, sob os
+         PRÓPRIOS nomes de chave, lidas na hora do post:
+         dados["komma-native-tone-v1"] =
+         readNativeToneStore() e dados["komma-mic-release-at"]
+         = o valor cru de
+         localStorage.getItem("komma-mic-release-at") — tudo
+         protegido por try/catch no padrão do canal. Dois
+         gatilhos: (1) no caminho do "pronto", imediatamente
+         depois do post do "pronto", mesmo que nada tenha
+         sido gravado nesta abertura; (2) a cada mudança
+         persistida, dentro de writeSettingsStore(), depois
+         do localStorage.setItem — writeSettingsStore é o
+         funil único de TODA gravação do armazenamento
+         (saveSettings, saveSession, o timer do
+         saveSessionSoon e o flushSessionSave passam por
+         ela), então um gancho só cobre todas as mudanças
+         de ajustes e de sessão, Redefinir inclusive. A
+         lista de eventos do bloco do canal ganha o evento
+         "migracao". NADA além disso muda: nenhuma função
+         existente é alterada fora os dois pontos de
+         chamada, nenhum comportamento, visual, texto ou
+         rota muda. Mola da v146, render-antes-de-destravar
+         da v149, época/clique nativo/botão casa da v150,
+         persistência, lente, dial e dicas de uso:
+         INTOCADOS. */
+      var kommaPageVersionNum = "151";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -17098,6 +17163,8 @@
       // moldura antiga), kommaPost não faz nada. E a versão da
       // página é buscada pro selo discreto do rodapé dos Ajustes.
       kommaPost({ tipo: "pronto", ajustes: kommaAjustesPayload(), tinhaSalvo: settingsHadSaved });
+      // v151: o post de migração sai no pronto mesmo que nada tenha sido gravado nesta abertura.
+      postKommaMigracao();
       loadKommaVersion();
       document.documentElement.style.backgroundColor = "";
     </script>
