@@ -6580,7 +6580,35 @@
          travadas, a alternância chapada do claro
          (metroAltToggle) e a lanterna do escuro
          (metroVisualPulse): INTOCADOS. */
-      var kommaPageVersionNum = "148";
+      /* ================= v149 (pedidos do Jonas, 2026-12-14) =================
+         Correção ÚNICA, na abertura do metrônomo: a tela
+         PISCAVA ao entrar (veredito do Jonas no aparelho,
+         sobre a v148). A v148 dividiu o openMetronome em duas
+         fases e adiou o renderMetroAll pra depois da primeira
+         pintura — a tela nascia com o DOM anterior e a fase
+         adiada demolia e reconstruía as regiões visíveis à
+         vista (renderBeats limpa #metroBeats com innerHTML="",
+         renderSubBar e renderSigBar idem), e esse nascer-e-
+         refazer é a cintilação. Na v149 o render volta pra
+         tarefa do toque, mas ANTES de destravar a tela: o
+         renderMetroAll roda com a tela ainda escondida, logo
+         depois de hideSettingsScreen() e antes de
+         metroOpen = true / .metro-mode / hidden = false —
+         os sub-renders não leem layout (só constroem nós,
+         texto e o arco SVG), então renderizar escondido é
+         seguro e o primeiro quadro visível já é a tela final
+         e completa. A fase adiada fica SÓ com o
+         acompanhamento sem DOM, na mesma ordem de sempre:
+         o pulso, as paradas de captura, o cancelamento do
+         suspend pendente e o post de modo pra casca. A
+         sensação de instantâneo se mantém porque o trabalho
+         pesado de verdade — a criação do AudioContext do
+         playUiClick — continua fora da tarefa do toque,
+         como a v148 fez nos handlers dos botões. Caminho do
+         afinador, handlers dos botões do metrônomo,
+         exitMetronome, afterNextPaint e todos os itens da
+         v148: INTOCADOS. */
+      var kommaPageVersionNum = "149";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -15101,13 +15129,21 @@
          bloco do contexto acordado, abaixo), pra ele nunca cair
          sobre o grafo de captura vivo. */
       function openMetronome() {
-        // v148, item 1c: DUAS FASES — a troca de tela é IMEDIATA
-        // (síncrona, nesta tarefa do toque: as guardas, os
-        // fechamentos e o destravamento da tela) e o
-        // acompanhamento vem DEPOIS da primeira pintura
-        // (afterNextPaint, no fim da função): a primeira pintura
-        // não espera mais o renderMetroAll inteiro nem as
-        // paradas de captura desta abertura.
+        // v149: O RENDER VOLTA PRA TAREFA DO TOQUE, MAS ANTES
+        // DE DESTRAVAR A TELA — a v148 (item 1c) dividiu a
+        // abertura em duas fases e adiou o renderMetroAll pra
+        // depois da primeira pintura, e isso virou a
+        // cintilação que o Jonas viu no aparelho: a tela
+        // nascia com o DOM anterior e a fase adiada demolia e
+        // reconstruía as batidas e as barras à vista. Agora o
+        // render inteiro roda AINDA COM A TELA ESCONDIDA
+        // (logo depois de hideSettingsScreen, abaixo): os
+        // sub-renders não leem layout — só constroem nós,
+        // texto e o arco SVG — então renderizar escondido é
+        // seguro, e o primeiro quadro visível já é a tela
+        // final e completa. O que segue adiado
+        // (afterNextPaint, no fim da função) é SÓ o
+        // acompanhamento sem DOM.
         stopTunerRender(); // v146: o laço de renderização do afinador nunca roda com o metrônomo aberto
         if (metroOpen) return;
         // Reconferência da volta em curso (v81, ver
@@ -15119,17 +15155,20 @@
         // Vindo dos Ajustes (o dock nativo pode trocar de aba com a
         // página de Ajustes aberta): fecha os Ajustes antes de abrir.
         hideSettingsScreen();
+        renderMetroAll(); // v149: render completo com a tela ainda escondida — o primeiro quadro visível já é o final
         metroOpen = true;
         metroMain.classList.add("metro-mode");
         metroScreen.hidden = false;
-        // FASE ADIADA (v148, item 1c): tudo que vinha DEPOIS da
-        // troca de tela — o pulso, as paradas de captura, o
-        // cancelamento do suspend, o render inteiro e o post
-        // pra casca — roda DEPOIS da primeira pintura, pela
-        // régua do afterNextPaint. A ordem interna é EXATAMENTE
-        // a de sempre; a guarda inicial impede rodar se o
-        // metrônomo já tiver sido fechado no intervalo entre as
-        // duas fases.
+        // FASE ADIADA (v149): SÓ o acompanhamento SEM DOM — o
+        // pulso, as paradas de captura, o cancelamento do
+        // suspend e o post pra casca — roda DEPOIS da primeira
+        // pintura, pela régua do afterNextPaint. NENHUM passo
+        // daqui toca no DOM do metrônomo: o renderMetroAll
+        // saiu desta fase e voltou pra tarefa do toque, antes
+        // de destravar a tela (ver a nota no topo da função).
+        // A ordem interna é a de sempre; a guarda inicial
+        // impede rodar se o metrônomo já tiver sido fechado
+        // no intervalo entre as duas fases.
         afterNextPaint(function () {
           if (!metroOpen) return;
           buzz([18, 35, 18]); // troca de modo: pulso de confirmação (v77)
@@ -15152,7 +15191,6 @@
           // mesmo assim o sistema encerrar a trilha, a reaquisição
           // automática (v67) religa a escuta na volta, sem toque.
           cancelPendingExitSuspend();
-          renderMetroAll();
           reportKommaMode();
         });
       }
