@@ -386,7 +386,7 @@
           --tick: rgba(51, 51, 51, 0.20);
           --tick-major: rgba(51, 51, 51, 0.38);
           --needle: rgba(51, 51, 51, 0.66);
-          --dial-face: #dde2ea;
+          --dial-face: rgba(51, 51, 51, 0.66); /* v147, item 3a: o repouso do dial no claro é o cinza dos símbolos (o --text do claro) — era #dde2ea */
           --dial-ink: rgba(51, 51, 51, 0.50);
           --thumb-shadow: 0 0 0 1px rgba(51, 51, 51, 0.16), 0 1px 4px rgba(51, 51, 51, 0.22);
         }
@@ -1650,7 +1650,15 @@
            (html[data-theme="light"]), junto do filter: none
            de lá. */
         .dial-shade-ov { display: none; }
-        #dialBevelGrad stop { stop-color: #ffffff; stop-opacity: 0.45; }
+        /* v147, item 3c: o achatamento do #dialBevelGrad que a
+           v143 pôs aqui foi REVOGADO pelo Jonas — o anel do
+           bisel volta a renderizar no claro com a MESMA
+           geometria do escuro (o gradiente vertical dos stops
+           do SVG: luz no topo, sombra na base), pra o
+           serrilhado sentar no mesmo posicionamento nos dois
+           temas; só a cor pode diferir entre temas, a geometria
+           nunca. A face segue chapada: o .dial-shade-ov acima
+           FICA. */
         /* Clarão da lanterna no tema claro — v141, item 20
            (repensada pelo Jonas): a face NÃO inunda de azul
            sólido. O gradiente vira LUZ CONTIDA: centro em
@@ -1663,8 +1671,15 @@
            O halo acompanha no script (metroVisualPulse e
            dialTouchLight, com alcance contido no claro).
            No escuro, branco como sempre. */
-        #dialGlowGrad stop:nth-child(1) { stop-color: #d8ebfe; }
-        #dialGlowGrad stop:nth-child(2) { stop-color: #7fb5f8; }
+        /* v147, item 3b: a paleta "luz contida" acima fica
+           REVOGADA pelo pedido expresso do Jonas ("azul sem
+           esse gradiente degradê, azul chapado"): os três stops
+           claros do #dialGlowGrad viram TODOS #1877f2 — os
+           stop-opacity NÃO mudam (opaco até 88%, queda suave
+           no rim), então a luz ao toque e o sopro da batida
+           muda pintam UM azul só, sem nenhum degradê na face. */
+        #dialGlowGrad stop:nth-child(1) { stop-color: #1877f2; }
+        #dialGlowGrad stop:nth-child(2) { stop-color: #1877f2; }
         #dialGlowGrad stop:nth-child(3) { stop-color: #1877f2; }
       }
       /* Halo da lanterna: círculo do tamanho exato do disco
@@ -1851,7 +1866,7 @@
       .metro-options { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; height: var(--bottom-card-h); justify-content: center; }
       .sub-bar { display: grid; grid-template-columns: repeat(8, minmax(36px, 1fr)); gap: 6px; overflow-x: auto; scrollbar-width: none; }
       .sub-bar-cell {
-        border: none; border-radius: 12px; background: var(--bg); color: #ffffff;
+        border: none; border-radius: 999px; background: var(--bg); color: #ffffff;
         height: 40px; min-height: 40px; cursor: pointer; font-family: inherit; padding: 0; min-width: 0;
         display: flex; align-items: center; justify-content: center;
         transition: transform .12s ease, background .15s ease, color .15s ease;
@@ -1866,7 +1881,7 @@
       .sig-bar-opt {
         flex: 1 1 0; border: none; background: var(--bg); color: var(--text-faint);
         font-family: inherit; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums;
-        height: 40px; min-height: 40px; border-radius: 12px; cursor: pointer; padding: 0; min-width: 22px;
+        height: 40px; min-height: 40px; border-radius: 999px; cursor: pointer; padding: 0; min-width: 22px;
         transition: transform .12s ease, color .15s ease, background .15s ease;
       }
       .sig-bar-opt:active { transform: scale(0.92); }
@@ -1888,7 +1903,15 @@
          (item 4) as três barras também ROLAM quando a soma das
          células mínimas excede a largura: ver o bloco v138 no
          fim da folha e o autoTick do arrasto no script. */
-      .sub-bar, .sig-group { position: relative; touch-action: none; }
+      /* v147, item 4c: respiro vertical de SOMA ZERO nestas
+         tiras — o padding de 1px abre sala dentro da caixa de
+         recorte (overflow-x: auto) pro ANEL do relevo das
+         células não ser cortado em cima e embaixo, e a margem
+         negativa devolve os mesmos 2px ao layout: as células
+         ficam exatamente onde estão, a altura líquida da tira
+         não muda e a altura travada de .metro-options fica
+         intocada em todos os formatos. */
+      .sub-bar, .sig-group { position: relative; touch-action: none; padding: 1px 0; margin: -1px 0; }
       .bar-lens {
         position: absolute; top: 0; bottom: 0; left: 0; z-index: 0;
         border: none; border-radius: 12px; pointer-events: none;
@@ -1912,6 +1935,13 @@
          arrasto ela acompanha o dedo SEM transição (a classe
          .dragging no contêiner, como nas barras irmãs). */
       .sub-bar .bar-lens, .sig-group .bar-lens { transition: transform .45s var(--spring), width .45s var(--spring); }
+      /* v147, itens 4a+4c: a lente DESTAS barras acompanha as
+         células — raio em pílula (999px, como o delas; a
+         .bar-lens global segue 12px, pois a barra de idioma
+         está fora do escopo) e a caixa abraçando a célula
+         ativa dentro do respiro da tira (top/bottom de 1px,
+         o padding do item 4c), sem sobrar 1px acima/abaixo. */
+      .sub-bar .bar-lens, .sig-group .bar-lens { border-radius: 999px; top: 1px; bottom: 1px; }
       .sub-bar.dragging .bar-lens, .sig-group.dragging .bar-lens { transition: none; }
       /* v142, item 12 — SEM CAIXA NO ARRASTO (pedido do Jonas):
          durante o arrasto NESTAS barras (subdivisão e as duas
@@ -1937,7 +1967,12 @@
          outras barras de lente (instrumentos, Ajustes) a
          lente segue visível no arrasto — auditado a pedido,
          sem alteração. */
-      .sub-bar.dragging .bar-lens, .sig-group.dragging .bar-lens { opacity: 0; }
+      /* v147, item 4d1: a folha some DE VEZ no arrasto — além
+         da opacidade, visibility: hidden (a opacidade sozinha
+         deixava a transição de retorno da lente vazar no fim
+         do gesto; durante o gesto ela não pode aparecer em
+         hipótese nenhuma). */
+      .sub-bar.dragging .bar-lens, .sig-group.dragging .bar-lens { opacity: 0; visibility: hidden; }
       .sub-bar-cell, .sig-bar-opt { position: relative; z-index: 1; }
       /* REGRA DE COR DA SUBDIVISÃO (pedido do Jonas): os
          SÍMBOLOS e os números (o "3" dos tercetos) são BRANCOS
@@ -2197,9 +2232,9 @@
         .beat-seg { border-radius: 10px; }
         .metro-options { padding: 8px 10px; gap: 6px; border-radius: 20px; }
         .sub-bar { gap: 5px; }
-        .sub-bar-cell { height: 32px; min-height: 32px; border-radius: 10px; }
+        .sub-bar-cell { height: 32px; min-height: 32px; border-radius: 999px; }
         .sub-bar-cell svg { width: 22px; height: 19px; }
-        .sig-bar-opt { height: 32px; min-height: 32px; font-size: 13.5px; border-radius: 10px; }
+        .sig-bar-opt { height: 32px; min-height: 32px; font-size: 13.5px; border-radius: 999px; }
         .sig-bar-opt.active { font-size: 15px; }
 
       }
@@ -2229,7 +2264,7 @@
         --tick: rgba(51, 51, 51, 0.20);
         --tick-major: rgba(51, 51, 51, 0.38);
         --needle: rgba(51, 51, 51, 0.66);
-        --dial-face: #dde2ea;
+        --dial-face: rgba(51, 51, 51, 0.66); /* v147, item 3a: idem ao automático — o repouso do dial no claro é o cinza dos símbolos */
         --dial-ink: rgba(51, 51, 51, 0.50);
         --thumb-shadow: 0 0 0 1px rgba(51, 51, 51, 0.16), 0 1px 4px rgba(51, 51, 51, 0.22);
         color-scheme: light;
@@ -2263,7 +2298,10 @@
          degradê vertical do bisel (#dialBevelGrad com os
          stops no mesmo tom claro). */
       html[data-theme="light"] .dial-shade-ov { display: none; }
-      html[data-theme="light"] #dialBevelGrad stop { stop-color: #ffffff; stop-opacity: 0.45; }
+      /* v147, item 3c (paridade com o automático): o
+         achatamento do #dialBevelGrad no claro forçado também
+         foi REVOGADO — o bisel renderiza com a geometria do
+         escuro nos dois contextos do claro. */
       html[data-theme="dark"] .metro-dial {
         filter:
           drop-shadow(0 24px 30px rgba(0, 0, 0, 0.58))
@@ -2275,8 +2313,11 @@
          bloco): no claro, a luz contida do item 20 da v141 —
          face em azul-pálido luminoso, anel da borda em azul
          saturado; no escuro, branca como sempre. */
-      html[data-theme="light"] #dialGlowGrad stop:nth-child(1) { stop-color: #d8ebfe; }
-      html[data-theme="light"] #dialGlowGrad stop:nth-child(2) { stop-color: #7fb5f8; }
+      /* v147, item 3b (paridade com o automático): a "luz
+         contida" da v141 fica REVOGADA também no claro
+         forçado — os três stops viram #1877f2 chapado. */
+      html[data-theme="light"] #dialGlowGrad stop:nth-child(1) { stop-color: #1877f2; }
+      html[data-theme="light"] #dialGlowGrad stop:nth-child(2) { stop-color: #1877f2; }
       html[data-theme="light"] #dialGlowGrad stop:nth-child(3) { stop-color: #1877f2; }
       html[data-theme="dark"] #dialGlowGrad stop { stop-color: #ffffff; }
       html[data-theme="light"] .seg-lens {
@@ -3760,15 +3801,18 @@
            contêineres com overflow, as camadas projetadas do
            --relief-cell eram CORTADAS pelo recorte e viravam
            borrão sobre as bordas, sobretudo na célula
-           selecionada durante o arrasto. */
-        --relief-cell-flat:
-          0 0 0 1px rgba(0, 0, 0, 0.42),
-          -1px -1px 0 rgba(255, 255, 255, 0.12),
-          1px 1px 0 rgba(0, 0, 0, 0.38);
-        --relief-cell-flat-pressed:
-          0 0 0 1px rgba(0, 0, 0, 0.36),
-          -1px -1px 0 rgba(255, 255, 255, 0.06),
-          1px 1px 0 rgba(0, 0, 0, 0.30);
+           selecionada durante o arrasto.
+           v147, item 4b: os FIOS DIAGONAIS SAEM — fica SÓ o
+           anel (0 0 0 1px). O fio diagonal é uma cópia
+           deslocada da caixa inteira: no canto em pílula das
+           células (999px, item 4a) ele lia como canto quadrado
+           fantasma ao lado do arco; o anel, de spread puro,
+           segue o arco fielmente. Vale pras quatro definições
+           do token (este :root, o do @media light e os dois
+           temas forçados). --relief-cell e --relief-cell-pressed,
+           de outros componentes, NÃO mudam. */
+        --relief-cell-flat: 0 0 0 1px rgba(0, 0, 0, 0.42);
+        --relief-cell-flat-pressed: 0 0 0 1px rgba(0, 0, 0, 0.36);
       }
       @media (prefers-color-scheme: light) {
         :root {
@@ -3783,15 +3827,10 @@
             -1px -1px 0 rgba(255, 255, 255, 0.55),
             1px 1px 0 rgba(31, 41, 55, 0.10),
             0 2px 4px rgba(31, 41, 55, 0.08);
-          /* v141, item 19: variante sem projeção (ver :root). */
-          --relief-cell-flat:
-            0 0 0 1px rgba(31, 41, 55, 0.16),
-            -1px -1px 0 rgba(255, 255, 255, 0.90),
-            1px 1px 0 rgba(31, 41, 55, 0.14);
-          --relief-cell-flat-pressed:
-            0 0 0 1px rgba(31, 41, 55, 0.12),
-            -1px -1px 0 rgba(255, 255, 255, 0.55),
-            1px 1px 0 rgba(31, 41, 55, 0.10);
+          /* v141, item 19: variante sem projeção (ver :root).
+             v147, item 4b: só o ANEL — ver :root. */
+          --relief-cell-flat: 0 0 0 1px rgba(31, 41, 55, 0.16);
+          --relief-cell-flat-pressed: 0 0 0 1px rgba(31, 41, 55, 0.12);
         }
       }
       html[data-theme="light"] {
@@ -3806,15 +3845,10 @@
           -1px -1px 0 rgba(255, 255, 255, 0.55),
           1px 1px 0 rgba(31, 41, 55, 0.10),
           0 2px 4px rgba(31, 41, 55, 0.08);
-        /* v141, item 19: variante sem projeção (ver :root). */
-        --relief-cell-flat:
-          0 0 0 1px rgba(31, 41, 55, 0.16),
-          -1px -1px 0 rgba(255, 255, 255, 0.90),
-          1px 1px 0 rgba(31, 41, 55, 0.14);
-        --relief-cell-flat-pressed:
-          0 0 0 1px rgba(31, 41, 55, 0.12),
-          -1px -1px 0 rgba(255, 255, 255, 0.55),
-          1px 1px 0 rgba(31, 41, 55, 0.10);
+        /* v141, item 19: variante sem projeção (ver :root).
+           v147, item 4b: só o ANEL — ver :root. */
+        --relief-cell-flat: 0 0 0 1px rgba(31, 41, 55, 0.16);
+        --relief-cell-flat-pressed: 0 0 0 1px rgba(31, 41, 55, 0.12);
       }
       html[data-theme="dark"] {
         --relief-cell:
@@ -3828,20 +3862,16 @@
           -1px -1px 0 rgba(255, 255, 255, 0.06),
           1px 1px 0 rgba(0, 0, 0, 0.30),
           0 2px 4px rgba(0, 0, 0, 0.32);
-        /* v141, item 19: variante sem projeção (ver :root). */
-        --relief-cell-flat:
-          0 0 0 1px rgba(0, 0, 0, 0.42),
-          -1px -1px 0 rgba(255, 255, 255, 0.12),
-          1px 1px 0 rgba(0, 0, 0, 0.38);
-        --relief-cell-flat-pressed:
-          0 0 0 1px rgba(0, 0, 0, 0.36),
-          -1px -1px 0 rgba(255, 255, 255, 0.06),
-          1px 1px 0 rgba(0, 0, 0, 0.30);
+        /* v141, item 19: variante sem projeção (ver :root).
+           v147, item 4b: só o ANEL — ver :root. */
+        --relief-cell-flat: 0 0 0 1px rgba(0, 0, 0, 0.42);
+        --relief-cell-flat-pressed: 0 0 0 1px rgba(0, 0, 0, 0.36);
       }
       /* v141, item 19: dentro das barras roláveis, as células
          usam a variante SEM PROJEÇÃO — seleção e vizinhas sem
-         borrão cortado pelo overflow, nos dois temas. O
-         perímetro (anel + fios) fica, como no --relief-cell. */
+         borrão cortado pelo overflow, nos dois temas.
+         v147, item 4b: do perímetro fica SÓ o anel (os fios
+         diagonais saíram do token — ver :root). */
       .sub-bar-cell, .sig-bar-opt { box-shadow: var(--relief-cell-flat); }
       .sub-bar-cell:active, .sig-bar-opt:active { box-shadow: var(--relief-cell-flat-pressed); }
       /* (4) SEM SOMBREMENTO ESCURO SOBRE A FACE DOS BOTÕES
@@ -6480,7 +6510,43 @@
          O selo é desenhado já na montagem (chamada inicial
          abaixo), pra o VP estar visível desde a primeira
          abertura dos Ajustes. */
-      var kommaPageVersionNum = "146";
+      /* ================= v147 (pedidos do Jonas, 2026-12-14) =================
+         Quatro correções dos testes do Jonas no aparelho sobre
+         a v146. (1) OS DOIS SÍMBOLOS DA TELA INICIAL NAVEGAM NO
+         PRIMEIRO TOQUE: os .waiting-btn navegavam no click, e o
+         primeiro clique é comido na fronteira página↔moldura —
+         a navegação dos dois passa pro pointerdown (entregue
+         antes de qualquer maquinaria de cancelamento de
+         clique), com carimbo de tempo pro click rebote ser
+         ignorado e o click puro (programático/teclado) seguindo
+         como reserva; no #modeMetroBtn, o click começa com
+         cancelModeReturnRecheck(), como no despachante do Dock.
+         (2) A CONFIRMAÇÃO DA RODA DE AFINAÇÕES VIBRA ANTES DE
+         MUTAR O DOM: em applyTuningChoice, o buzz([12, 30, 18])
+         sobe pra logo depois de fechar o modo — antes de
+         stopTuningWheelPoll, selectInstrument e selectTuning.
+         (3) DIAL DO METRÔNOMO NO TEMA CLARO (só o claro, nos
+         dois contextos): o repouso vira o cinza dos símbolos
+         (--dial-face = rgba(51, 51, 51, 0.66)); o disco de luz
+         (#dialGlowGrad) vira azul CHAPADO #1877f2 nos três
+         stops — REVOGA a paleta "luz contida" da v141 (item
+         20); e o achatamento do bisel (#dialBevelGrad) sai —
+         REVOGA o julgamento da v143: o serrilhado senta no
+         claro com a MESMA geometria do escuro. (4) BARRAS DO
+         METRÔNOMO (os dois temas): células e lente em pílula
+         (border-radius 999px, também na paisagem compacta);
+         --relief-cell-flat(-pressed) só com o ANEL (fora os
+         fios diagonais, que liam como canto quadrado fantasma
+         ao lado do arco); as tiras ganham respiro vertical de
+         soma zero (padding 1px 0 + margin -1px 0) pro anel não
+         ser cortado; e a lente some de vez no arrasto
+         (visibility: hidden), a classe .dragging só cai no fim
+         do endDrag e o pointercancel depois de arrastar
+         CONFIRMA a seleção em vez de deslizar de volta.
+         Detecção, portão de sensibilidade (v145), mola de
+         exibição (v146), layout, textos, Ajustes, Minimalismo
+         e o TEMA ESCURO inteiro: INTOCADOS. */
+      var kommaPageVersionNum = "147";
       var kommaFrameVersionNum = "";
       function renderKommaVersions() {
         var slot = document.getElementById("settingsVersion");
@@ -8658,18 +8724,23 @@
         if (!instKey) return;
         var wasSounding = !!toneNodes;
         tuningChooserInst = null;
+        /* CONFIRMAR NA RODA (v139, item 8 — reforço háptico;
+           REORDENADO na v147): a confirmação de sempre da
+           página, o par playUiClick + buzz([12, 30, 18]) — mas
+           a vibração agora sai ANTES de qualquer mutação do
+           DOM: até a v146 ela dividia a tarefa com a demolição
+           da roda e o re-render das cordas (selectInstrument /
+           selectTuning), e a auditoria de háptica apontou esse
+           compartilhamento como suspeito de ela se perder.
+           Vibrar primeiro, mutar depois. O clique segue o
+           sequenciamento de sempre (depois do fade, se um tom
+           estiver soando). Cancelar a roda não tem háptica
+           nenhuma além do clique que o caminho do
+           cancelamento já fazia — nada novo ali. */
+        buzz([12, 30, 18]);
         stopTuningWheelPoll(); // v143, item 2: aplicar também aposenta o vigia da roda
         if (instKey !== currentInstrument) selectInstrument(instKey);
         selectTuning(key);
-        /* CONFIRMAR NA RODA (v139, item 8 — reforço háptico):
-           a confirmação de sempre da página, o par
-           playUiClick + buzz([12, 30, 18]) — a vibração sai na
-           hora da aplicação e o clique segue o sequenciamento
-           de sempre (depois do fade, se um tom estiver
-           soando). Cancelar a roda não tem háptica nenhuma
-           além do clique que o caminho do cancelamento já
-           fazia — nada novo ali. */
-        buzz([12, 30, 18]);
         if (wasSounding) setTimeout(playUiClick, 150);
         else playUiClick();
       }
@@ -14828,7 +14899,6 @@
           var btns = drag.btns;
           drag = null;
           if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-          container.classList.remove("dragging");
           if (commit && wasMoved) {
             if (idx < 0) idx = 0;
             if (idx > btns.length - 1) idx = btns.length - 1;
@@ -14840,9 +14910,21 @@
           } else if (wasMoved) {
             syncSegLens(container); // cancelado no meio: a lente volta à opção vigente, com a mola
           }
+          // v147, item 4d2: a classe .dragging só cai NO FIM da
+          // função — depois de a seleção já ter renderizado no
+          // ramo de confirmação (e de a lente ter sido
+          // ressincronizada no de cancelamento): a lente
+          // reaparece já pousada na opção nova, sem deslizar
+          // visível sobre a antiga.
+          container.classList.remove("dragging");
         }
         container.addEventListener("pointerup", function (e) { endDrag(e, true); });
-        container.addEventListener("pointercancel", function (e) { endDrag(e, false); });
+        // v147, item 4d3: o pointercancel depois de um arrasto
+        // de verdade CONFIRMA na posição de soltura, como o
+        // pointerup — nada do deslize de volta de 0,45s da
+        // lente sobre a opção antiga; o cancel sem movimento
+        // segue pelo caminho de sempre.
+        container.addEventListener("pointercancel", function (e) { endDrag(e, !!(drag && drag.moved)); });
         container.addEventListener("click", function (e) {
           if (!suppressClick) return;
           suppressClick = false;
@@ -16298,7 +16380,29 @@
       // nasce, o grafo de análise é montado sobre o stream
       // (attachStream), a interface do afinador abre e o loop de
       // detecção começa.
-      el("waitTunerBtn").addEventListener("click", function () {
+      /* v147, item 1: a navegação do diapasão sai do CLICK e vai
+         pro POINTERDOWN. A auditoria absolveu a página (sem
+         toque duplo, sem hover, sem interceptador, geometria
+         inocente), mas o primeiro clique é comido na fronteira
+         página↔moldura; o pointerdown é entregue ANTES de
+         qualquer maquinaria de cancelamento de clique. O corpo
+         de navegação é o MESMO de sempre (runWaitTunerNav,
+         abaixo): o pedido de microfone segue despachado
+         sincronicamente como primeira operação do gesto — agora
+         no pointerdown, que é o próprio começo do gesto (a
+         exigência do experimento diagnóstico de 2026-12-11 fica
+         preservada, até melhor). SEM preventDefault e SEM
+         stopPropagation no pointerdown: paridade total com hoje
+         — os handlers globais que poupam este botão seguem
+         poupando. O click vira reserva: com o carimbo fresco
+         (<1000 ms) é o rebote do toque que já navegou e é
+         consumido sem fazer nada; sem carimbo, é o clique
+         programático (openTunerFromOutside faz btn.click(), sem
+         pointerdown nesse caminho) ou o teclado — navega igual.
+         Cada pointerdown novo recarimba antes do click dele:
+         exatamente UMA navegação por toque. */
+      var waitTunerPtrNavAt = 0;
+      function runWaitTunerNav() {
         buzz(25); // v139, item 16: o diapasão da inicial é poupado do delegado global (ver o experimento junto dele) — o tique de clique entra aqui, no clique, sem tocar no caminho do microfone
         // ROTA NATIVA (v132): sem pedido web nenhum — o toque no
         // diapasão só arma a escuta nativa (posta o "iniciar") e
@@ -16404,6 +16508,17 @@
               setMicFailureStatus(err);
             }
           });
+      }
+      el("waitTunerBtn").addEventListener("pointerdown", function () {
+        waitTunerPtrNavAt = Date.now();
+        runWaitTunerNav();
+      });
+      el("waitTunerBtn").addEventListener("click", function () {
+        // Rebote do toque que já navegou no pointerdown: consome
+        // o carimbo e não navega de novo. Sem carimbo fresco, é
+        // clique programático ou de teclado: navega.
+        if (Date.now() - waitTunerPtrNavAt < 1000) { waitTunerPtrNavAt = 0; return; }
+        runWaitTunerNav();
       });
       // Botão do metrônomo no canto do visor ativo: ABRE O METRÔNOMO
       // (a escuta pausa com a captura mantida viva — ver
@@ -16412,6 +16527,7 @@
       var modeMetroBtn = el("modeMetroBtn");
       modeMetroBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
       modeMetroBtn.addEventListener("click", function () {
+        cancelModeReturnRecheck(); // v147, item 1 (secundário): toque deliberado nunca é descartado pela reconferência de volta — o mesmo tratamento do despachante do Dock (__kommaAbrirDestino)
         // Passagem sequenciada (v59): com um tom soando, ele sai
         // no fade curto dentro de openMetronome e o click só soa
         // depois (~150 ms) — nunca por cima do tom.
@@ -16422,9 +16538,32 @@
       });
       // Cartão do metrônomo na tela de escolha: abre o metrônomo.
       var waitMetroBtn = el("waitMetroBtn");
-      waitMetroBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+      var waitMetroPtrNavAt = 0;
+      /* v147, item 1: o cartão do metrônomo também navega no
+         POINTERDOWN (o primeiro click era comido na fronteira
+         página↔moldura, como o do diapasão): o pointerdown, que
+         já existia só pro stopPropagation, ganha o corpo de
+         navegação de sempre — com o cancelModeReturnRecheck()
+         PRIMEIRO (toque deliberado nunca é descartado pela
+         reconferência de volta). O click fica como reserva, no
+         padrão do diapasão: carimbo fresco = rebote do toque
+         que já navegou, consumido sem fazer nada; sem carimbo
+         fresco = clique programático ou de teclado, que roda o
+         mesmo corpo. */
+      waitMetroBtn.addEventListener("pointerdown", function (e) {
+        e.stopPropagation();
+        waitMetroPtrNavAt = Date.now();
+        cancelModeReturnRecheck();
+        // Mesma passagem sequenciada do botão do canto (v59).
+        var wasSounding = !!toneNodes;
+        openMetronome();
+        if (wasSounding) setTimeout(playUiClick, 150);
+        else playUiClick();
+      });
       waitMetroBtn.addEventListener("click", function (e) {
         e.stopPropagation(); e.preventDefault();
+        if (Date.now() - waitMetroPtrNavAt < 1000) { waitMetroPtrNavAt = 0; return; }
+        cancelModeReturnRecheck();
         // Mesma passagem sequenciada do botão do canto (v59).
         var wasSounding = !!toneNodes;
         openMetronome();
